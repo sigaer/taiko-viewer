@@ -2,6 +2,8 @@
 
 **My Taiko, in one place.**
 
+BOT R2.2 组合推荐的候选集成、服务端配置与验证记录见 [Recommendation Portfolio 交接](docs/recommendation-portfolio-r22/README.md)。
+
 Viewer 1.0.0收口My Viewer、Community、Training和Progress四条产品主线。见[正式版本说明、Contract 1.1冻结及已知限制](docs/releases/1.0.0.md)。
 
 ## Layout

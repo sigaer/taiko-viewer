@@ -1,0 +1,597 @@
+(node:803654) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ actual Surface setup: all outcomes refresh once; failure retains completion and blocks next; fresh Overview wins; POST profile race discarded (221.357389ms)
+(node:803680) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ first visit presents only the latest eligible observation (3.040029ms)
+✔ a disruptive L0 boundary hides older observations until a new authoritative chain exists (0.242329ms)
+✔ cursor selects strictly newer eligible observations and caught-up is empty (0.275989ms)
+✔ missing or version-stale cursor recovers to latest observation without replaying a backlog (0.247689ms)
+✔ cursor schema is per-binding, binary-tokened and deliberately has no foreign keys (0.359612ms)
+(node:803693) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[Vue warn]: Failed to resolve component: DsCover
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 1,
+      level: 4,
+      title: 'Changed chart',
+      occurredAt: '2026-10-20T05:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 65,
+      facts: [Array]
+    },
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsRank
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 1,
+      level: 4,
+      title: 'Changed chart',
+      occurredAt: '2026-10-20T05:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 65,
+      facts: [Array]
+    },
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsCrown
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 1,
+      level: 4,
+      title: 'Changed chart',
+      occurredAt: '2026-10-20T05:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 65,
+      facts: [Array]
+    },
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsCover
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsRank
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsCrown
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+✔ actual Daily SFC distinguishes goal-relocated changes from played-only quiet state (zh) (268.70096ms)
+[Vue warn]: Failed to resolve component: DsCover
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 1,
+      level: 4,
+      title: 'Changed chart',
+      occurredAt: '2026-10-20T05:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 65,
+      facts: [Array]
+    },
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsRank
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 1,
+      level: 4,
+      title: 'Changed chart',
+      occurredAt: '2026-10-20T05:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 65,
+      facts: [Array]
+    },
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsCrown
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 1,
+      level: 4,
+      title: 'Changed chart',
+      occurredAt: '2026-10-20T05:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 65,
+      facts: [Array]
+    },
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsCover
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsRank
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+[Vue warn]: Failed to resolve component: DsCrown
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <Anonymous progress= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} original= {
+  calendarDay: '2026-10-20',
+  dataMode: 'SNAPSHOT_LIMITED',
+  attendance: 'played',
+  uniqueCharts: 7,
+  events: [
+    {
+      songId: 2,
+      level: 3,
+      title: 'Played chart',
+      occurredAt: '2026-10-20T06:00:00Z',
+      evidence: 'history',
+      evidenceRevision: 'r1',
+      importance: 0,
+      facts: [Array]
+    }
+  ]
+} >
+  at <App>
+✔ actual Daily SFC distinguishes goal-relocated changes from played-only quiet state (ja) (63.388928ms)
+(node:803713) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ confirmed same-day change appears once in Daily; raw DTOs and total chart count remain intact (2.09118ms)
+✔ older is not reassigned or silently discarded based on observation time (0.323586ms)
+✔ unknown-day is not reassigned or silently discarded based on observation time (0.143848ms)
+✔ observation-only is not reassigned or silently discarded based on observation time (0.173352ms)
+✔ other-chart is not reassigned or silently discarded based on observation time (0.193499ms)
+✔ other-difficulty is not reassigned or silently discarded based on observation time (0.136748ms)
+✔ other-binding is not reassigned or silently discarded based on observation time (0.141914ms)
+✔ different-change is not reassigned or silently discarded based on observation time (0.155678ms)
+✔ unavailable recent data does not suppress today facts (0.200809ms)
+✔ known no-play and unknown preserve their different counts and attendance (0.45843ms)
+✔ revision: a distinct or unconfirmed identity remains in Recent (0.343196ms)
+✔ missing-daily-revision: a distinct or unconfirmed identity remains in Recent (0.275022ms)
+✔ missing-recent-revision: a distinct or unconfirmed identity remains in Recent (0.212475ms)
+✔ before: a distinct or unconfirmed identity remains in Recent (0.206864ms)
+✔ after: a distinct or unconfirmed identity remains in Recent (0.159779ms)
+✔ delta: a distinct or unconfirmed identity remains in Recent (0.227561ms)
+✔ type: a distinct or unconfirmed identity remains in Recent (0.180014ms)
+✔ source: a distinct or unconfirmed identity remains in Recent (0.106373ms)
+✔ version: a distinct or unconfirmed identity remains in Recent (0.131607ms)
+✔ snapshot-kind: a distinct or unconfirmed identity remains in Recent (0.128658ms)
+✔ occurrence: a distinct or unconfirmed identity remains in Recent (0.110529ms)
+✔ profile: a distinct or unconfirmed identity remains in Recent (0.102037ms)
+✔ missing-profile: a distinct or unconfirmed identity remains in Recent (0.081829ms)
+✔ Daily loading cannot suppress the header's only valid record (0.144024ms)
+✔ Recent loading cannot suppress the only valid Daily record (0.128993ms)
+✔ Daily failed cannot suppress the header's only valid record (0.070848ms)
+✔ Recent failed cannot suppress the only valid Daily record (0.068587ms)
+✔ an unavailable Recent DTO cannot claim Daily evidence (0.112437ms)
+✔ distinct difficulties, changes and observations survive alongside one confirmed duplicate (1.019457ms)
+(node:803726) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real shared composable discards account/binding/sync races and aborts old details (241.735834ms)
+✔ home and tool share one batch; overlapping consumers preserve a live request (99.040073ms)
+(node:803748) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ only dedicated HTTPS server configuration can select the upstream (3.503911ms)
+✔ only GET current or one action; no cookies, query identities, exposure, refresh or rotation requests (29.873815ms)
+✔ invalid path identities fail before network IO (0.608433ms)
+✔ upstream errors never carry credentials, upstream body or private diagnostics (3.038852ms)
+✔ response byte bounds and JSON validity apply even without Content-Length (2.672189ms)
+(node:803761) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ transferred contract preserves four groups, all sixteen action/chart identities, targets and order (9.838988ms)
+✔ compact PB goals keep exact target digits, and copy formatting never changes the frozen card (18.793792ms)
+✔ all sixteen detail reads stay tied to current visible cards and their module allowlist (16.398478ms)
+✔ unknown, hidden and previous-batch actions never fetch explanations (2.016765ms)
+✔ schema rejects extra player/raw/path fields, duplicate actions, wrong groups and cross-module evidence (2.29008ms)
+✔ Publication mismatch, absent Publication and sequence mismatch reject rather than fall back to V1 (1.935521ms)
+✔ Publication or binding changes during either request fail closed, including same-account source changes (9.226548ms)
+✔ rotation while an explanation is fetched rejects the old display (1.129456ms)
+✔ missing catalog/chart, changed course/stars, delisting and catalog races cannot substitute charts (4.402044ms)
+✔ ura keeps course 5 separate from star 10 and legacy aliases cannot replace the requested song (1.953586ms)
+✔ an unrelated catalog or cohort revision never recomputes or changes a frozen target (1.463981ms)
+✔ provider wait/missing/failure statuses are sanitized (1.976501ms)
+✔ real HTTP handler authenticates, derives identity on server, rejects browser taikoId and forbids mutations (75.953357ms)
+✔ recommendation batch clears list and image, cancels and ignores late account/binding responses (93.186007ms)
+✔ viewer version projects from package metadata into the More page (25.876498ms)
+ℹ tests 59
+ℹ suites 0
+ℹ pass 59
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5227.331278

@@ -54,6 +54,13 @@ test('ordinary recommendation HTTP batch to confirmed Goal, original evaluation 
   const observed=JSON.parse(await readFile(capture,'utf8'));assert.deepEqual(observed.items,pictured.items.map(({starLevel,recommendationToken,canCreateGoal,...item})=>item));assert.match(pictured.image,/^data:image\/jpeg;base64,/);
   await ask('GET','/tool?dim=unsupported',undefined,400);
   const dimension=await ask('GET','/tool?n=7&dim=体力');assert.equal(dimension.basis,'stamina');assert.equal(dimension.items.length,7);
+  const bigSong = await ask('GET', '/tool?n=7&dim=大歌力');
+  assert.equal(bigSong.basis, 'big_song');
+  assert.equal(bigSong.items.length, 7);
+  for (const { recommendationToken } of bigSong.items) {
+    const receipt = JSON.parse(Buffer.from(recommendationToken.split('.')[0], 'base64url'));
+    assert.equal(receipt.basis, bigSong.basis);
+  }
   const item=normal.items.find(x=>!x.isUnplayed),p=await preview(item);assert.ok(p.goalOptions.includes('score-pb'));assert.ok(!p.goalOptions.includes('goku'));
   const [[before]]=await c.pool.query('SELECT COUNT(*) n FROM web_player_goals WHERE user_id=?',[c.user]);assert.equal(before.n,0,'GET and preview do not create');
   await ask('POST','/goal',{...input(item,p),goalType:'goku'},400);await ask('POST','/goal',{...input(item,p),songId:10000},409);await ask('POST','/goal',{...input(item,p),difficultyType:9},409);

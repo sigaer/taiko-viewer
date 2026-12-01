@@ -32,7 +32,7 @@ const localePath = useLocalePath();
       </div>
       <p v-else class="tgp-empty" role="status">{{ t("rework.home.pickEmpty") }}</p>
       <div class="rw-dialog__actions">
-        <NuxtLink class="rw-btn rw-btn--ghost" :to="localePath('/tools/recommend')" @click="emit('close')">{{ t("rework.home.pickMore") }}</NuxtLink>
+        <NuxtLink class="rw-btn rw-btn--ghost" :to="localePath({ path: '/tools/recommend', query: { mode: 'ordinary' } })" @click="emit('close')">{{ t("rework.home.pickMore") }}</NuxtLink>
         <button type="button" class="rw-btn" @click="emit('close')">{{ t("home.goal.cancel") }}</button>
       </div>
     </template>

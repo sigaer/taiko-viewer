@@ -1,0 +1,77 @@
+{
+  "baseline": "9461b2fd01ddfe96b1c15b6db3317e8435093e89",
+  "files": [
+    {
+      "path": "server/api/account/recommendation.get.ts",
+      "before": "e9e5e458ecb0f7ebfa004929bae18b641e09c01ad4657ae40dcf1f660d4c2808",
+      "after": "e9e5e458ecb0f7ebfa004929bae18b641e09c01ad4657ae40dcf1f660d4c2808",
+      "unchanged": true
+    },
+    {
+      "path": "server/api/account/recommendation/tool.get.ts",
+      "before": "1f9d1f0022ec13a6d8591d8d56feac5f3392aee845aa0f7ebb9195a1ca55a660",
+      "after": "1f9d1f0022ec13a6d8591d8d56feac5f3392aee845aa0f7ebb9195a1ca55a660",
+      "unchanged": true
+    },
+    {
+      "path": "server/api/account/recommendation/target.get.ts",
+      "before": "0cc60df4e565d9e4703e6b54baf152afaa5f8f3c4ab303f348a98c3e9ba13639",
+      "after": "0cc60df4e565d9e4703e6b54baf152afaa5f8f3c4ab303f348a98c3e9ba13639",
+      "unchanged": true
+    },
+    {
+      "path": "server/services/account/recommendation-tool.ts",
+      "before": "8dee15dfa17590bd5521ac5829a840816381a20e656028d02ec9f31738acbb3c",
+      "after": "8dee15dfa17590bd5521ac5829a840816381a20e656028d02ec9f31738acbb3c",
+      "unchanged": true
+    },
+    {
+      "path": "server/services/account/personal.ts",
+      "before": "a7bba170cd7e9aa5438f9b2a1aed5bb39c77132ccbd27a068dc53ec8953ec769",
+      "after": "a7bba170cd7e9aa5438f9b2a1aed5bb39c77132ccbd27a068dc53ec8953ec769",
+      "unchanged": true
+    },
+    {
+      "path": "composables/useRecommendationTool.ts",
+      "before": "729f8afa2e3586bc15d57681bcd28453ed4abec212671d7d4045ac665ecb6fe3",
+      "after": "729f8afa2e3586bc15d57681bcd28453ed4abec212671d7d4045ac665ecb6fe3",
+      "unchanged": true
+    },
+    {
+      "path": "server/services/account/growth.ts",
+      "before": "c008c0256cbad5df7f1aa07f93458606a366da1c7f1b534db9a1c5c5e60f8052",
+      "after": "c008c0256cbad5df7f1aa07f93458606a366da1c7f1b534db9a1c5c5e60f8052",
+      "unchanged": true
+    },
+    {
+      "path": "server/services/goals/snapshot.ts",
+      "before": "44099236b17fc810b4cf6816f9547c598c596b002f27aab90d069654c5dbd658",
+      "after": "44099236b17fc810b4cf6816f9547c598c596b002f27aab90d069654c5dbd658",
+      "unchanged": true
+    },
+    {
+      "path": "components/home/DailyProgress.vue",
+      "before": "381c78007fb81215f5412bd12c2f45e8045bc3f1a51fe324360b04b5a3ca254c",
+      "after": "381c78007fb81215f5412bd12c2f45e8045bc3f1a51fe324360b04b5a3ca254c",
+      "unchanged": true
+    },
+    {
+      "path": "components/home/RecentGrowth.vue",
+      "before": "d105b2f5746361d747038fda102244452b1f4c2491626277232fb7df22565049",
+      "after": "d105b2f5746361d747038fda102244452b1f4c2491626277232fb7df22565049",
+      "unchanged": true
+    },
+    {
+      "path": "components/rework/today/Goal.vue",
+      "before": "ad1b1365aabe71f71e97da87cef243b6b5c6eaacc837cdb935c580c20958acc8",
+      "after": "ad1b1365aabe71f71e97da87cef243b6b5c6eaacc837cdb935c580c20958acc8",
+      "unchanged": true
+    },
+    {
+      "path": "utils/homeGrowthFeedback.ts",
+      "before": "efafb3041e729dc5a14655facf2192a1bb91e94bdef37e4934f25c5178407f2d",
+      "after": "efafb3041e729dc5a14655facf2192a1bb91e94bdef37e4934f25c5178407f2d",
+      "unchanged": true
+    }
+  ]
+}

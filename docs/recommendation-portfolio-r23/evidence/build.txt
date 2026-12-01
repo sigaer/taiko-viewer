@@ -1,0 +1,7 @@
+TJA offline runtime prepared (pinned sources verified)
+ℹ ✓ built in 36.98s
+✔ Client built in 37007ms
+ℹ ✓ built in 29.77s
+✔ Server built in 29826ms
+[viewer-build] node-server:runtime-copied elapsed=150.4s rss=3822MiB heap=3098MiB
+└  ✨ Build complete!
