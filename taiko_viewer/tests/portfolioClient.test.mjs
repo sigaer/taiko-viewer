@@ -75,3 +75,21 @@ test('home and tool share one batch; overlapping consumers preserve a live reque
   assert.equal(tool.model.snapshot.value, null);
   assert.equal(tool.model.expandedAction.value, null);
 }));
+
+test('late v1 or wrong evidence revision cannot populate expanded state', () => fixture(async f => {
+  await f.home.resolve(); f.controlled.add(path);
+  const { useRecommendationPortfolio } = await f.load('composables/useRecommendationPortfolio.ts');
+  const owner = f.attach(useRecommendationPortfolio), model = owner.model;
+  const snapshot = await viewerSnapshot(), card = snapshot.modules.pb[0];
+  const url = path + '/' + snapshot.batchId + '/actions/' + card.actionId;
+  f.controlled.add(url);
+  for (const invalid of [{schemaVersion:1}, {schemaVersion:2,evidenceRevision:{format:1,catalogRevision:'wrong'}}]) {
+    f.requests.shift().resolve(snapshot); await settle();
+    const open = model.toggle(card);
+    f.requests.shift().resolve({...snapshot,card,...invalid}); await open;
+    assert.equal(model.detail.value,null);
+    assert.equal(model.state.value,'changed');
+    void model.load(true);
+  }
+  owner.close();
+}));

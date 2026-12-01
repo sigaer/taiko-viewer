@@ -75,7 +75,9 @@ export function useRecommendationPortfolio() {
     try {
       const result = await api<PortfolioDetail>(`/api/account/recommendation/portfolio/${batch.batchId}/actions/${card.actionId}`, { signal: detailController.signal, retry: 0, cache: 'no-store' });
       if (!current()) return;
-      if (result.profileId !== batch.profileId || result.sourcePublicationId !== batch.sourcePublicationId ||
+      if (result.schemaVersion !== 2 || result.fingerprint !== batch.fingerprint ||
+          result.evidenceRevision?.format !== 1 || result.evidenceRevision.catalogRevision !== batch.catalogRevision ||
+          result.evidenceRevision.cohortRevision !== batch.cohortRevision || result.profileId !== batch.profileId || result.sourcePublicationId !== batch.sourcePublicationId ||
           result.batchId !== batch.batchId || JSON.stringify(result.card) !== JSON.stringify(card)) throw { statusCode: 409 };
       detail.value = result; detailState.value = 'ready';
     } catch (error) {

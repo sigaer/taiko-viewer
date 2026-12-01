@@ -63,6 +63,7 @@ try {
   await discover(resolve(web, 'components'));
   await writeFile(resolve(scratch, 'index.html'), '<!doctype html><html class="viewer-rework ds-preview" lang="zh"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="app"></div><script type="module" src="/main.js"></script></body></html>');
   const messages = JSON.parse(await readFile(resolve(web, 'locales/zh.json'), 'utf8'));
+  const ja = JSON.parse(await readFile(resolve(web, 'locales/ja.json'), 'utf8'));
   const fixture = { overview, recent };
   const source = `
 import * as Vue from 'vue';
@@ -73,11 +74,11 @@ import {useRecommendationTool} from '/@fs/${web}/composables/useRecommendationTo
 import Home from '/@fs/${web}/components/home/PlayerGrowthSurface.vue';
 import Tools from '/@fs/${web}/pages/tools/recommend.vue';
 ${['tokens.css','ds/fonts.css','ds/tokens.css','ds/base.css','ds/rework.css'].map(p => `import '/@fs/${web}/assets/css/${p}';`).join('\n')}
-const messages=${JSON.stringify(messages)}, fixture=${JSON.stringify(fixture)};
+const messages=${JSON.stringify(messages)}, ja=${JSON.stringify(ja)}, fixture=${JSON.stringify(fixture)};
 const states=new Map(),nuxt={},binding=Vue.ref({id:1,taikoId:'7',source:'wahlap'}),locale=Vue.ref('zh');
 const state=(key,init)=>{if(!states.has(key))states.set(key,Vue.ref(init?.()));return states.get(key)};
 state('account-user',()=>({id:1,username:'示例玩家'}));
-const t=(key,params={})=>{const value=key.split('.').reduce((value,k)=>value?.[k],messages);return (typeof value==='string'?value:key).replace(/\\{(\\w+)\\}/g,(_,name)=>String(params[name]??name))};
+const t=(key,params={})=>{const value=key.split('.').reduce((value,k)=>value?.[k],locale.value==="ja"?ja:messages);return (typeof value==='string'?value:key).replace(/\\{(\\w+)\\}/g,(_,name)=>String(params[name]??name))};
 const api=(request,options={})=>ofetch(request,{...options,retry:0,credentials:'include'});
 const props=Vue.reactive({overview:fixture.overview,recent:fixture.recent,displayName:'示例玩家',avatarUrl:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><rect width="44" height="44" rx="22" fill="#d23a22"/><text x="22" y="29" text-anchor="middle" fill="white" font-size="21">示</text></svg>'),identity:'1:1:true',canExternalSync:false,
   refreshGrowth:async()=>true,refreshRecent:async()=>true,acknowledgeRecent:async()=>{}});
@@ -90,7 +91,7 @@ const app=Vue.createApp({render:()=>Vue.h('main',{class:'qa-layout'},Vue.h(Route
 app.component('NuxtLink',RouterLink);
 ${components.map(([name, p]) => `app.component(${JSON.stringify(name)},Vue.defineAsyncComponent(()=>import(${JSON.stringify('/@fs/' + p)})));`).join('\n')}
 app.use(router);app.use(createI18n({legacy:false,locale:'zh',messages:{zh:messages}}));app.mount('#app');
-window.portfolioQa={states,props,binding,router};
+window.portfolioQa={states,props,binding,router,locale};
 `;
   await writeFile(resolve(scratch, 'main.js'), source);
   await writeFile(resolve(scratch, 'style.css'), 'body{margin:0;background:var(--bg);color:var(--ink)}.qa-layout{max-width:1380px;margin:auto;padding:28px;min-width:0}*{box-sizing:border-box}@media(max-width:767px){.qa-layout{padding:16px}}');
@@ -160,9 +161,33 @@ window.portfolioQa={states,props,binding,router};
     await row.locator('.portfolio-row__expand').click();
     await row.locator('.portfolio-detail').waitFor();
     assert.equal(await row.locator('details[open]').count(), 0, 'reason is initially collapsed');
-    await row.locator('summary').click();
+    const factKey = { pb: 'personalResidual', flag: 'peakLoad', specialist: 'noteCount', crown: 'attained' }[module];
+    const fact = row.locator('[data-fact="' + factKey + '"]');
+    assert.equal(await fact.locator('dt').innerText(), messages.portfolio.facts[factKey]);
+    await page.evaluate(() => { window.portfolioQa.locale.value = 'ja'; });
+    await fact.getByText(ja.portfolio.facts[factKey], { exact: true }).waitFor();
+    await page.evaluate(() => { window.portfolioQa.locale.value = 'zh'; });
+    if (module === 'specialist') await row.locator('[data-fact="prerequisite"]').getByText(messages.portfolio.availability.missing).waitFor();
+    await row.locator('summary').focus();
+    await page.keyboard.press('Enter');
     await row.locator('details[open]').waitFor();
-    await shot('portfolio-detail-' + module + '-desktop.png');
+    const filename = 'portfolio-detail-' + module + '-desktop.png';
+    await row.screenshot({path: resolve(out, filename)});
+    report.screenshots.push(filename);
+    if (module === 'pb') {
+      const provider = c.deps.provider;
+      c.deps.provider = async (...args) => {
+        const value = await provider(...args);
+        if (args[1]) value.facts.cohort = {source:'rating_weighted_pb',status:'insufficient_sample',value:null};
+        return value;
+      };
+      await row.locator('.portfolio-row__expand').click();
+      await row.locator('.portfolio-row__expand').click();
+      const cohort = row.locator('[data-fact="cohort"]');
+      await cohort.getByText(messages.portfolio.availability.insufficient_sample).waitFor();
+      assert.equal(await cohort.getByText(/Q25/).count(),0);
+      c.deps.provider = provider;
+    }
   }
   await shot('portfolio-tools-desktop.png');
   await page.setViewportSize({ width: 390, height: 844 });

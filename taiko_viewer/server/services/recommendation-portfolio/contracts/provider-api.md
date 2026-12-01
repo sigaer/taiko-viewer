@@ -1,5 +1,7 @@
 # R2.2 Viewer Bridge Provider
 
+R2.3 的当前 Viewer 使用 [Action v2 交接](../../../../../docs/recommendation-portfolio-r23/README.md)。以下为保留的 R2.2 协议。
+
 候选基线：`bf2408e846485024d8d27cefe50c597396fa3fe9`，分支 `candidate/bot-r1-algorithm-optimization`。此变更只提供独立 Viewer 后端读取 Bot 当前推荐的能力。未部署，未改变生产默认或算法。验证证据见 [validation.md](validation.md)。
 
 ## 接口与契约

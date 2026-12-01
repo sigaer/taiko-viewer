@@ -54,7 +54,7 @@ export async function readBotPortfolio(
   try {
     const response = await (options.fetch || fetch)(path, {
       method: 'GET', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(DEADLINE_MS),
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
+      headers: { Authorization: `Bearer ${token}`, Accept: action ? 'application/vnd.taiko.portfolio-action.v2+json' : 'application/json' }
     });
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);

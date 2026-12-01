@@ -1,14 +1,9 @@
 import { readFileSync } from 'node:fs';
-const root = new URL('../../server/services/recommendation-portfolio/contracts/', import.meta.url);
+const root = new URL('../../server/services/recommendation-portfolio/contracts/r23/', import.meta.url);
 export const botSnapshot = () => JSON.parse(readFileSync(new URL('snapshot.example.json', root), 'utf8'));
 export const botDetail = card => ({
-  ...JSON.parse(readFileSync(new URL('action.example.json', root), 'utf8')),
-  card: structuredClone(card),
-  evidenceDetails: card.module === 'pb' ? { readiness: 'ready_now', scoreCeiling: 1000000 } :
-    card.module === 'flag' ? { scoreline: card.target, band: 'Growth', scoreGap: card.scoreGap } :
-    card.module === 'specialist' ? { dimension: 'complex', stage: card.trainingStage, trainingMode: '练习' } :
-    { kind: 'full_combo', gap: 1 },
-  weakDimensions: card.module === 'specialist' ? ['complex'] : []
+  ...JSON.parse(readFileSync(new URL(card.module + '.example.json', root), 'utf8')),
+  card: structuredClone(card)
 });
 export const portfolioCatalog = () => Object.values(botSnapshot().modules).flat().map(card => ({
   id: Number(card.chartId.split(':')[1]), song_name: card.title, shelf_status: 0,

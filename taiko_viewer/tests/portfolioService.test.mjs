@@ -168,3 +168,38 @@ test('real HTTP handler authenticates, derives identity on server, rejects brows
     assert.equal(text.includes('candidatePool'), false);
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 });
+
+test('v2 checks frozen evidence scope against current snapshot before and after the detail read', async () => {
+  for (const change of [
+    d => d.batchId = 'c'.repeat(32), d => d.card.actionId = 'd'.repeat(64), d => d.card.chartId = 'song:52:course:4',
+    d => d.sourcePublicationId = 'e'.repeat(32), d => d.fingerprint = 'f'.repeat(64),
+    d => d.evidenceRevision.catalogRevision = 'other', d => d.evidenceRevision.cohortRevision = 'newer'
+  ]) {
+    const c = portfolioFixture();
+    const card = c.snapshot.modules.pb[0], read = c.deps.provider;
+    c.deps.provider = async (...args) => { const result = await read(...args); if (args[1]) change(result); return result; };
+    await assert.rejects(createPortfolioService(c.deps)(1, {batchId:c.snapshot.batchId,actionId:card.actionId}), code(409));
+  }
+  const c = portfolioFixture(), card = c.snapshot.modules.pb[0];
+  c.afterProvider = action => { if (action) c.snapshot.cohortRevision = 'other'; };
+  await assert.rejects(createPortfolioService(c.deps)(1,{batchId:c.snapshot.batchId,actionId:card.actionId}), code(409));
+});
+
+test('rejects legacy details, undisclosed statistics, invalid source and module leakage', () => {
+  const card = botSnapshot().modules.pb[0];
+  for (const change of [d => d.schemaVersion = 1, d => d.facts.cohort.value.accounts = ['private'],
+    d => d.facts.cohort.status = 'insufficient_sample', d => d.facts.cohort.value.players = 4, d => d.facts.cohort.value.q25 = 999999,
+    d => d.facts.personalResidual.source = 'tja_parser', d => delete d.facts.pbEstimate,
+    d => d.facts.noteCount = d.facts.pbEstimate]) {
+    const detail = botDetail(card); change(detail);
+    assert.throws(() => decodeDetail(detail), code(502));
+  }
+});
+
+test('module evidence must describe the same frozen goal as its card', () => {
+  const snapshot = botSnapshot();
+  const flag = botDetail(snapshot.modules.flag[0]); flag.evidenceDetails.scoreline++;
+  const crown = botDetail(snapshot.modules.crown[0]); crown.facts.nextCrown.value = 'dondaful_combo';
+  const specialist = botDetail(snapshot.modules.specialist[0]); specialist.evidenceDetails.dimension = 'speed';
+  for (const detail of [flag,crown,specialist]) assert.throws(() => decodeDetail(detail),code(502));
+});

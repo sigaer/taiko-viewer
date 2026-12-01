@@ -43,17 +43,17 @@ export function createPortfolioService(deps: PortfolioDependencies) {
           const visible = PORTFOLIO_MODULES.flatMap(module => first.modules[module]).find(card => card.actionId === action.actionId);
           if (first.batchId !== action.batchId || !visible) throw portfolioFailure(404, 'ACTION_NOT_VISIBLE', 'changed');
           const detail = decodeDetail(await deps.provider(expected.taiko_id, action));
-          if (detail.batchId !== first.batchId || signature(detail.card) !== signature(visible)) throw portfolioFailure(409, 'PORTFOLIO_CHANGED', 'changed');
+          if (detail.batchId !== first.batchId || detail.sourcePublicationId !== first.sourcePublicationId ||
+              detail.fingerprint !== first.fingerprint || detail.evidenceRevision.catalogRevision !== first.catalogRevision ||
+              detail.evidenceRevision.cohortRevision !== first.cohortRevision || signature(detail.card) !== signature(visible)) throw portfolioFailure(409, 'PORTFOLIO_CHANGED', 'changed');
           // A rotation can happen while its explanation is fetched. Verify the offered action again.
           const latest = decodeSnapshot(await deps.provider(expected.taiko_id));
           verifyPublication(latest);
           const stillVisible = PORTFOLIO_MODULES.flatMap(module => latest.modules[module]).find(card => card.actionId === action.actionId);
-          if (latest.batchId !== first.batchId || latest.fingerprint !== first.fingerprint || !stillVisible ||
+          if (latest.batchId !== first.batchId || latest.fingerprint !== first.fingerprint ||
+              latest.catalogRevision !== first.catalogRevision || latest.cohortRevision !== first.cohortRevision || !stillVisible ||
               signature(stillVisible) !== signature(visible)) throw portfolioFailure(409, 'PORTFOLIO_CHANGED', 'changed');
-          result = { schemaVersion: 1, profileId: String(expected.id), sourcePublicationId: first.sourcePublicationId,
-            batchId: detail.batchId, card: catalogCard(detail.card, catalog.songs), reason: detail.reason,
-            confidence: detail.confidence, summary: detail.summary, evidenceDetails: { ...detail.evidenceDetails },
-            lifecycle: { ...detail.lifecycle }, weakDimensions: [...detail.weakDimensions] };
+          result = { ...detail, profileId: String(expected.id), card: catalogCard(detail.card, catalog.songs) };
         } else {
           result = { schemaVersion: 1, profileId: String(expected.id), batchId: first.batchId,
             sourcePublicationId: first.sourcePublicationId, sourceSequence: first.sourceSequence, fingerprint: first.fingerprint,

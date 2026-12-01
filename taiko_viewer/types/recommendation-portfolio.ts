@@ -30,8 +30,15 @@ export type PortfolioSnapshot = Omit<BotPortfolioSnapshot, 'modules'> & {
   profileId: string; viewerCatalogRevision: string; modules: PortfolioModules;
 };
 export type PortfolioEvidence = Record<string, string | number | boolean>;
+export type CohortReference = { players: number; ess: number; q25: number; q50: number; q75: number };
+export type PublicFact =
+  | { source: string; status: 'available'; value: number | boolean | string | CohortReference }
+  | { source: string; status: 'missing' | 'insufficient_sample' | 'low_confidence' | 'not_applicable'; value: null };
 export type BotPortfolioDetail = {
-  schemaVersion: 1; batchId: string; card: BotPortfolioCard; reason: string; confidence: string;
+  sourcePublicationId: string; fingerprint: string; modelVersion: string | null;
+  evidenceRevision: { format: 1; catalogRevision: string; cohortRevision: string };
+  facts: Record<string, PublicFact>;
+  schemaVersion: 2; batchId: string; card: BotPortfolioCard; reason: string; confidence: string;
   summary: string; evidenceDetails: PortfolioEvidence; lifecycle: PortfolioEvidence; weakDimensions: string[];
 };
 export type PortfolioDetail = Omit<BotPortfolioDetail, 'card'> & {
