@@ -43,6 +43,7 @@ router.get('/api/account/recommendation/tool', defineEventHandler(async event =>
     })) };
 }));
 router.get('/api/account/recommendation/target', defineEventHandler(() => ({ profileId: '1', isEnough: true, items: [] })));
+const feedback = process.env.TAIKO_FEEDBACK_TEST_SOCKET ? await (await import('../tests/fixtures/feedbackBrowser.mjs')).browserFeedback({router,path,requireUser,c,read}) : null;
 api.use(router);
 const apiServer = createServer(toNodeListener(api));
 let vite, browser, context, page, browserPid;
@@ -175,6 +176,20 @@ window.portfolioQa={states,props,binding,router,locale};
     await row.screenshot({path: resolve(out, filename)});
     report.screenshots.push(filename);
     if (module === 'pb') {
+      if (feedback) {
+        const form=row.locator('.feedback-form');
+        await form.getByLabel(messages.feedback.fit).selectOption('ADJUST');
+        await form.getByLabel(messages.feedback.TARGET_TOO_HIGH).check();
+        await form.getByRole('button',{name:messages.feedback.saveFeedback}).click();
+        await form.getByRole('status').getByText(messages.feedback.saved).waitFor();
+        assert.equal(await form.getByLabel(messages.feedback.attempt).inputValue(),'UNREPORTED');
+        await form.getByLabel(messages.feedback.attempt).selectOption('TRIED');
+        const saved=page.waitForResponse(r=>r.request().method()==='PUT' && r.url().endsWith('/attempt') && r.ok());
+        await form.getByRole('button',{name:messages.feedback.saveAttempt}).click();
+        await saved;
+        await form.screenshot({path:resolve(out,'feedback-form.png')});
+        report.checks.push({label:'independent evaluation, reasons and attempt persisted in isolated MySQL',pass:true});
+      }
       const provider = c.deps.provider;
       c.deps.provider = async (...args) => {
         const value = await provider(...args);
@@ -236,6 +251,21 @@ window.portfolioQa={states,props,binding,router,locale};
   await compareAll('cached tool returns to portfolio mode');
   assert.equal(await page.locator('.rw-seg button[aria-pressed="true"]').first().innerText(), '组合推荐');
   report.checks.push({ label: 'GoalPicker, active Goal, Daily Progress and Recent Growth', pass: true, explicitGoalMutations: mutations.length });
+  if (feedback) {
+    const card=c.snapshot.modules.pb[0];
+    Object.assign(feedback.pub,{id:'f'.repeat(32),sequence:25,observedAt:'2026-12-01T06:00:00Z'});
+    feedback.pub.records.set(card.chartId,{song_no:1,level:4,high_score:925000});
+    await page.getByRole('button',{name:messages.feedback.history}).click();
+    await page.getByText(messages.feedback.CHALLENGE_REACHED,{exact:false}).waitFor();
+    await page.getByRole('button',{name:messages.feedback.edit}).click();
+    assert.equal(await page.getByLabel(messages.feedback.fit).inputValue(),'ADJUST');
+    assert.equal(await page.getByLabel(messages.feedback.attempt).inputValue(),'TRIED');
+    const download=page.waitForEvent('download');
+    await page.getByRole('button',{name:messages.feedback.export}).click();
+    assert.equal((await download).suggestedFilename(),'RecommendationFeedbackReview-v1.json');
+    assert.equal(mutations.length,1);
+    report.checks.push({label:'review, historical edit and aggregate-only download',pass:true});
+  }
   assert.deepEqual(report.errors, []);
   report.upstreamReads = c.calls.length; report.upstreamDetailReads = c.calls.filter(call => call.action).length;
   report.botMutations = 0;
@@ -253,6 +283,7 @@ window.portfolioQa={states,props,binding,router,locale};
   throw error;
 } finally {
   clearTimeout(timeout);
+  await feedback?.db.end();
   await page?.close(); await context?.close(); await browser?.close();
   const port = vite?.httpServer?.address()?.port;
   await vite?.close(); apiServer.closeAllConnections(); await new Promise(resolve => apiServer.close(resolve));

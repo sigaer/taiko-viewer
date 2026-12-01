@@ -17,7 +17,10 @@ const { snapshot, state, expandedAction, detail, detailState, load, toggle } = u
     <RecommendationPortfolioGrid v-else-if="snapshot && state === 'ready'" :modules="snapshot.modules" :expandable="detailed" :expanded-action="expandedAction" @toggle="toggle">
       <template #detail="{ card }">
         <ReworkState v-if="detailState === 'loading'" kind="loading" compact :lines="2" />
-        <RecommendationPortfolioDetail v-else-if="detail && detailState === 'ready'" :detail="detail" />
+        <template v-else-if="detail && detailState === 'ready'">
+          <RecommendationPortfolioDetail :detail="detail" />
+          <RecommendationFeedbackForm :key="detail.profileId + detail.batchId + card.actionId" :batch-id="detail.batchId" :card="card" />
+        </template>
         <ReworkState v-else kind="failed" compact :title="t('portfolio.states.unavailable')" :retry-label="t('portfolio.retry')" @retry="async () => { await toggle(card); await toggle(card); }" />
       </template>
     </RecommendationPortfolioGrid>

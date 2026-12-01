@@ -1,0 +1,80 @@
+{
+  "qa": "qa-03e8b9dde572",
+  "kind": "real Viewer SFCs and H3; transferred Bot examples; isolated synthetic account",
+  "checks": [
+    {
+      "label": "home desktop",
+      "sixteenExact": true
+    },
+    {
+      "label": "home mobile",
+      "sixteenExact": true
+    },
+    {
+      "label": "tool mobile",
+      "sixteenExact": true
+    },
+    {
+      "label": "tool mobile dark",
+      "sixteenExact": true
+    },
+    {
+      "label": "tool desktop",
+      "sixteenExact": true
+    },
+    {
+      "label": "independent evaluation, reasons and attempt persisted in isolated MySQL",
+      "pass": true
+    },
+    {
+      "label": "new read after wait",
+      "sixteenExact": true
+    },
+    {
+      "label": "ordinary + all six dimensions + target tools retained",
+      "pass": true
+    },
+    {
+      "label": "cached home rereads the same batch",
+      "sixteenExact": true
+    },
+    {
+      "label": "cached tool returns to portfolio mode",
+      "sixteenExact": true
+    },
+    {
+      "label": "GoalPicker, active Goal, Daily Progress and Recent Growth",
+      "pass": true,
+      "explicitGoalMutations": 1
+    },
+    {
+      "label": "review, historical edit and aggregate-only download",
+      "pass": true
+    }
+  ],
+  "screenshots": [
+    "portfolio-home-desktop.png",
+    "portfolio-home-mobile.png",
+    "portfolio-tools-mobile.png",
+    "portfolio-tools-mobile-dark.png",
+    "portfolio-detail-pb-desktop.png",
+    "portfolio-detail-flag-desktop.png",
+    "portfolio-detail-specialist-desktop.png",
+    "portfolio-detail-crown-desktop.png",
+    "portfolio-tools-desktop.png",
+    "portfolio-detail-pb-mobile.png",
+    "portfolio-publication-waiting.png"
+  ],
+  "moduleOrder": [
+    "pb",
+    "flag",
+    "specialist",
+    "crown"
+  ],
+  "errors": [],
+  "upstreamReads": 30,
+  "upstreamDetailReads": 7,
+  "botMutations": 0,
+  "status": "PASS",
+  "listenerStopped": true
+}

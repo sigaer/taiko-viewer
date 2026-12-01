@@ -158,7 +158,7 @@ const parsePositiveInteger = (value: unknown, fallback: number) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-const getV2ConstantsRowsSnapshot = async () => {
+export const getV2ConstantsRowsSnapshot = async () => {
   const [source, localSongs, catalogSupplement] = await Promise.all([
     getSourceSnapshot().catch(() => null),
     getSongCatalog(),

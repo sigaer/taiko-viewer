@@ -1,0 +1,1831 @@
+{
+  "contract": "RecommendationFeedbackReview",
+  "version": 1,
+  "population": "voluntarily recorded actions",
+  "interpretation": "observational",
+  "modules": [
+    {
+      "module": "pb",
+      "sample": 3,
+      "validObservations": 2,
+      "feedback": {
+        "PENDING": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ACCEPT": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ADJUST": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "REJECT": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reasons": {
+        "TARGET_TOO_HIGH": {
+          "value": 2,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_TOO_LOW": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "WRONG_DIFFICULTY": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ALREADY_ACHIEVED": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_RELEVANT": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_INTERESTED": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "OTHER": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "attempts": {
+        "UNREPORTED": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TRIED": {
+          "value": 2,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_TRIED": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reviewed": 3,
+      "reviewedAcceptanceRate": {
+        "value": 0.3333333333333333,
+        "samples": 3,
+        "valid": 3,
+        "missing": 0,
+        "source": "Viewer feedback",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "attemptedWithObservation": {
+        "value": 1,
+        "samples": 2,
+        "valid": 1,
+        "missing": 1,
+        "source": "Viewer attempt + Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "coverage": {
+        "value": 0.6666666666666666,
+        "samples": 3,
+        "valid": 3,
+        "missing": 0,
+        "source": "Viewer Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "outcomes": {
+        "NOT_EVALUABLE": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ATTEMPT_REPORTED": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "INSUFFICIENT_DATA": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "SOURCE_CHANGED": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NO_PROGRESS_OBSERVED": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "PROGRESS_OBSERVED": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_REACHED": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "CHALLENGE_REACHED": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "diagnostics": {
+        "sequence": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "catalog": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "lineage": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "observation_time_or_provenance": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_coverage": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_model": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ambiguous_chart": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "missing_chart": {
+          "value": 1,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "regression": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "incomplete_fields": {
+          "value": 0,
+          "samples": 3,
+          "valid": 3,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "effects": {
+        "meanGain": {
+          "value": 10750,
+          "samples": 3,
+          "valid": 2,
+          "missing": 1,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "medianGain": {
+          "value": 10750,
+          "samples": 3,
+          "valid": 2,
+          "missing": 1,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "stableRate": {
+          "value": 0.5,
+          "samples": 3,
+          "valid": 2,
+          "missing": 1,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "challengeRate": {
+          "value": 0.5,
+          "samples": 3,
+          "valid": 2,
+          "missing": 1,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      }
+    },
+    {
+      "module": "flag",
+      "sample": 1,
+      "validObservations": 1,
+      "feedback": {
+        "PENDING": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ACCEPT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ADJUST": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "REJECT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reasons": {
+        "TARGET_TOO_HIGH": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_TOO_LOW": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "WRONG_DIFFICULTY": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ALREADY_ACHIEVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_RELEVANT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_INTERESTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "OTHER": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "attempts": {
+        "UNREPORTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TRIED": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_TRIED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reviewed": 1,
+      "reviewedAcceptanceRate": {
+        "value": 0,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer feedback",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "attemptedWithObservation": {
+        "value": 1,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer attempt + Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "coverage": {
+        "value": 1,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "outcomes": {
+        "NOT_EVALUABLE": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ATTEMPT_REPORTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "INSUFFICIENT_DATA": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "SOURCE_CHANGED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NO_PROGRESS_OBSERVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "PROGRESS_OBSERVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_REACHED": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "CHALLENGE_REACHED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "diagnostics": {
+        "sequence": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "catalog": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "lineage": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "observation_time_or_provenance": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_coverage": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_model": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ambiguous_chart": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "missing_chart": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "regression": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "incomplete_fields": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "effects": {
+        "badgeUpRate": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "targetBadgeRate": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "crossedLineRate": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      }
+    },
+    {
+      "module": "specialist",
+      "sample": 1,
+      "validObservations": 1,
+      "feedback": {
+        "PENDING": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ACCEPT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ADJUST": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "REJECT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reasons": {
+        "TARGET_TOO_HIGH": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_TOO_LOW": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "WRONG_DIFFICULTY": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ALREADY_ACHIEVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_RELEVANT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_INTERESTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "OTHER": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "attempts": {
+        "UNREPORTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TRIED": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_TRIED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reviewed": 1,
+      "reviewedAcceptanceRate": {
+        "value": 0,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer feedback",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "attemptedWithObservation": {
+        "value": 1,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer attempt + Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "coverage": {
+        "value": 1,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "outcomes": {
+        "NOT_EVALUABLE": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ATTEMPT_REPORTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "INSUFFICIENT_DATA": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "SOURCE_CHANGED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NO_PROGRESS_OBSERVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "PROGRESS_OBSERVED": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_REACHED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "CHALLENGE_REACHED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "diagnostics": {
+        "sequence": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "catalog": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "lineage": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "observation_time_or_provenance": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_coverage": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_model": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ambiguous_chart": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "missing_chart": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "regression": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "incomplete_fields": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "effects": {
+        "trainingCompletionRate": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "dimensionChanges": {
+          "stamina": {
+            "value": null,
+            "samples": 1,
+            "valid": 0,
+            "missing": 1,
+            "source": "Viewer Publication",
+            "window": {
+              "from": "2026-10-01",
+              "through": "2026-10-08"
+            }
+          },
+          "speed": {
+            "value": null,
+            "samples": 1,
+            "valid": 0,
+            "missing": 1,
+            "source": "Viewer Publication",
+            "window": {
+              "from": "2026-10-01",
+              "through": "2026-10-08"
+            }
+          },
+          "burst": {
+            "value": null,
+            "samples": 1,
+            "valid": 0,
+            "missing": 1,
+            "source": "Viewer Publication",
+            "window": {
+              "from": "2026-10-01",
+              "through": "2026-10-08"
+            }
+          },
+          "accuracy_power": {
+            "value": null,
+            "samples": 1,
+            "valid": 0,
+            "missing": 1,
+            "source": "Viewer Publication",
+            "window": {
+              "from": "2026-10-01",
+              "through": "2026-10-08"
+            }
+          },
+          "rhythm": {
+            "value": null,
+            "samples": 1,
+            "valid": 0,
+            "missing": 1,
+            "source": "Viewer Publication",
+            "window": {
+              "from": "2026-10-01",
+              "through": "2026-10-08"
+            }
+          },
+          "complex": {
+            "value": 1.0126252257015755,
+            "samples": 1,
+            "valid": 1,
+            "missing": 0,
+            "source": "Viewer Publication",
+            "window": {
+              "from": "2026-10-01",
+              "through": "2026-10-08"
+            }
+          }
+        }
+      }
+    },
+    {
+      "module": "crown",
+      "sample": 1,
+      "validObservations": 1,
+      "feedback": {
+        "PENDING": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ACCEPT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ADJUST": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "REJECT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reasons": {
+        "TARGET_TOO_HIGH": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_TOO_LOW": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "WRONG_DIFFICULTY": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ALREADY_ACHIEVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_RELEVANT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_INTERESTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "OTHER": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "attempts": {
+        "UNREPORTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TRIED": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NOT_TRIED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer attempt",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "reviewed": 1,
+      "reviewedAcceptanceRate": {
+        "value": 0,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer feedback",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "attemptedWithObservation": {
+        "value": 1,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer attempt + Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "coverage": {
+        "value": 1,
+        "samples": 1,
+        "valid": 1,
+        "missing": 0,
+        "source": "Viewer Publication",
+        "window": {
+          "from": "2026-10-01",
+          "through": "2026-10-08"
+        }
+      },
+      "outcomes": {
+        "NOT_EVALUABLE": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ATTEMPT_REPORTED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "INSUFFICIENT_DATA": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "SOURCE_CHANGED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "NO_PROGRESS_OBSERVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "PROGRESS_OBSERVED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "TARGET_REACHED": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "CHALLENGE_REACHED": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer feedback + Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "diagnostics": {
+        "sequence": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "catalog": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "lineage": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "observation_time_or_provenance": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_coverage": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "v2_model": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "ambiguous_chart": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "missing_chart": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "regression": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        },
+        "incomplete_fields": {
+          "value": 0,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      },
+      "effects": {
+        "crownTargetRate": {
+          "value": 1,
+          "samples": 1,
+          "valid": 1,
+          "missing": 0,
+          "source": "Viewer Publication",
+          "window": {
+            "from": "2026-10-01",
+            "through": "2026-10-08"
+          }
+        }
+      }
+    }
+  ]
+}

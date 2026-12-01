@@ -29,6 +29,7 @@ const star = ref("");
 const includeImage = ref(false);
 const { data: ordinaryData, loading, failed, errorStatus, errorMessage, load, invalidate } = useRecommendationTool();
 watch([n,dim],invalidate);
+const { currentBinding: historyProfile } = useHomeState();
 const bindingGeneration = useState("account-binding-generation",()=>0);
 let targetGeneration=0;
 let targetController:AbortController|null=null;
@@ -98,7 +99,10 @@ const songLink = (songId: number, level: number, query: Record<string, string> =
         <button type="button" :aria-pressed="mode === 'target'" @click="mode = 'target'">{{ t("rework.recommendTool.target") }}</button>
       </div>
 
-      <RecommendationPortfolio v-if="mode === 'portfolio'" detailed />
+      <template v-if="mode === 'portfolio'">
+        <RecommendationPortfolio detailed />
+        <RecommendationFeedbackHistory :key="JSON.stringify([accountUser?.id,bindingGeneration,historyProfile?.id,historyProfile?.taikoId,historyProfile?.source])" />
+      </template>
       <section v-else-if="mode === 'ordinary'" class="rw-stack" :aria-label="t('rework.recommendTool.ordinary')">
         <form class="rw-form" @submit.prevent="submitOrdinary">
           <label class="rw-field">

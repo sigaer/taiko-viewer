@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RecommendationFeedback v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "feedbackId",
+    "createdAt",
+    "updatedAt",
+    "revision",
+    "feedbackStatus",
+    "reasonCodes",
+    "attemptStatus",
+    "triedAt",
+    "trainingCompleted",
+    "batchId",
+    "card",
+    "sourcePublicationId",
+    "sourceSequence",
+    "fingerprint",
+    "evidenceRevision",
+    "actionDigest"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "feedbackId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "feedbackStatus": {
+      "enum": [
+        "PENDING",
+        "ACCEPT",
+        "ADJUST",
+        "REJECT"
+      ]
+    },
+    "reasonCodes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "TARGET_TOO_HIGH",
+          "TARGET_TOO_LOW",
+          "WRONG_DIFFICULTY",
+          "ALREADY_ACHIEVED",
+          "NOT_RELEVANT",
+          "EVIDENCE_INSUFFICIENT",
+          "NOT_INTERESTED",
+          "OTHER"
+        ]
+      }
+    },
+    "attemptStatus": {
+      "enum": [
+        "UNREPORTED",
+        "TRIED",
+        "NOT_TRIED"
+      ]
+    },
+    "triedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "trainingCompleted": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "batchId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionId",
+        "chartId",
+        "title",
+        "difficulty",
+        "stars",
+        "lines",
+        "module",
+        "kind",
+        "status",
+        "goal",
+        "currentScore",
+        "target",
+        "scoreGap",
+        "challenge",
+        "trainingStage",
+        "songId",
+        "course"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "chartId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "difficulty": {
+          "enum": [
+            "简单",
+            "普通",
+            "困难",
+            "鬼",
+            "里"
+          ]
+        },
+        "stars": {
+          "type": "integer"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "module": {
+          "enum": [
+            "pb",
+            "flag",
+            "specialist",
+            "crown"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "goal": {
+          "type": "string"
+        },
+        "currentScore": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "scoreGap": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "challenge": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "trainingStage": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "songId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "course": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "sourcePublicationId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "sourceSequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "evidenceRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "catalogRevision",
+        "cohortRevision"
+      ],
+      "properties": {
+        "format": {
+          "const": 1
+        },
+        "catalogRevision": {
+          "type": "string"
+        },
+        "cohortRevision": {
+          "type": "string"
+        }
+      }
+    },
+    "actionDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
