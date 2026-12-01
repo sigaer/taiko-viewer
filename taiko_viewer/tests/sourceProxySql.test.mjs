@@ -42,6 +42,16 @@ test('formal cookie Wahlap update retains two observations/full DTO without HTTP
  const after=await sourceSnapshot(c);assert.deepEqual(result.body.userdata,JSON.parse(after.raw.current));assert.equal(result.body.source,'wahlap');assert.equal(result.body.imageBase64,null);assert.equal(after.publication.sequence,before.publication.sequence+2);
  assert.equal(after.raw.history.length,before.raw.history.length+2);assert.equal(c.gate.requests.length,0);assert.equal(c.children.length,1);
 }));
+test('formal update returns the committed dan promotion for the bound player', {timeout: 30000}, () => fixture(async c => {
+ const marks = [-1, -1, -1, -1, -1, 1];
+ c.proxyOptions.payload = {
+  profile: {userid: c.taikoId, mydon_name: 'Synthetic Player'},
+  songs: [], achievement: {}, dojo: {dojoScoreInfo: {levelList: marks}}
+ };
+ const result = await c.ask();
+ assert.equal(result.status, 200);
+ assert.deepEqual(result.body.danPromotion, {grade: 6, gold: false});
+}));
 test('formal update image uses the exact published current/history view and private file cleanup',{timeout:25000},()=>fixture(async c=>{
  const result=await c.ask({body:{includeImage:true,showAll:true}});assert.equal(result.status,200);assert.equal(result.body.imageMimeType,'image/png');assert.equal(result.body.imageFilename,`taiko-update-${c.taikoId}.png`);
  const image=Buffer.from(result.body.imageBase64,'base64');assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(image.length<10000);
