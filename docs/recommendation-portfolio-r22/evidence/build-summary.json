@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "baseline": "9461b2fd01ddfe96b1c15b6db3317e8435093e89",
+  "candidateVersion": "1.22.0",
+  "framework": "Nuxt 3.21.11 / Nitro 2.13.4",
+  "nuxtElapsedSeconds": 158.6,
+  "lastRecordedNodeRssMiB": 3849,
+  "memoryHighMiB": 4608,
+  "memoryMaxMiB": 5120,
+  "deployed": false,
+  "publicClientContainsPortfolioTokenConfig": false,
+  "newNitroGetRoutes": [
+    "/api/account/recommendation/portfolio",
+    "/api/account/recommendation/portfolio/:batchId/actions/:actionId"
+  ],
+  "sourceLog": "/var/tmp/taiko-viewer-r22-candidate-build.log"
+}

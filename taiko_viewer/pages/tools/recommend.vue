@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onBeforeUnmount } from "vue";
+import { computed, ref, watch, onBeforeUnmount, onActivated } from "vue";
 import { buildPageDescription } from "~/utils/seo";
 import type { TargetRecommendationKey, TargetRecommendationsPayload } from "~/types/recommendation-intelligence";
 
@@ -17,7 +17,11 @@ definePageMeta({
 });
 useViewerSeo(() => ({ title: t("tools.recommend"), description: buildPageDescription(t("page.tools.recommend.desc")), path: "/tools/recommend" }));
 
-const mode = ref<"ordinary" | "target">("ordinary");
+const route = useRoute();
+const routeMode = () => route.query.mode === 'ordinary' ? 'ordinary' as const : route.query.mode === 'target' ? 'target' as const : 'portfolio' as const;
+const mode = ref<"portfolio" | "ordinary" | "target">(routeMode());
+watch(() => route.fullPath, () => { mode.value = routeMode(); });
+onActivated(() => { mode.value = routeMode(); });
 const n = ref(20);
 const dim = ref("");
 const target = ref<TargetRecommendationKey>("goku");
@@ -89,11 +93,13 @@ const songLink = (songId: number, level: number, query: Record<string, string> =
     <ReworkPageHeader :title="t('tools.recommend')" />
     <ReworkGate :need="accountUser ? null : 'login'">
       <div class="rw-seg" role="group" :aria-label="t('rework.recommendTool.mode')">
+        <button type="button" :aria-pressed="mode === 'portfolio'" @click="mode = 'portfolio'">{{ t('portfolio.title') }}</button>
         <button type="button" :aria-pressed="mode === 'ordinary'" @click="mode = 'ordinary'">{{ t("rework.recommendTool.ordinary") }}</button>
         <button type="button" :aria-pressed="mode === 'target'" @click="mode = 'target'">{{ t("rework.recommendTool.target") }}</button>
       </div>
 
-      <section v-if="mode === 'ordinary'" class="rw-stack" :aria-label="t('rework.recommendTool.ordinary')">
+      <RecommendationPortfolio v-if="mode === 'portfolio'" detailed />
+      <section v-else-if="mode === 'ordinary'" class="rw-stack" :aria-label="t('rework.recommendTool.ordinary')">
         <form class="rw-form" @submit.prevent="submitOrdinary">
           <label class="rw-field">
             <span class="rw-field__label">{{ t("rework.recommendTool.count") }}</span>

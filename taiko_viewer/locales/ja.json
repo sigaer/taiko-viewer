@@ -1,4 +1,45 @@
 {
+  "portfolio": {
+    "title": "おすすめセット",
+    "allRecommendations": "すべてのおすすめを見る",
+    "stableShort": "安定 {target}",
+    "values": { "ready_now": "今取り組める", "reasonable_stretch": "一段上の挑戦", "Growth": "成長ゾーン", "Stretch": "挑戦ゾーン", "Comfort": "慣れたゾーン", "Overreach": "現時点では難しい", "full_combo": "フルコンボ", "dondaful_combo": "ドンダフルコンボ", "high": "高", "medium": "中", "low": "低" },
+    "modules": { "pb": "スコア PB", "flag": "FLAG", "specialist": "専門練習", "crown": "王冠" },
+    "details": "詳細",
+    "collapse": "閉じる",
+    "detailsFor": "{title}のおすすめ詳細を表示",
+    "emptyModule": "おすすめはありません",
+    "readCurrent": "再読み込み",
+    "retry": "再試行",
+    "manageGoal": "目標を選ぶ",
+    "states": {
+      "waiting": "成績同期後のおすすめを準備中です。しばらくしてから再試行してください。",
+      "missing": "現在のおすすめがありません。まず Bot でおすすめを取得してください。",
+      "changed": "おすすめまたは楽曲データが変わりました。再読み込みしてください。",
+      "unavailable": "おすすめを読み込めません。しばらくしてから再試行してください。",
+      "unbound": "先に太鼓アカウントを連携してください。"
+    },
+    "currentScore": "現在のスコア",
+    "stableTarget": "安定予測",
+    "scoreline": "公式ボーダー",
+    "challenge": "挑戦予測",
+    "scoreGap": "スコア差",
+    "currentStatus": "現在の状態",
+    "targetStatus": "目標の状態",
+    "trainingStage": "練習段階",
+    "weakDimensions": "苦手な要素",
+    "reason": "おすすめの理由",
+    "confidence": "確信度",
+    "missingPersonalReference": "このセットには個人残差や集団参考値が含まれていません。",
+    "missingStructure": "このセットには詳細な譜面構造の根拠が含まれていません。",
+    "evidence": {
+      "scoreCeiling": "スコア上限", "referenceRollIPS": "参考連打速度", "stableSource": "安定予測の出典", "readiness": "適性段階",
+      "observedRank": "現在の FLAG", "targetRank": "目標の FLAG", "scoreline": "公式ボーダー", "rollSpeedIPS": "連打速度",
+      "band": "難易度適性", "scoreGap": "スコア差", "overallLoad": "総合負荷", "dimension": "V2 能力", "stage": "練習段階",
+      "trainingMode": "練習方法", "load": "譜面負荷", "referenceLoad": "参考負荷", "demand": "譜面要求", "actual": "現在の能力",
+      "kind": "判定方法", "gap": "目標との差", "index": "判定指標"
+    }
+  },
   "accountSyncNext": {
     "title": "次にできること",
     "recommend": "おすすめから目標を設定",

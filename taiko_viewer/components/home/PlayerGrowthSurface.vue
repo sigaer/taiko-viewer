@@ -9,8 +9,6 @@ import { composeHomeGrowthFeedback } from "~/utils/homeGrowthFeedback";
 import { formatScoreRank } from "~/utils/scoreRank";
 import type { GrowthEventFact, GrowthPlanItem, PlayerGrowthOverview, RecentGrowthResponse } from "~/types/player-growth";
 import { growthGreetingPeriod } from "~/utils/playerGrowth";
-import { difficultyLabelKey } from "~/utils/difficulty";
-import { trackViewerEvent } from "~/utils/analytics";
 
 import type { PlayerGoal, GoalType } from "~/types/player-goal";
 
@@ -168,7 +166,6 @@ const chooseAnother = () => {
   nextTick(() => selector.value?.showModal());
 };
 
-const trackPlanClick = (songId: number) => trackViewerEvent("home_growth_plan_click", { song_id: songId, source: "growth_overview" });
 </script>
 
 <template>
@@ -241,15 +238,8 @@ const trackPlanClick = (songId: number) => trackViewerEvent("home_growth_plan_cl
         <HomeDailyProgress :progress="progress" :original="overview.dailyProgress" />
       </template>
       <template v-if="!pending && !failed" #plan>
-        <ReworkTodayPlan
-          :title="t(recommendationCopy.invitation.key)"
-          :items="overview.todayPlan.items"
-          :selected="selectedChart"
-          :disabled="choicesDisabled"
-          :busy="busy"
-          @choose="openGoal"
-          @browse="trackPlanClick"
-        />
+        <RecommendationPortfolio />
+        <button type="button" class="rw-btn growth-goal-picker-entry" :disabled="choicesDisabled" @click="chooseAnother">{{ t('portfolio.manageGoal') }}</button>
       </template>
       <template v-if="$slots.latest" #latest><slot name="latest" /></template>
       <template v-if="$slots.events" #events><slot name="events" /></template>
@@ -276,4 +266,5 @@ const trackPlanClick = (songId: number) => trackViewerEvent("home_growth_plan_cl
   min-width: 0;
   container: home-layout / inline-size;
 }
+.growth-goal-picker-entry { margin-top: var(--sp-3); }
 </style>

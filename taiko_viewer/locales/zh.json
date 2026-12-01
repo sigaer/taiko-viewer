@@ -1,4 +1,45 @@
 {
+  "portfolio": {
+    "title": "组合推荐",
+    "allRecommendations": "查看全部推荐",
+    "stableShort": "稳定 {target}",
+    "values": { "ready_now": "当前可尝试", "reasonable_stretch": "进阶尝试", "Growth": "成长区间", "Stretch": "挑战区间", "Comfort": "熟悉区间", "Overreach": "暂有难度", "full_combo": "全连", "dondaful_combo": "全良", "high": "高", "medium": "中", "low": "低" },
+    "modules": { "pb": "刷分 PB", "flag": "FLAG", "specialist": "专项", "crown": "皇冠" },
+    "details": "详情",
+    "collapse": "收起",
+    "detailsFor": "查看{title}的推荐详情",
+    "emptyModule": "暂无推荐",
+    "readCurrent": "重新读取",
+    "retry": "重试",
+    "manageGoal": "选择目标",
+    "states": {
+      "waiting": "成绩同步后，推荐仍在准备中，请稍后重试。",
+      "missing": "还没有当前推荐，请先在 Bot 中获取推荐。",
+      "changed": "推荐或曲库已变化，请重新读取。",
+      "unavailable": "暂时无法读取推荐，请稍后重试。",
+      "unbound": "请先绑定太鼓账号。"
+    },
+    "currentScore": "当前成绩",
+    "stableTarget": "稳定预测",
+    "scoreline": "官方分数线",
+    "challenge": "挑战预测",
+    "scoreGap": "分差",
+    "currentStatus": "当前状态",
+    "targetStatus": "目标状态",
+    "trainingStage": "训练阶段",
+    "weakDimensions": "弱项匹配",
+    "reason": "推荐理由",
+    "confidence": "信心",
+    "missingPersonalReference": "本批次未提供个人残差或群体参考。",
+    "missingStructure": "本批次未提供完整谱面结构依据。",
+    "evidence": {
+      "scoreCeiling": "分数上限", "referenceRollIPS": "参考连打速度", "stableSource": "稳定预测来源", "readiness": "适配阶段",
+      "observedRank": "当前 FLAG", "targetRank": "目标 FLAG", "scoreline": "官方分数线", "rollSpeedIPS": "连打速度",
+      "band": "难度适配", "scoreGap": "分差", "overallLoad": "综合负荷", "dimension": "V2 维度", "stage": "训练阶段",
+      "trainingMode": "训练方式", "load": "谱面负荷", "referenceLoad": "参考负荷", "demand": "谱面需求", "actual": "当前能力",
+      "kind": "判定类型", "gap": "目标差距", "index": "判定指标"
+    }
+  },
   "accountSyncNext": {
     "title": "接下来",
     "recommend": "获取推荐并设置目标",
