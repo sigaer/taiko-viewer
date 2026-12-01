@@ -16,8 +16,8 @@ const signature = (card: BotPortfolioCard) => JSON.stringify([card.actionId, car
   card.stars, card.lines, card.module, card.kind, card.status, card.goal, card.currentScore, card.target,
   card.scoreGap, card.challenge, card.trainingStage]);
 
-export function createPortfolioService(deps: PortfolioDependencies) {
-  return async (userId: number, action?: { batchId: string; actionId: string }): Promise<PortfolioSnapshot | PortfolioDetail> => {
+export function createPortfolioReader(deps: PortfolioDependencies) {
+  return async (userId: number, action?: { batchId: string; actionId: string }) => {
     const binding = await deps.binding(userId);
     if (!binding) throw portfolioFailure(400, 'BINDING_REQUIRED', 'unbound');
     const expected = captureBindingIdentity(binding);
@@ -38,6 +38,7 @@ export function createPortfolioService(deps: PortfolioDependencies) {
         verifyPublication(first);
         const catalog = catalogView(await deps.catalog());
         const modules = catalogModules(first, catalog.songs);
+        let snapshot = first;
         let result: PortfolioSnapshot | PortfolioDetail;
         if (action) {
           const visible = PORTFOLIO_MODULES.flatMap(module => first.modules[module]).find(card => card.actionId === action.actionId);
@@ -53,6 +54,7 @@ export function createPortfolioService(deps: PortfolioDependencies) {
           if (latest.batchId !== first.batchId || latest.fingerprint !== first.fingerprint ||
               latest.catalogRevision !== first.catalogRevision || latest.cohortRevision !== first.cohortRevision || !stillVisible ||
               signature(stillVisible) !== signature(visible)) throw portfolioFailure(409, 'PORTFOLIO_CHANGED', 'changed');
+          snapshot = latest;
           result = { ...detail, profileId: String(expected.id), card: catalogCard(detail.card, catalog.songs) };
         } else {
           result = { schemaVersion: 1, profileId: String(expected.id), batchId: first.batchId,
@@ -63,7 +65,7 @@ export function createPortfolioService(deps: PortfolioDependencies) {
         if (catalogView(await deps.catalog()).revision !== catalog.revision) throw portfolioFailure(409, 'CATALOG_MISMATCH', 'changed');
         verifyPublication(first);
         await verifyBinding();
-        return result;
+        return { result, snapshot };
       });
     } catch (error) {
       if (error instanceof PortfolioProviderError) throw portfolioFailure(error.state === 'waiting' ? 409 : error.state === 'missing' ? 404 : 503,
@@ -72,4 +74,9 @@ export function createPortfolioService(deps: PortfolioDependencies) {
       throw portfolioFailure(503, 'PORTFOLIO_UNAVAILABLE');
     }
   };
+}
+
+export function createPortfolioService(deps: PortfolioDependencies) {
+  const read = createPortfolioReader(deps);
+  return async (userId: number, action?: { batchId: string; actionId: string }) => (await read(userId, action)).result;
 }

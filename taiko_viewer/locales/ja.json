@@ -45,6 +45,12 @@
     "emptyModule": "おすすめはありません",
     "readCurrent": "再読み込み",
     "retry": "再試行",
+    "adoptGoal": "おすすめの目標を採用",
+    "customGoal": "自分で目標を選ぶ",
+    "confirmPractice": "練習完了を記録",
+    "backToCharts": "曲選択に戻る",
+    "practiceHint": "練習が終わったら自分で完了を記録します。",
+    "noGoalOptions": "この譜面には現在設定できる目標がありません。",
     "manageGoal": "目標を選ぶ",
     "states": {
       "waiting": "成績同期後のおすすめを準備中です。しばらくしてから再試行してください。",
@@ -279,6 +285,8 @@
       "inconclusive": "今回の進み具合は、まだ確認できません。成績を更新したあと、もう一度お試しください。",
       "unchanged": "今回目指していることには、まだ新しい変化がありません。",
       "completedTypes": {
+        "played": "この譜面を初めてプレイしました",
+        "practice": "重点練習を完了",
         "score-pb": "自己ベスト更新",
         "ng-reduced": "不可が減った",
         "clear": "クリア達成",
@@ -302,6 +310,7 @@
       "conflict": "成績か選んだ曲が変わりました。更新したあと、もう一度お試しください。",
       "error": "保存できませんでした。少し待ってからお試しください。",
       "types": {
+        "practice": "重点練習",
         "score-pb": "自己ベストを更新する",
         "ng-reduced": "不可をもう少し減らす",
         "clear": "クリアを目指してみる",

@@ -25,7 +25,8 @@ const chartTo = (goal: PlayerGoal) => localePath({ path: `/songs/${goal.songId}`
       <span class="gx-goal-body">
         <small>{{ t("passport.activeGoalTitle") }}</small>
         <b>{{ activeGoal.title }}</b>
-        <span v-if="keyOf(GOAL_TYPE_KEYS, activeGoal.goalType)">{{ t(keyOf(GOAL_TYPE_KEYS, activeGoal.goalType)) }}</span>
+        <span v-if="activeGoal.sourceMode === 'recommended' && activeGoal.portfolio">{{ activeGoal.portfolio.label }}</span>
+        <span v-else-if="keyOf(GOAL_TYPE_KEYS, activeGoal.goalType)">{{ t(keyOf(GOAL_TYPE_KEYS, activeGoal.goalType)) }}</span>
       </span>
     </NuxtLink>
     <NuxtLink v-if="completedGoal" class="gx-goal passport-goal is-done" :to="chartTo(completedGoal)">
@@ -33,7 +34,8 @@ const chartTo = (goal: PlayerGoal) => localePath({ path: `/songs/${goal.songId}`
       <span class="gx-goal-body">
         <small>{{ t("passport.completedGoalTitle") }}</small>
         <b>{{ completedGoal.title }}</b>
-        <span v-if="keyOf(GOAL_COMPLETED_KEYS, completedGoal.goalType)">{{ t(keyOf(GOAL_COMPLETED_KEYS, completedGoal.goalType)) }}</span>
+        <span v-if="completedGoal.sourceMode === 'recommended' && completedGoal.portfolio">{{ completedGoal.portfolio.label }}</span>
+        <span v-else-if="keyOf(GOAL_COMPLETED_KEYS, completedGoal.goalType)">{{ t(keyOf(GOAL_COMPLETED_KEYS, completedGoal.goalType)) }}</span>
       </span>
     </NuxtLink>
     <p v-if="invitation" class="gx-say passport-next__focus">{{ invitation }}</p>

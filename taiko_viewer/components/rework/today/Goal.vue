@@ -64,7 +64,8 @@ const typeKey = computed(() => keyOf(GOAL_TYPE_KEYS, props.goal.goalType));
     <NuxtLink :to="chartTo" class="tgo-song">
       <DsCover :song-id="goal.songId" size="lg" />
       <span class="tgo-song-body">
-        <span v-if="!completed && typeKey" class="tgo-type">{{ t(typeKey) }}</span>
+        <span v-if="goal.sourceMode === 'recommended' && goal.portfolio" class="tgo-type">{{ goal.portfolio.label }}</span>
+        <span v-else-if="!completed && typeKey" class="tgo-type">{{ t(typeKey) }}</span>
         <strong class="tgo-name">{{ goal.title }}</strong>
         <span class="tgo-diff">
           <DsDiff v-if="goal.difficultyType >= 1 && goal.difficultyType <= 5" :difficulty="goal.difficultyType" :star="goal.starLevel" :show-constant="false" />
@@ -79,7 +80,7 @@ const typeKey = computed(() => keyOf(GOAL_TYPE_KEYS, props.goal.goalType));
       <div class="tgo-actions goal-actions">
         <NuxtLink class="rw-btn" :to="chartTo">{{ t("rework.home.viewChart") }}</NuxtLink>
         <NuxtLink v-if="canExternalSync" class="rw-btn" :to="localePath({ path: '/account/sync', query: { profileId, from: 'goal' } })">{{ t("rework.home.syncAfter") }}</NuxtLink>
-        <button type="button" class="rw-btn rw-btn--primary goal-evaluate" :disabled="disabled" @click="emit('evaluate')">{{ t(busy ? "home.goal.saving" : "home.goal.evaluate") }}</button>
+        <button type="button" class="rw-btn rw-btn--primary goal-evaluate" :disabled="disabled" @click="emit('evaluate')">{{ t(busy ? "home.goal.saving" : goal.goalType === "practice" ? "portfolio.confirmPractice" : "home.goal.evaluate") }}</button>
         <button type="button" class="rw-btn rw-btn--ghost" :disabled="disabled" @click="emit('replace')">{{ t("home.goal.replace") }}</button>
         <button type="button" class="rw-btn rw-btn--ghost" :disabled="disabled" @click="emit('cancel')">{{ t(busy ? "home.goal.saving" : "home.goal.cancel") }}</button>
       </div>

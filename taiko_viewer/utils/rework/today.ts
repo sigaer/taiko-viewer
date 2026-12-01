@@ -113,9 +113,9 @@ export function shortDay(value: string | null | undefined, locale: string): stri
 
 // Static locale keys for values the API returns (so every key can be checked in both locale files).
 const keys = <T extends string>(prefix: string, values: readonly T[]) => Object.fromEntries(values.map((v) => [v, `${prefix}.${v}`])) as Record<T, string>;
-export const GOAL_TYPES = ["score-pb", "ng-reduced", "clear", "fc", "df", "rank-upgrade", "played"] as const;
+export const GOAL_TYPES = ["score-pb", "ng-reduced", "clear", "fc", "df", "rank-upgrade", "played", "practice"] as const;
 export const GOAL_TYPE_KEYS = keys("home.goal.types", GOAL_TYPES);
-export const GOAL_COMPLETED_KEYS = keys("home.goal.completedTypes", GOAL_TYPES.filter((v) => v !== "played"));
+export const GOAL_COMPLETED_KEYS = keys("home.goal.completedTypes", GOAL_TYPES);
 export const RECOVERY_KEYS = keys("home.recovery", ["auth", "binding", "scores"] as const);
 export const WEEKLY_TOTAL_FIELDS = ["distinctCharts", "pb", "fc", "df", "rankUpgrade", "completedGoals"] as const;
 export const WEEKLY_TOTAL_KEYS = keys("weekly.totals", WEEKLY_TOTAL_FIELDS);

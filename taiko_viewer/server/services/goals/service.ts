@@ -7,7 +7,7 @@ import { goalBaseline, goalOptions, goalTarget, goalChartAvailable } from '../..
 import { GoalConflict, mutateGoal } from './store';
 import { readGoalSnapshot } from './snapshot';
 import { withDomainScoreRead } from '../taiko-domain/publication.ts';
-import type { GoalType } from '../../../types/player-goal';
+import type { CustomGoalType } from '../../../types/player-goal';
 import { getGrowthModelRevision } from '../growth-history/model-revision';
 
 export async function writePlayerGoal(userId: number, body: Record<string, unknown>, cancel = false) {
@@ -27,11 +27,11 @@ export async function writePlayerGoal(userId: number, body: Record<string, unkno
       const activeGoal = await withDomainScoreRead(binding.taiko_id, () => mutateGoal(getAccountDb(),userId,body.profileId as string,body.expectedActiveGoalId as string|null,async (active,connection) => {
         // A retry only reads the already-owned goal; preserve its immutable
         // baseline even if a newer score has arrived since the first commit.
-        if (active && active.songId===body.songId && active.difficultyType===body.difficultyType && active.goalType===body.goalType) return active;
+        if (active && active.sourceMode !== 'recommended' && active.songId===body.songId && active.difficultyType===body.difficultyType && active.goalType===body.goalType) return active;
         const {receipt,baseline,options,song} = await validateRecommendation(userId,binding,body.recommendationToken,connection,modelRevision);
         if (receipt.songId !== body.songId || receipt.difficultyType !== body.difficultyType || receipt.revision !== body.scoreRevision) throw new GoalConflict('recommendation-changed');
-        if (!options.includes(body.goalType as GoalType)) throw createError({statusCode:400,statusMessage:'goal-unavailable'});
-        return {profileId:String(binding.id),songId:receipt.songId,difficultyType:receipt.difficultyType,title:song!.song_name,starLevel:Number(song![`level_${receipt.difficultyType}` as keyof typeof song]),goalType:body.goalType as GoalType,baselineVersion:1,baseline,source:'ordinary-recommendation',sourceBasis:receipt.basis,sourceMode:'ordinary',sourceRank:receipt.rank,sourceRevision:receipt.revision,sourceGeneratedAt:receipt.generatedAt,targetData:goalTarget(body.goalType as GoalType),status:'active',createdAt:'',cancelledAt:null,unavailable:false};
+        if (!options.includes(body.goalType as CustomGoalType)) throw createError({statusCode:400,statusMessage:'goal-unavailable'});
+        return {profileId:String(binding.id),songId:receipt.songId,difficultyType:receipt.difficultyType,title:song!.song_name,starLevel:Number(song![`level_${receipt.difficultyType}` as keyof typeof song]),goalType:body.goalType as CustomGoalType,baselineVersion:1,baseline,source:'ordinary-recommendation',sourceBasis:receipt.basis,sourceMode:'ordinary',sourceRank:receipt.rank,sourceRevision:receipt.revision,sourceGeneratedAt:receipt.generatedAt,targetData:goalTarget(body.goalType as CustomGoalType),status:'active',createdAt:'',cancelledAt:null,unavailable:false};
       },{taikoId:binding.taiko_id,source:binding.source}));
       return {activeGoal,profileId:String(binding.id)};
     }
@@ -42,7 +42,7 @@ export async function writePlayerGoal(userId: number, body: Record<string, unkno
 
     // Source leases precede SQL owner/FK locks for every score-consuming mutation.
     const activeGoal = await withDomainScoreRead(binding.taiko_id, () => mutateGoal(getAccountDb(), userId, body.profileId as string, body.expectedActiveGoalId as string | null, async (active, connection) => {
-      if (active && active.songId === body.songId && active.difficultyType === body.difficultyType && active.goalType === body.goalType) return active;
+      if (active && active.sourceMode !== 'recommended' && active.songId === body.songId && active.difficultyType === body.difficultyType && active.goalType === body.goalType) return active;
       if (index < 0 || overview.scoreRevision !== body.scoreRevision) throw new GoalConflict('stale-plan');
       const item = overview.todayPlan.items[index];
       const [snapshot, catalog] = await Promise.all([readGoalSnapshot(binding.taiko_id, true), getSongCatalog()]);
@@ -51,7 +51,7 @@ export async function writePlayerGoal(userId: number, body: Record<string, unkno
       const baseline = goalBaseline(snapshot.current.songs?.find(row => Number(row.song_no) === item.songId && Number(row.level) === item.difficultyType), snapshot.revision, snapshot.capturedAt);
       const [locks] = await connection.execute<any[]>('SELECT id FROM web_song_locks WHERE taiko_id=? AND song_no=? AND level=? AND is_locked=1 LIMIT 1',[binding.taiko_id,item.songId,item.difficultyType]);
       baseline.provenance = locks.length ? null : snapshot.provenance;
-      const type = body.goalType as GoalType;
+      const type = body.goalType as CustomGoalType;
       if (!goalOptions(baseline, binding.source, available).includes(type)) throw createError({ statusCode: 400, statusMessage: 'goal-unavailable' });
       return { profileId: String(binding.id), songId: item.songId, difficultyType: item.difficultyType, title: item.title, starLevel: item.starLevel, goalType: type, baselineVersion: 1, baseline, source: 'today-plan', sourceBasis: item.targetDimension, sourceMode: item.reason === 'general-fallback' ? 'general-fallback' : 'dimension', sourceRank: index + 1, sourceRevision: overview.scoreRevision!, sourceGeneratedAt: overview.sourceGeneratedAt!, targetData: goalTarget(type), status: 'active', createdAt: '', cancelledAt: null, unavailable: false };
     }, { taikoId: binding.taiko_id, source: binding.source }));

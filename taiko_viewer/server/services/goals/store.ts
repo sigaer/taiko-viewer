@@ -1,4 +1,5 @@
 import type { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import { sameGoalIntent } from '../../../utils/portfolioGoalIntent.ts';
 import type { PlayerGoal } from '../../../types/player-goal.ts';
 export class GoalConflict extends Error {}
 export type GoalBindingIdentity = { taikoId: string; source: string };
@@ -20,7 +21,7 @@ export async function mutateGoal(db: Pool, userId: number, profileId: string, ex
     const active = await readActiveGoal(connection, userId, Number(profileId));
     if (expectedId !== null && (active?.id || null) !== expectedId) throw new GoalConflict('goal-changed');
     const next = prepare ? await prepare(active, connection) : null;
-    if (next && active && active.songId === next.songId && active.difficultyType === next.difficultyType && active.goalType === next.goalType) {
+    if (next && active && sameGoalIntent(active, next)) {
       await connection.commit(); return active;
     }
     if ((active?.id || null) !== expectedId) throw new GoalConflict('goal-changed');

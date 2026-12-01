@@ -45,6 +45,12 @@
     "emptyModule": "暂无推荐",
     "readCurrent": "重新读取",
     "retry": "重试",
+    "adoptGoal": "采用推荐目标",
+    "customGoal": "自选目标",
+    "confirmPractice": "确认练习完成",
+    "backToCharts": "返回选曲",
+    "practiceHint": "本次练习由你确认完成。",
+    "noGoalOptions": "当前谱面暂无可设定的目标。",
     "manageGoal": "选择目标",
     "states": {
       "waiting": "成绩同步后，推荐仍在准备中，请稍后重试。",
@@ -280,6 +286,8 @@
       "inconclusive": "暂时还确认不了这次进展。更新成绩后可以再试一次。",
       "unchanged": "还没有看到这次想练的新变化。",
       "completedTypes": {
+        "played": "已首次游玩这张谱面",
+        "practice": "已完成专项练习",
         "score-pb": "刷新最好成绩",
         "ng-reduced": "不可减少了",
         "clear": "拿到通关",
@@ -303,6 +311,7 @@
       "conflict": "成绩或选择已更新，更新一下后可以再试。",
       "error": "没能保存，请稍后再试。",
       "types": {
+        "practice": "专项练习",
         "score-pb": "刷新最好成绩",
         "ng-reduced": "把不可再压低一点",
         "clear": "试试通关",

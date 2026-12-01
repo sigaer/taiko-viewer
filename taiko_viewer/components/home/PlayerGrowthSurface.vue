@@ -7,10 +7,10 @@
 import { composeRecommendationCopy, composeGoalCopy, composeDailyFactCopy, type GrowthVoiceContext } from "~/utils/growthVoice";
 import { composeHomeGrowthFeedback } from "~/utils/homeGrowthFeedback";
 import { formatScoreRank } from "~/utils/scoreRank";
-import type { GrowthEventFact, GrowthPlanItem, PlayerGrowthOverview, RecentGrowthResponse } from "~/types/player-growth";
+import type { GrowthEventFact, PlayerGrowthOverview, RecentGrowthResponse } from "~/types/player-growth";
 import { growthGreetingPeriod } from "~/utils/playerGrowth";
 
-import type { PlayerGoal, GoalType } from "~/types/player-goal";
+import type { PlayerGoal } from "~/types/player-goal";
 
 const props = defineProps<{
   overview: PlayerGrowthOverview;
@@ -63,67 +63,45 @@ const homeGeneration = useState("account-home-generation", () => 0);
 const activeGoal = ref<PlayerGoal | null>(null);
 const recentCompletedGoal = ref<PlayerGoal | null>(null);
 const evaluationNotice = ref('');
-const selected = ref<GrowthPlanItem | null>(null);
-const selectedType = ref<GoalType | null>(null);
+
 const busy = ref(false);
 const goalError = ref('');
 const needsRefresh = ref(false);
 const refreshing = ref(false);
 const refreshFailed = ref(false);
 const choicesDisabled = computed(() => Boolean(busy.value || needsRefresh.value || props.overviewRefreshing || props.overviewRefreshFailed || props.pending || props.failed));
-const selector = ref<HTMLDialogElement | null>(null);
-let expectedGoalId: string | null = null;
-let returnFocus: HTMLElement | null = null;
+const picker = ref<{ open: () => void; close: () => void } | null>(null);
 let mutationGeneration = 0;
 let identityGeneration = 0;
-watch(homeGeneration, () => { mutationGeneration++; busy.value = false; refreshing.value = false; needsRefresh.value = false; refreshFailed.value = false; selector.value?.close(); selected.value = null; }, { flush: 'sync' });
+watch(homeGeneration, () => { mutationGeneration++; busy.value = false; refreshing.value = false; needsRefresh.value = false; refreshFailed.value = false; picker.value?.close(); }, { flush: 'sync' });
 watch(() => props.identity, () => {
   identityGeneration++; mutationGeneration++; evaluationNotice.value = ''; activeGoal.value = null; recentCompletedGoal.value = null;
   needsRefresh.value = false; refreshing.value = false; refreshFailed.value = false;
-  busy.value = false; selector.value?.close(); selected.value = null;
+  busy.value = false; picker.value?.close();
 }, { flush: 'sync' });
 watch(() => props.overview, overview => {
   mutationGeneration++;
   activeGoal.value = overview.activeGoal || null;
   recentCompletedGoal.value = overview.recentCompletedGoal || null;
-  selector.value?.close(); selected.value = null; busy.value = false; goalError.value = '';
+  picker.value?.close(); busy.value = false; goalError.value = '';
 }, { immediate: true });
 onBeforeUnmount(() => { identityGeneration++; mutationGeneration++; });
-const openGoal = (item: GrowthPlanItem) => {
-  if (choicesDisabled.value || !item.goalOptions?.length) return;
-  if (!selector.value?.open) returnFocus = document.activeElement as HTMLElement;
-  selected.value = item; selectedType.value = null; goalError.value = '';
-  expectedGoalId = activeGoal.value?.id || null;
-  nextTick(() => {
-    if (!selector.value?.open) selector.value?.showModal();
-    selector.value?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
-  });
+const goalSaved = (goal: PlayerGoal) => {
+  activeGoal.value = goal; recentCompletedGoal.value = null; evaluationNotice.value = ''; goalError.value = '';
 };
-const trapGoalFocus = (event: KeyboardEvent) => {
-  if (event.key !== 'Tab' || !selector.value) return;
-  const controls = [...selector.value.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href]')]
-    .filter(el => !(el instanceof HTMLInputElement) || el.type !== 'radio' || el.checked || (!selectedType.value && el === selector.value?.querySelector('input')));
-  const first = controls[0], last = controls.at(-1);
-  if (!first || !last) return;
-  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-};
-const restoreGoalFocus = () => { if (!selector.value?.open) returnFocus?.focus(); };
-const closeGoal = () => { selector.value?.close(); selected.value = null; restoreGoalFocus(); };
-const mutate = async (cancel = false) => {
-  if (choicesDisabled.value || (!cancel && (!selected.value || !selectedType.value))) return;
+const cancelGoal = async () => {
+  if (choicesDisabled.value || !activeGoal.value) return;
   const generation = mutationGeneration;
   busy.value = true; goalError.value = '';
   try {
-    const result = await apiFetch<{ activeGoal: PlayerGoal | null; profileId: string }>('/api/account/growth/goal', {
-      method: cancel ? 'DELETE' : 'POST',
-      body: { profileId: props.overview.profileId, expectedActiveGoalId: cancel ? activeGoal.value?.id || null : expectedGoalId,
-        ...(!cancel ? { songId: selected.value!.songId, difficultyType: selected.value!.difficultyType, goalType: selectedType.value, scoreRevision: props.overview.scoreRevision } : {}) }
+    const result = await apiFetch<{ profileId: string }>('/api/account/growth/goal', {
+      method: 'DELETE', body: { profileId: props.overview.profileId, expectedActiveGoalId: activeGoal.value.id }
     });
-    if (generation !== mutationGeneration || result.profileId !== props.overview.profileId) return;
-    activeGoal.value = result.activeGoal; recentCompletedGoal.value = null; evaluationNotice.value = ''; closeGoal();
-  } catch (error) {
-    if (generation === mutationGeneration) goalError.value = t(Number((error as { statusCode?: number }).statusCode) === 409 ? 'home.goal.conflict' : 'home.goal.error');
+    if (generation === mutationGeneration && result.profileId === props.overview.profileId) {
+      activeGoal.value = null; recentCompletedGoal.value = null; evaluationNotice.value = '';
+    }
+  } catch {
+    if (generation === mutationGeneration) goalError.value = t('home.goal.error');
   } finally { if (generation === mutationGeneration) busy.value = false; }
 };
 const refreshAfterEvaluation = async (identity: string, includeRecent = true) => {
@@ -140,7 +118,7 @@ const evaluate = async () => {
   if (choicesDisabled.value || !activeGoal.value) return;
   const generation = mutationGeneration; const identity = props.identity; busy.value = true; goalError.value = ''; evaluationNotice.value = '';
   try {
-    const result = await apiFetch<{profileId:string;activeGoal:PlayerGoal|null;recentCompletedGoal:PlayerGoal|null;outcome:string}>('/api/account/growth/goal/evaluate', {method:'POST',body:{profileId:props.overview.profileId,expectedActiveGoalId:activeGoal.value.id}});
+    const result = await apiFetch<{profileId:string;activeGoal:PlayerGoal|null;recentCompletedGoal:PlayerGoal|null;outcome:string}>('/api/account/growth/goal/evaluate', {method:'POST',body:{profileId:props.overview.profileId,expectedActiveGoalId:activeGoal.value.id,...(activeGoal.value.goalType === 'practice' ? {confirmPractice:true} : {})}});
     if (generation !== mutationGeneration || identity !== props.identity || result.profileId !== props.overview.profileId) return;
     activeGoal.value = result.activeGoal; recentCompletedGoal.value = result.recentCompletedGoal;
     needsRefresh.value = true;
@@ -157,14 +135,7 @@ const completionChange = computed(() => {
 });
 const completedSupport = computed(() => feedback.value.goalFacts.slice(1).map(goalSupportText));
 const completedTypeText = computed(() => recentCompletedGoal.value ? t(`home.goal.completedTypes.${feedback.value.goalType || recentCompletedGoal.value.goalType}`) : '');
-const selectedChart = (item: GrowthPlanItem) => activeGoal.value?.songId === item.songId && activeGoal.value?.difficultyType === item.difficultyType;
-const replacementItems = computed(() => props.overview.todayPlan.items.filter(item => item.goalOptions?.length && !selectedChart(item)));
-const chooseAnother = () => {
-  if (choicesDisabled.value) return;
-  returnFocus = document.activeElement as HTMLElement;
-  selected.value = null; selectedType.value = null; goalError.value = '';
-  nextTick(() => selector.value?.showModal());
-};
+const chooseAnother = () => { if (!choicesDisabled.value) picker.value?.open(); };
 
 </script>
 
@@ -180,7 +151,7 @@ const chooseAnother = () => {
         <p v-if="refreshing" class="rw-note" role="status">{{ t('home.goal.refreshing') }}</p>
         <ReworkState v-else-if="refreshFailed" kind="failed" compact :title="t('home.goal.refreshFailed')" :retry-label="t('home.goal.retryRefresh')" @retry="refreshAfterEvaluation(identity, false)" />
         <p v-if="evaluationNotice" class="rw-note" role="status">{{ evaluationNotice }}</p>
-        <p v-if="goalError && !selected" class="rw-note goal-error" role="alert">{{ goalError }}</p>
+        <p v-if="goalError" class="rw-note goal-error" role="alert">{{ goalError }}</p>
       </template>
       <template #hero>
         <ReworkTodayHero :rating="pending || failed ? null : overview.playerState.overallRating" />
@@ -208,7 +179,7 @@ const chooseAnother = () => {
           :profile-id="overview.profileId"
           @evaluate="evaluate"
           @replace="chooseAnother"
-          @cancel="mutate(true)"
+          @cancel="cancelGoal"
         />
         <ReworkTodayGoal
           v-else-if="recentCompletedGoal"
@@ -243,20 +214,8 @@ const chooseAnother = () => {
       </template>
       <template v-if="$slots.latest" #latest><slot name="latest" /></template>
       <template v-if="$slots.events" #events><slot name="events" /></template>
-      <dialog v-if="!pending && !failed" ref="selector" class="rw-dialog goal-dialog" aria-labelledby="goal-dialog-title" @keydown="trapGoalFocus" @cancel.prevent="closeGoal" @close="restoreGoalFocus">
-        <ReworkTodayGoalPicker
-          v-model:type="selectedType"
-          :selected="selected"
-          :items="replacementItems"
-          :replacing="!!expectedGoalId"
-          :busy="busy"
-          :disabled="choicesDisabled"
-          :error="goalError"
-          @pick="openGoal"
-          @close="closeGoal"
-          @confirm="mutate()"
-        />
-      </dialog>
+      <ReworkTodayGoalPicker v-if="!pending && !failed" ref="picker" :profile-id="overview.profileId"
+        :active-goal-id="activeGoal?.id || null" :disabled="choicesDisabled" @saved="goalSaved" @conflict="refreshGrowth(identity)" />
     </ReworkTodayBoard>
   </section>
 </template>

@@ -26,7 +26,7 @@ async function open(){
   }catch(error){if(request===generation){stale.value=Number((error as any)?.statusCode)===409;failed.value=!stale.value;}}
   finally{if(request===generation){busy.value=false;controller=null;}}
 }
-const same = computed(()=>preview.value?.activeGoal?.songId===props.songId&&preview.value?.activeGoal?.difficultyType===props.difficultyType);
+const same = computed(()=>preview.value?.activeGoal?.sourceMode!=='recommended'&&preview.value?.activeGoal?.songId===props.songId&&preview.value?.activeGoal?.difficultyType===props.difficultyType);
 async function confirm(){
   if(busy.value||!preview.value||!selected.value||invalid.value)return;
   const request=generation,p=preview.value;busy.value=true;failed.value=false;controller=new AbortController();

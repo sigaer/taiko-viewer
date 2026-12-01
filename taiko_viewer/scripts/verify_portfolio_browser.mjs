@@ -29,9 +29,21 @@ const requireUser = async event => {
 router.get(path, portfolioHandler({ requireUser, read }));
 router.get(path + '/:batchId/actions/:actionId', portfolioHandler({ requireUser, read }, true));
 const overview = fixtureOverview({ goal: 'active', plan: 3 }), recent = fixtureRecent('new');
-router.post('/api/account/growth/goal', defineEventHandler(async event => {
-  await requireUser(event); const body = await readBody(event); mutations.push(body);
-  return { profileId: '1', activeGoal: fixtureGoal(body.goalType, { songId: body.songId, difficultyType: body.difficultyType }) };
+const goalPath = '/api/account/growth/portfolio-goal';
+router.get(goalPath, defineEventHandler(async event => {
+  await requireUser(event);
+  const key = getQuery(event);
+  await read(1, { batchId: key.batchId, actionId: key.actionId });
+  return { ...key, scoreRevision: 'b'.repeat(64), recommended: true, custom: ['score-pb'] };
+}));
+router.post(goalPath, defineEventHandler(async event => {
+  await requireUser(event);
+  const body = await readBody(event);
+  const { card } = await read(1, { batchId: body.batchId, actionId: body.actionId });
+  mutations.push(body);
+  return { profileId: '1', activeGoal: fixtureGoal('score-pb', { id: String(mutations.length), songId: card.songId,
+    title: card.title, difficultyType: card.course, sourceMode: body.choice === 'recommended' ? 'recommended' : 'custom',
+    portfolio: { ...body, label: card.goal } }) };
 }));
 router.get('/api/account/recommendation/tool', defineEventHandler(async event => {
   const query = getQuery(event); ordinaryCalls.push(query);
@@ -137,12 +149,26 @@ window.portfolioQa={states,props,binding,router,locale};
   assert.equal(mutations.length, 0, 'portfolio never creates a PlayerGoal');
   await page.locator('.growth-goal-picker-entry').click();
   const dialog = page.locator('dialog[open]'); await dialog.waitFor();
+  assert.deepEqual(await dialog.locator('.tgp-option').evaluateAll(nodes => nodes.map(n => n.dataset.actionId)), expected.map(c => c.actionId));
+  await shot('goal-picker-desktop.png');
   await dialog.locator('.tgp-option').first().click();
-  await dialog.locator('input[value="score-pb"]').check();
-  await dialog.getByRole('button', { name: messages.home.goal.confirm, exact: true }).click();
-  await dialog.waitFor({ state: 'hidden' });
-  assert.equal(mutations.length, 1, 'only the separate GoalPicker creates a goal');
-  await page.setViewportSize({ width: 390, height: 844 });
+  await dialog.locator('input[value="recommended"]').check();
+  assert.equal(mutations.length, 0);
+  await dialog.getByRole('button', { name: messages.home.goal.cancel, exact: true }).click();
+  for (const [i, choice] of ['recommended', 'score-pb'].entries()) {
+    await page.locator('.growth-goal-picker-entry').click();
+    await dialog.locator('.tgp-option').first().click();
+    await dialog.locator('input[value="' + choice + '"]').check();
+    if (i === 1) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await shot('goal-picker-options-mobile.png');
+    }
+    assert.equal(mutations.length, i);
+    await dialog.getByRole('button', { name: messages.home.goal.confirm, exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(mutations[i].choice, choice);
+    assert.equal(mutations[i].actionId, expected[0].actionId);
+  }
   await compareAll('home mobile'); await shot('portfolio-home-mobile.png');
   let nextCurrent = page.waitForResponse(response => new URL(response.url()).pathname === path && response.request().method() === 'GET');
   await page.locator('.portfolio-more').click();
