@@ -24,6 +24,7 @@ jobs:
     if: >-
       github.repository == 'sigaer/taiko-viewer' &&
       github.event_name != 'pull_request' &&
+      (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip deploy]')) &&
       github.ref == 'refs/heads/main' &&
       vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
