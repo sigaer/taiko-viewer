@@ -112,7 +112,8 @@ test('source worker captures paths/config and sends private actor/credentials on
   assert.deepEqual(args,['-I','-m','taiko_bot.cli.source_mutation_cli']);assert.equal(options.cwd,t.paths.repoRoot);assert.equal(options.env.TAIKO_ACCOUNT_CACHE_DIR,t.paths.cacheDir);assert.equal(options.env.TAIKO_ALLOW_TEST_DB_MUTATION,undefined);
   child=new Child();child.stdin.on('data',bytes=>{actualInput+=bytes.toString();});return child;
  });const pending=run({...mutation,email:'synthetic@example.test',password:'private-password'},t);await tick();
- assert.equal(JSON.parse(actualInput).password,'private-password');child.finish(mutationReply);assert.deepEqual(await pending,mutationReply.result);
+ const result={...mutationReply.result,danPromotion:{grade:10,gold:true}};
+ assert.equal(JSON.parse(actualInput).password,'private-password');child.finish({ok:true,result});assert.deepEqual(await pending,result);
 });
 test('Hiroba worker uses its own 900-second deadline and closes before freeing capacity',{timeout:3000},async t=>{
  t.mock.timers.enable({apis:['setTimeout']});let child;const run=createSourceMutationWorker(()=>child=new Child()),pending=run({...mutation,scope:'hiroba_sync'},ticket());pending.catch(()=>{});
@@ -120,7 +121,7 @@ test('Hiroba worker uses its own 900-second deadline and closes before freeing c
  finally{t.mock.timers.reset();}
 });
 test('source worker rejects mismatched commit/actor output and bounded stdout failure',{timeout:3000},async()=>{
- for(const result of [{...mutationReply.result,source:'foreign'},{...mutationReply.result,imageBytes:1,imageHash:null},{...mutationReply.result,commitId:'unsafe'}]){
+ for(const result of [{...mutationReply.result,source:'foreign'},{...mutationReply.result,imageBytes:1,imageHash:null},{...mutationReply.result,commitId:'unsafe'},{...mutationReply.result,danPromotion:{grade:20,gold:true}},{...mutationReply.result,danPromotion:{grade:1,gold:0}}]){
   let child;const pending=createSourceMutationWorker(()=>child=new Child())(mutation,ticket());await tick();child.finish({ok:true,result});await assert.rejects(pending,error=>error.statusCode===503);
  }
  let child;const pending=createSourceMutationWorker(()=>child=new Child())(mutation,ticket());await tick();child.stdout.write(Buffer.alloc(65537));assert.equal(child.kills[0],'SIGTERM');child.finish(mutationReply);await assert.rejects(pending,error=>error.statusCode===503);

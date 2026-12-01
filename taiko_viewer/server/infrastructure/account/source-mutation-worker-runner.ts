@@ -7,7 +7,8 @@ import {enterPrivateWorker,leavePrivateWorker} from './private-worker-admission.
 import {capturedWorkerEnvironment} from './private-worker-environment.ts';
 export type SourceMutationRequest={operationId:string;source:string;scope:'wahlap_update'|'hiroba_sync';actor:SourceAccessTicket['actor'];grant:SourceAccessTicket['grant'];
   showAll:boolean;includeImage:boolean;email:string;password:string};
-export type SourceMutationResult={operationId:string;source:string;commitId:string;sequence:number;imageBytes:number;imageHash:string|null};
+export type SourceMutationResult={operationId:string;source:string;commitId:string;sequence:number;imageBytes:number;imageHash:string|null;
+  danPromotion?:{grade:number;gold:boolean}};
 const unavailable=()=>createError({statusCode:503,statusMessage:'同步服务暂不可用，请稍后重试。'});
 export function createSourceMutationWorker(launch:typeof spawn=spawn){
   return async(request:SourceMutationRequest,ticket:SourceAccessTicket):Promise<SourceMutationResult>=>{
@@ -34,7 +35,9 @@ export function createSourceMutationWorker(launch:typeof spawn=spawn){
           if(payload?.ok!==true||result?.operationId!==request.operationId||result?.source!==request.source||!Number.isSafeInteger(result.sequence)||result.sequence<1||
             !/^[a-f0-9]{32}$/.test(result.commitId)||!Number.isSafeInteger(result.imageBytes)||result.imageBytes<0||result.imageBytes>16*1024*1024||
             (request.includeImage?result.imageBytes===0||typeof result.imageHash!=='string'||!/^[a-f0-9]{64}$/.test(result.imageHash):result.imageBytes!==0||result.imageHash!==null))throw unavailable();
-          resolve({operationId:result.operationId,source:result.source,commitId:result.commitId,sequence:result.sequence,imageBytes:result.imageBytes,imageHash:result.imageHash});
+          const promotion=result.danPromotion;
+          if(promotion!==undefined&&(!Number.isInteger(promotion?.grade)||promotion.grade<1||promotion.grade>19||typeof promotion.gold!=='boolean'))throw unavailable();
+          resolve({...(promotion?{danPromotion:{grade:promotion.grade,gold:promotion.gold}}:{}),operationId:result.operationId,source:result.source,commitId:result.commitId,sequence:result.sequence,imageBytes:result.imageBytes,imageHash:result.imageHash});
         }catch{reject(unavailable());}
       });child.stdin!.end(input);
     });}finally{leavePrivateWorker();}

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-28T02:20:12.441612+00:00",
+  "generated_at": "2026-12-01T02:16:58.367307+00:00",
   "stats": {
     "rows_total": 866,
     "api_relations_total": 666,
@@ -12768,21 +12768,6 @@
           1447
         ],
         "title_ids": [
-          1432
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "バブル・リップ・レイヴ・マシン",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《BUBBLE LIP RAVE MACHINE》的“魔王”难度下达成通关吧",
-        "source_row_index": 944
-      },
-      {
-        "song_ids": [
-          1447
-        ],
-        "title_ids": [
           1433
         ],
         "song_match": "matched",
@@ -12792,6 +12777,21 @@
         "difficulty_scope": "oni",
         "condition_text": "在《BUBBLE LIP RAVE MACHINE》的“魔王”难度下达成全连吧",
         "source_row_index": 945
+      },
+      {
+        "song_ids": [
+          1447
+        ],
+        "title_ids": [
+          1432
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "バブル・リップ・レイヴ・マシン",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《BUBBLE LIP RAVE MACHINE》的“魔王”难度下达成通关吧",
+        "source_row_index": 944
       }
     ],
     "Calamity Fortune": [
@@ -13290,6 +13290,21 @@
           1448
         ],
         "title_ids": [
+          1437
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "ダジャレdeオシャレ",
+        "requirement_type": "all_perfect",
+        "difficulty_scope": "inner_oni",
+        "condition_text": "在《DAJARE de OSHARE》的“魔王（隐藏）”难度下达成全良连段吧",
+        "source_row_index": 949
+      },
+      {
+        "song_ids": [
+          1448
+        ],
+        "title_ids": [
           1435
         ],
         "song_match": "matched",
@@ -13314,21 +13329,6 @@
         "difficulty_scope": "oni",
         "condition_text": "在《DAJARE de OSHARE》的“魔王”难度下达成通关吧",
         "source_row_index": 948
-      },
-      {
-        "song_ids": [
-          1448
-        ],
-        "title_ids": [
-          1437
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "ダジャレdeオシャレ",
-        "requirement_type": "all_perfect",
-        "difficulty_scope": "inner_oni",
-        "condition_text": "在《DAJARE de OSHARE》的“魔王（隐藏）”难度下达成全良连段吧",
-        "source_row_index": 949
       },
       {
         "song_ids": [
@@ -13753,21 +13753,6 @@
           1539
         ],
         "title_ids": [
-          1794
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "どんどこ×4どんタスティック!!!",
-        "requirement_type": "clear",
-        "difficulty_scope": "inner_oni",
-        "condition_text": "在《Don-doko Don-doko Don-doko Don-doko Don-tastic!!!》的“魔王（隐藏）”难度下达成通关吧",
-        "source_row_index": 1145
-      },
-      {
-        "song_ids": [
-          1539
-        ],
-        "title_ids": [
           1795
         ],
         "song_match": "matched",
@@ -13777,6 +13762,21 @@
         "difficulty_scope": "inner_oni",
         "condition_text": "在《Don-doko Don-doko Don-doko Don-doko Don-tastic!!!》的“魔王（隐藏）”难度下达成全连吧",
         "source_row_index": 1146
+      },
+      {
+        "song_ids": [
+          1539
+        ],
+        "title_ids": [
+          1794
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "どんどこ×4どんタスティック!!!",
+        "requirement_type": "clear",
+        "difficulty_scope": "inner_oni",
+        "condition_text": "在《Don-doko Don-doko Don-doko Don-doko Don-tastic!!!》的“魔王（隐藏）”难度下达成通关吧",
+        "source_row_index": 1145
       }
     ],
     "Donchan Shitai!": [
@@ -16006,21 +16006,6 @@
           1536
         ],
         "title_ids": [
-          1786
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "御石かくれ",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《Miishi Kakure》的“魔王”难度下达成通关吧",
-        "source_row_index": 1137
-      },
-      {
-        "song_ids": [
-          1536
-        ],
-        "title_ids": [
           1787
         ],
         "song_match": "matched",
@@ -16030,6 +16015,21 @@
         "difficulty_scope": "oni",
         "condition_text": "在《Miishi Kakure》的“魔王”难度下达成全连吧",
         "source_row_index": 1138
+      },
+      {
+        "song_ids": [
+          1536
+        ],
+        "title_ids": [
+          1786
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "御石かくれ",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《Miishi Kakure》的“魔王”难度下达成通关吧",
+        "source_row_index": 1137
       }
     ],
     "MINNA NO KAKIGOORI": [
@@ -20960,21 +20960,6 @@
           1449
         ],
         "title_ids": [
-          1428
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "クラシックメドレー（冬休み編）",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《古典乐组曲（寒假篇）》的“魔王”难度下达成通关吧",
-        "source_row_index": 940
-      },
-      {
-        "song_ids": [
-          1449
-        ],
-        "title_ids": [
           1429
         ],
         "song_match": "matched",
@@ -20984,6 +20969,21 @@
         "difficulty_scope": "oni",
         "condition_text": "在《古典乐组曲（寒假篇）》的“魔王”难度下达成全连吧",
         "source_row_index": 941
+      },
+      {
+        "song_ids": [
+          1449
+        ],
+        "title_ids": [
+          1428
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "クラシックメドレー（冬休み編）",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《古典乐组曲（寒假篇）》的“魔王”难度下达成通关吧",
+        "source_row_index": 940
       }
     ],
     "可笑可啸2000": [
@@ -23635,51 +23635,6 @@
           1465
         ],
         "title_ids": [
-          1573
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "マルトーアンフェール",
-        "requirement_type": "full_combo",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
-        "source_row_index": 1014
-      },
-      {
-        "song_ids": [
-          1465
-        ],
-        "title_ids": [
-          1574
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "マルトーアンフェール",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成通关吧",
-        "source_row_index": 1015
-      },
-      {
-        "song_ids": [
-          1465
-        ],
-        "title_ids": [
-          1575
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_name": "清浄な世界を君と",
-        "requirement_type": "full_combo",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
-        "source_row_index": 1016
-      },
-      {
-        "song_ids": [
-          1465
-        ],
-        "title_ids": [
           1576
         ],
         "song_match": "matched",
@@ -23719,6 +23674,51 @@
         "difficulty_scope": "inner_oni",
         "condition_text": "在《铁锤》的“魔王（隐藏）”难度下达成全连吧",
         "source_row_index": 1020
+      },
+      {
+        "song_ids": [
+          1465
+        ],
+        "title_ids": [
+          1573
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "マルトーアンフェール",
+        "requirement_type": "full_combo",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
+        "source_row_index": 1014
+      },
+      {
+        "song_ids": [
+          1465
+        ],
+        "title_ids": [
+          1574
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "マルトーアンフェール",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成通关吧",
+        "source_row_index": 1015
+      },
+      {
+        "song_ids": [
+          1465
+        ],
+        "title_ids": [
+          1575
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_name": "清浄な世界を君と",
+        "requirement_type": "full_combo",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
+        "source_row_index": 1016
       },
       {
         "song_ids": [
@@ -29353,6 +29353,21 @@
           1448
         ],
         "title_ids": [
+          1437
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "song_name": "DAJARE de OSHARE",
+        "requirement_type": "all_perfect",
+        "difficulty_scope": "inner_oni",
+        "condition_text": "在《DAJARE de OSHARE》的“魔王（隐藏）”难度下达成全良连段吧",
+        "source_row_index": 949
+      },
+      {
+        "song_ids": [
+          1448
+        ],
+        "title_ids": [
           1435
         ],
         "song_match": "matched",
@@ -29377,21 +29392,6 @@
         "difficulty_scope": "oni",
         "condition_text": "在《DAJARE de OSHARE》的“魔王”难度下达成通关吧",
         "source_row_index": 948
-      },
-      {
-        "song_ids": [
-          1448
-        ],
-        "title_ids": [
-          1437
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "song_name": "DAJARE de OSHARE",
-        "requirement_type": "all_perfect",
-        "difficulty_scope": "inner_oni",
-        "condition_text": "在《DAJARE de OSHARE》的“魔王（隐藏）”难度下达成全良连段吧",
-        "source_row_index": 949
       },
       {
         "song_ids": [
@@ -30283,36 +30283,6 @@
           1465
         ],
         "title_ids": [
-          1573
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "song_name": "铁锤",
-        "requirement_type": "full_combo",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
-        "source_row_index": 1014
-      },
-      {
-        "song_ids": [
-          1465
-        ],
-        "title_ids": [
-          1574
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "song_name": "铁锤",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成通关吧",
-        "source_row_index": 1015
-      },
-      {
-        "song_ids": [
-          1465
-        ],
-        "title_ids": [
           1576
         ],
         "song_match": "matched",
@@ -30337,6 +30307,36 @@
         "difficulty_scope": "inner_oni",
         "condition_text": "在《铁锤》的“魔王（隐藏）”难度下达成全连吧",
         "source_row_index": 1018
+      },
+      {
+        "song_ids": [
+          1465
+        ],
+        "title_ids": [
+          1573
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "song_name": "铁锤",
+        "requirement_type": "full_combo",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
+        "source_row_index": 1014
+      },
+      {
+        "song_ids": [
+          1465
+        ],
+        "title_ids": [
+          1574
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "song_name": "铁锤",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成通关吧",
+        "source_row_index": 1015
       },
       {
         "song_ids": [
@@ -47811,22 +47811,6 @@
       },
       {
         "song_name": "BUBBLE LIP RAVE MACHINE",
-        "title_name": "バブル・リップ・レイヴ・マシン",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《BUBBLE LIP RAVE MACHINE》的“魔王”难度下达成通关吧",
-        "source_row_index": 944,
-        "song_ids": [
-          1447
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1432
-        ]
-      },
-      {
-        "song_name": "BUBBLE LIP RAVE MACHINE",
         "title_name": "はじけるレイヴ 無敵のマシン",
         "requirement_type": "full_combo",
         "difficulty_scope": "oni",
@@ -47839,6 +47823,22 @@
         "song_match_method": "exact",
         "title_ids": [
           1433
+        ]
+      },
+      {
+        "song_name": "BUBBLE LIP RAVE MACHINE",
+        "title_name": "バブル・リップ・レイヴ・マシン",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《BUBBLE LIP RAVE MACHINE》的“魔王”难度下达成通关吧",
+        "source_row_index": 944,
+        "song_ids": [
+          1447
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1432
         ]
       }
     ],
@@ -47913,6 +47913,22 @@
       {
         "song_name": "DAJARE de OSHARE",
         "title_name": "ダジャレdeオシャレ",
+        "requirement_type": "all_perfect",
+        "difficulty_scope": "inner_oni",
+        "condition_text": "在《DAJARE de OSHARE》的“魔王（隐藏）”难度下达成全良连段吧",
+        "source_row_index": 949,
+        "song_ids": [
+          1448
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1437
+        ]
+      },
+      {
+        "song_name": "DAJARE de OSHARE",
+        "title_name": "ダジャレdeオシャレ",
         "requirement_type": "full_combo",
         "difficulty_scope": "oni",
         "condition_text": "在《DAJARE de OSHARE》的“魔王”难度下达成全连吧",
@@ -47940,22 +47956,6 @@
         "song_match_method": "exact",
         "title_ids": [
           1436
-        ]
-      },
-      {
-        "song_name": "DAJARE de OSHARE",
-        "title_name": "ダジャレdeオシャレ",
-        "requirement_type": "all_perfect",
-        "difficulty_scope": "inner_oni",
-        "condition_text": "在《DAJARE de OSHARE》的“魔王（隐藏）”难度下达成全良连段吧",
-        "source_row_index": 949,
-        "song_ids": [
-          1448
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1437
         ]
       },
       {
@@ -48026,22 +48026,6 @@
       },
       {
         "song_name": "古典乐组曲（寒假篇）",
-        "title_name": "クラシックメドレー（冬休み編）",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《古典乐组曲（寒假篇）》的“魔王”难度下达成通关吧",
-        "source_row_index": 940,
-        "song_ids": [
-          1449
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1428
-        ]
-      },
-      {
-        "song_name": "古典乐组曲（寒假篇）",
         "title_name": "年の瀬の達人",
         "requirement_type": "full_combo",
         "difficulty_scope": "oni",
@@ -48054,6 +48038,22 @@
         "song_match_method": "exact",
         "title_ids": [
           1429
+        ]
+      },
+      {
+        "song_name": "古典乐组曲（寒假篇）",
+        "title_name": "クラシックメドレー（冬休み編）",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《古典乐组曲（寒假篇）》的“魔王”难度下达成通关吧",
+        "source_row_index": 940,
+        "song_ids": [
+          1449
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1428
         ]
       }
     ],
@@ -48685,54 +48685,6 @@
       {
         "song_name": "铁锤",
         "title_name": "マルトーアンフェール",
-        "requirement_type": "full_combo",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
-        "source_row_index": 1014,
-        "song_ids": [
-          1465
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1573
-        ]
-      },
-      {
-        "song_name": "铁锤",
-        "title_name": "マルトーアンフェール",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成通关吧",
-        "source_row_index": 1015,
-        "song_ids": [
-          1465
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1574
-        ]
-      },
-      {
-        "song_name": "铁锤",
-        "title_name": "清浄な世界を君と",
-        "requirement_type": "full_combo",
-        "difficulty_scope": "oni",
-        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
-        "source_row_index": 1016,
-        "song_ids": [
-          1465
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1575
-        ]
-      },
-      {
-        "song_name": "铁锤",
-        "title_name": "マルトーアンフェール",
         "requirement_type": "all_perfect",
         "difficulty_scope": "inner_oni",
         "condition_text": "在《铁锤》的“魔王（隐藏）”难度下达成全良连段吧",
@@ -48776,6 +48728,54 @@
         "song_match_method": "exact",
         "title_ids": [
           1579
+        ]
+      },
+      {
+        "song_name": "铁锤",
+        "title_name": "マルトーアンフェール",
+        "requirement_type": "full_combo",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
+        "source_row_index": 1014,
+        "song_ids": [
+          1465
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1573
+        ]
+      },
+      {
+        "song_name": "铁锤",
+        "title_name": "マルトーアンフェール",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成通关吧",
+        "source_row_index": 1015,
+        "song_ids": [
+          1465
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1574
+        ]
+      },
+      {
+        "song_name": "铁锤",
+        "title_name": "清浄な世界を君と",
+        "requirement_type": "full_combo",
+        "difficulty_scope": "oni",
+        "condition_text": "在《铁锤》的“魔王”难度下达成全连吧",
+        "source_row_index": 1016,
+        "song_ids": [
+          1465
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1575
         ]
       },
       {
@@ -49228,22 +49228,6 @@
       },
       {
         "song_name": "Miishi Kakure",
-        "title_name": "御石かくれ",
-        "requirement_type": "clear",
-        "difficulty_scope": "oni",
-        "condition_text": "在《Miishi Kakure》的“魔王”难度下达成通关吧",
-        "source_row_index": 1137,
-        "song_ids": [
-          1536
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1786
-        ]
-      },
-      {
-        "song_name": "Miishi Kakure",
         "title_name": "今から貴方の所に行くね",
         "requirement_type": "full_combo",
         "difficulty_scope": "oni",
@@ -49256,6 +49240,22 @@
         "song_match_method": "exact",
         "title_ids": [
           1787
+        ]
+      },
+      {
+        "song_name": "Miishi Kakure",
+        "title_name": "御石かくれ",
+        "requirement_type": "clear",
+        "difficulty_scope": "oni",
+        "condition_text": "在《Miishi Kakure》的“魔王”难度下达成通关吧",
+        "source_row_index": 1137,
+        "song_ids": [
+          1536
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1786
         ]
       }
     ],
@@ -49358,22 +49358,6 @@
       },
       {
         "song_name": "Don-doko Don-doko Don-doko Don-doko Don-tastic!!!",
-        "title_name": "どんどこ×4どんタスティック!!!",
-        "requirement_type": "clear",
-        "difficulty_scope": "inner_oni",
-        "condition_text": "在《Don-doko Don-doko Don-doko Don-doko Don-tastic!!!》的“魔王（隐藏）”难度下达成通关吧",
-        "source_row_index": 1145,
-        "song_ids": [
-          1539
-        ],
-        "song_match": "matched",
-        "song_match_method": "exact",
-        "title_ids": [
-          1794
-        ]
-      },
-      {
-        "song_name": "Don-doko Don-doko Don-doko Don-doko Don-tastic!!!",
         "title_name": "世界を救う!!!どんタスティック!!!",
         "requirement_type": "full_combo",
         "difficulty_scope": "inner_oni",
@@ -49386,6 +49370,22 @@
         "song_match_method": "exact",
         "title_ids": [
           1795
+        ]
+      },
+      {
+        "song_name": "Don-doko Don-doko Don-doko Don-doko Don-tastic!!!",
+        "title_name": "どんどこ×4どんタスティック!!!",
+        "requirement_type": "clear",
+        "difficulty_scope": "inner_oni",
+        "condition_text": "在《Don-doko Don-doko Don-doko Don-doko Don-tastic!!!》的“魔王（隐藏）”难度下达成通关吧",
+        "source_row_index": 1145,
+        "song_ids": [
+          1539
+        ],
+        "song_match": "matched",
+        "song_match_method": "exact",
+        "title_ids": [
+          1794
         ]
       }
     ],
