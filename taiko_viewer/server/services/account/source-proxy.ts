@@ -36,6 +36,7 @@ export async function updateAuthorizedSource(event:H3Event,sourceInput:unknown,p
         }finally{await file.close();}
       }
       return {ok:true,taikoId:ticket.source,source:platform,message:platform==='wahlap'?'更新成功，成绩已写入中心设备。':'Hiroba 更新成功，成绩已写入中心设备。',
+        ...(result.danPromotion?{danPromotion:result.danPromotion}:{}),
         userdata,imageBase64,imageMimeType:imageBase64?'image/png':null,imageFilename:imageBase64?`taiko-${platform==='wahlap'?'update':'hiroba-update'}-${ticket.source}.png`:null};
     });
   }finally{await unlink(path).catch(()=>{});}
