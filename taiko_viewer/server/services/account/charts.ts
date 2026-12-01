@@ -201,6 +201,7 @@ const RECOMMEND_DIM_ALIASES: Record<string, string> = {
   rating: "rating",
   综合: "rating",
   总合: "rating",
+  big_song: "daigouryoku",
   daigouryoku: "daigouryoku",
   大歌力: "daigouryoku",
   大歌: "daigouryoku",

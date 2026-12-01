@@ -23,7 +23,8 @@ export const getRecommendationTool = (userId:number, options:{n?:number;dim?:str
     'from taiko_bot.offline.recommendation_intelligence import project_ordinary_recommendations',
     'p=json.loads(sys.argv[2])', 'with redirect_stdout(StringIO()):',
     '    rows=compute_recommendations_for_user(int(sys.argv[1]),best_key=p["basis"],limit=p["limit"],json_path=p["path"])',
-    '    result=project_ordinary_recommendations(rows,basis=p["basis"])',
+    '    basis = "big_song" if p["basis"] == "daigouryoku" else p["basis"]',
+    '    result=project_ordinary_recommendations(rows,basis=basis)',
     '    if p["image"] and rows:',
     '        image=generate_recommend_image(rows,title="以下是可供参考的推荐歌曲",subtitle=p["subtitle"],user_id=int(sys.argv[1]),font_path="assets/fonts/DDFont.ttf")',
     '        result["image"]=base64.b64encode(image.getvalue() if hasattr(image,"getvalue") else image).decode("ascii")',
@@ -42,7 +43,7 @@ export const getRecommendationTool = (userId:number, options:{n?:number;dim?:str
     const baseline = goalBaseline(snapshot.current.songs?.find(r=>Number(r.song_no)===item.songId&&Number(r.level)===item.level),snapshot.revision,snapshot.capturedAt,snapshot.provenance?'complete':'unknown');
     const canCreateGoal = !!snapshot.provenance && baseline.recordPresent && !locks.some(r=>Number(r.song_no)===item.songId&&Number(r.level)===item.level) && goalOptions(baseline,binding.source,goalChartAvailable(song,item.level)).length>0;
     const star = Number(song?.[`level_${item.level}` as keyof typeof song]);
-    return {...item,starLevel:Number.isFinite(star)&&star>0?star:null,canCreateGoal,recommendationToken:signRecommendation({userId,profileId:String(binding.id),account:binding.taiko_id,source:binding.source,songId:item.songId,difficultyType:item.level,basis:resolved.dimKey,rank:index+1,revision:snapshot.revision,inputs,generatedAt,expires:Date.now()+10*60_000})};
+    return {...item,starLevel:Number.isFinite(star)&&star>0?star:null,canCreateGoal,recommendationToken:signRecommendation({userId,profileId:String(binding.id),account:binding.taiko_id,source:binding.source,songId:item.songId,difficultyType:item.level,basis:result.basis,rank:index+1,revision:snapshot.revision,inputs,generatedAt,expires:Date.now()+10*60_000})};
   });
-  return {model:result.model,basis:resolved.dimKey,profileId:String(binding.id),scoreRevision:snapshot.revision,generatedAt,items,image:result.image?'data:image/jpeg;base64,'+(await toJpeg(Buffer.from(result.image,'base64'))).toString('base64'):null} as RecommendationToolPayload;
+  return {model:result.model,basis:result.basis,profileId:String(binding.id),scoreRevision:snapshot.revision,generatedAt,items,image:result.image?'data:image/jpeg;base64,'+(await toJpeg(Buffer.from(result.image,'base64'))).toString('base64'):null} as RecommendationToolPayload;
 });
