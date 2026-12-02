@@ -67,12 +67,12 @@ test("score options identify Random and inversion independently", () => {
   for (const source of [undefined, "manual", "hiroba", "kinoko-import", "migration", "wahlap"])
     assert.equal(classifyScoreRandomMode(record(), source).reason, "unproven");
   for (const option_flg of [
-    [2, 0, 0, "00"],
+    [2, 1, 0, "00"],
     [1, 1, 0, "10"],
-    [2, 0, 1, "01"],
+    [2, 1, 1, "01"],
   ])
     assert.equal(classifyScoreRandomMode({ option_flg }, "kinoko_delta").reason, "unsupported_modifier");
-  for (const option_flg of [false, "10", ["", 0, 0, "00"]])
+  for (const option_flg of [false, "10", ["", 0, 0, "00"], [0, 0, 0, "01"], [-1, 0, 0, "10"], [Infinity, 0, 0, "00"]])
     assert.equal(classifyScoreRandomMode({ option_flg }, "wahlap_delta").mode, "unknown");
 });
 test("all six Random/inversion combinations select constants solely by Random", async () => {
@@ -92,9 +92,17 @@ test("all six Random/inversion combinations select constants solely by Random", 
       assert.equal(play.usedConstant, expected.mainConstant);
       assert.equal(play.rating, score.rating);
       assert.deepEqual(play.dimensions, score.dimensions);
+      for (const speed of [1.1, "1.5", 4]) {
+        const spedUp = { ...row, option_flg: [speed, 0, Number(inverted), flag] };
+        const ranked = calculateRandomRating([spedUp], new Map(), db);
+        assert.equal(ranked.exclusionCounts.unsupported_modifier, 0);
+        assert.deepEqual(ranked.top20, [{ ...play, scrollSpeed: Number(speed) }]);
+        assert.deepEqual(ranked.sameSampleOriginal, result.sameSampleOriginal);
+        assert.deepEqual(ranked.experimental, result.experimental);
+      }
     }
   }
-  for (const options of [[2, 0, 1, "01"], [1, 1, 1, "01"]]) {
+  for (const options of [[2, 1, 1, "01"], [1, 1, 1, "01"]]) {
     const result = calculateRandomRating([{ ...record(), option_flg: options }], new Map(), database());
     assert.equal(result.modeCounts.large, 1);
     assert.equal(result.inversionCount, 1);
@@ -108,8 +116,10 @@ test("all six Random/inversion combinations select constants solely by Random", 
 test("absent options use the original chart and rank with random scores", async () => {
   for (const option_flg of [undefined, null, "", [], [1], [1, 0, 0], [1, 0, 0, null], [1, 0, 0, ""]])
     assert.equal(classifyScoreRandomMode({ option_flg }).mode, "normal");
-  for (const option_flg of [[1.5], [1, 1]])
-    assert.equal(classifyScoreRandomMode({ option_flg }).reason, "unsupported_modifier");
+  const onlySpeed = classifyScoreRandomMode({ option_flg: [1.5] });
+  assert.equal(onlySpeed.mode, "normal");
+  assert.equal(onlySpeed.scrollSpeed, 1.5);
+  assert.equal(classifyScoreRandomMode({ option_flg: [1, 1] }).reason, "unsupported_modifier");
   assert.equal(classifyScoreRandomMode({ option_flg: ["bad", 0] }).reason, "invalid_options");
   const db = database([1, 2, 3]);
   db.index.delete("1:oni");

@@ -193,7 +193,7 @@ try {
       ok_cnt: 0,
       ng_cnt: 0,
       high_score: 950000,
-      option_flg: [1, 0, 1, "10"],
+      option_flg: [1.5, 0, 1, "10"],
       highscore_datetime: "2026-10-10 10:00:00",
     };
   const current = join(root, "userdata", identity + "data.json");
@@ -222,6 +222,7 @@ try {
   await setFixtureScore(score);
   const mixed = await personal();
   assert.equal(mixed.top20[0].inverted, true);
+  assert.equal(mixed.top20[0].scrollSpeed, 1.5);
   assert.equal(mixed.inversionCount, 1);
   assert.equal(mixed.top20[0].mode, "small");
   assert.equal(mixed.top20[0].usedConstant, chart.small.mainConstant.mean);
@@ -236,7 +237,7 @@ try {
     [ios, "ja", "dark"],
   ]) {
     await browserCase(device, lang, theme, true, tool, async (p) => {
-      await p.getByText(lang === "zh" ? "小随+颠倒 · RT" : "きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
+      await p.getByText(lang === "zh" ? "1.5 倍速 · 小随+颠倒 · RT" : "1.5倍速 · きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
       if (device === android) {
         const response = p.waitForResponse(r => r.url().includes(imagePath));
         await p.getByRole("button", { name: locales[lang].rv2.generateB20 }).click();
@@ -249,7 +250,7 @@ try {
         await p.waitForFunction(() => document.querySelector(".ir-frame img")?.naturalWidth > 0);
       }
       await p.getByRole("button", { name: locales[lang].rv2.generate, exact: true }).click();
-      await p.getByText(lang === "zh" ? "小随+颠倒 · RT" : "きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
+      await p.getByText(lang === "zh" ? "1.5 倍速 · 小随+颠倒 · RT" : "1.5倍速 · きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
     });
   }
   await browserCase(

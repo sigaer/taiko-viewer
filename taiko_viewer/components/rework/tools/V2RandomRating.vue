@@ -74,9 +74,11 @@ const axes = computed(() =>
 const fmt = (v: number) => v.toFixed(4);
 const signed = (v: number) => (v > 0 ? "+" : "") + fmt(v);
 function modeLabel(row: RandomRating["top20"][number]) {
-  if (row.inverted && row.mode === "normal") return t("rv2.inversion");
-  const label = t("rv2.play_" + row.mode);
-  return row.inverted ? t("rv2.withInversion", { mode: label }) : label;
+  let label = t("rv2.play_" + row.mode);
+  if (row.inverted) label = row.mode === "normal" ? t("rv2.inversion") : t("rv2.withInversion", { mode: label });
+  if (!row.scrollSpeed || row.scrollSpeed === 1) return label;
+  const speed = t("rv2.scrollSpeed", { speed: row.scrollSpeed });
+  return row.mode === "normal" && !row.inverted ? speed : `${speed} · ${label}`;
 }
 </script>
 <template>

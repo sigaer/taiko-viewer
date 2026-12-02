@@ -5,10 +5,10 @@ import { runPythonImage } from "./charts";
 
 type Ranking = ReturnType<typeof rankRandomPlays>;
 
-function cardEntry({ record, songId, level, score, good, ok, bad, mode, inverted, rating }: Ranking["winners"][number]) {
+function cardEntry({ record, songId, level, score, good, ok, bad, mode, inverted, scrollSpeed, rating }: Ranking["winners"][number]) {
   // The renderer expects numeric speed and inversion, including for legacy string flags.
   const flags = Array.isArray(record.option_flg) && record.option_flg.length
-    ? [1, 0, Number(inverted), { normal: "00", small: "10", large: "01", unknown: "" }[mode]]
+    ? [scrollSpeed, 0, Number(inverted), { normal: "00", small: "10", large: "01", unknown: "" }[mode]]
     : [];
   return {
     song_no: songId, level, high_score: score, good_cnt: good, ok_cnt: ok, ng_cnt: bad, rating,

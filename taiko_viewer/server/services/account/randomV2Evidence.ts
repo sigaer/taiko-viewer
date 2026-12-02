@@ -12,10 +12,10 @@ const isMissing = (value: unknown) => value == null || value === "";
 export function classifyScoreRandomMode(
   row: RecordRow,
   evidence?: Evidence,
-): { mode: PlayMode; inverted: boolean; reason: string } {
+): { mode: PlayMode; inverted: boolean; scrollSpeed: number | null; reason: string } {
   const options = row.option_flg;
-  if (isMissing(options)) return { mode: "normal", inverted: false, reason: "no_options" };
-  if (!Array.isArray(options)) return { mode: "unknown", inverted: false, reason: "invalid_options" };
+  if (isMissing(options)) return { mode: "normal", inverted: false, scrollSpeed: 1, reason: "no_options" };
+  if (!Array.isArray(options)) return { mode: "unknown", inverted: false, scrollSpeed: null, reason: "invalid_options" };
 
   // Bot option icons: speed, Hidden, Don/Ka inversion (mirror.png), Random.
   const flag = options[3];
@@ -28,17 +28,18 @@ export function classifyScoreRandomMode(
   });
   const inverted = inversion === 1;
   const mode = noFlag || flag === "00" ? "normal" : flag === "10" ? "small" : flag === "01" ? "large" : "unknown";
-  if (mode === "unknown" || ![speed, hidden, inversion].every(Number.isFinite) || ![0, 1].includes(inversion))
-    return { mode: "unknown", inverted, reason: "invalid_options" };
-  if (speed !== 1 || hidden !== 0) return { mode, inverted, reason: "unsupported_modifier" };
-  if (noFlag || inverted || mode !== "normal") return { mode, inverted, reason: "record_options" };
+  const scrollSpeed = Number.isFinite(speed) && speed > 0 ? speed : null;
+  if (mode === "unknown" || scrollSpeed === null || !Number.isFinite(hidden) || ![0, 1].includes(inversion))
+    return { mode: "unknown", inverted, scrollSpeed, reason: "invalid_options" };
+  if (hidden !== 0) return { mode, inverted, scrollSpeed, reason: "unsupported_modifier" };
+  if (noFlag || scrollSpeed !== 1 || inverted || mode !== "normal") return { mode, inverted, scrollSpeed, reason: "record_options" };
 
   // The all-default 00 array is also synthesized by Hiroba and manual writers.
   if (evidence !== "wahlap_delta" && evidence !== "kinoko_delta")
-    return { mode: "unknown", inverted, reason: "unproven" };
+    return { mode: "unknown", inverted, scrollSpeed, reason: "unproven" };
   if (evidence === "kinoko_delta" && options.length >= 8)
-    return { mode: "unknown", inverted, reason: "invalid_options" };
-  return { mode, inverted, reason: evidence };
+    return { mode: "unknown", inverted, scrollSpeed, reason: "invalid_options" };
+  return { mode, inverted, scrollSpeed, reason: evidence };
 }
 const signature = (r: RecordRow) =>
   JSON.stringify([

@@ -36,7 +36,7 @@
 
 ## 成绩选项的来源
 
-沿 score-read 合约、personal、taiko-domain/read、publication，以及 Kinoko、Hiroba 和手动写入链路核验。账号与绑定校验沿用 withPersonalScoreRead。从同一租约读取一次当前原始快照，保留成绩版本和映射前的重复项。Bot 的成绩图标读取 `option_flg` 的次序为倍速、Hidden、颠倒（mirror.png）、Random。自 1.26.0 起，当前成绩中的 `10` 和 `01` 分别表示小随和大随，第三项为 1 独立表示颠倒。仅颠倒使用原谱定数，小随或大随加颠倒使用同一随机档位的八项模拟均值。页面保留两种选项；倍速或 Hidden 单列为排除原因。
+沿 score-read 合约、personal、taiko-domain/read、publication，以及 Kinoko、Hiroba 和手动写入链路核验。账号与绑定校验沿用 withPersonalScoreRead。从同一租约读取一次当前原始快照，保留成绩版本和映射前的重复项。Bot 的成绩图标读取 `option_flg` 的次序为倍速、Hidden、颠倒（mirror.png）、Random。自 1.26.0 起，当前成绩中的 `10` 和 `01` 分别表示小随和大随，第三项为 1 独立表示颠倒。仅颠倒使用原谱定数，小随或大随加颠倒使用同一随机档位的八项模拟均值。滚动倍速按成绩记录展示，1.27.1 起也纳入同样本原始 V2 与实验 V2，所用定数仅由 Random 档位决定。Hidden 仍单列为排除原因。
 
 Kinoko 导入选中较高分或同分更新的一条时，选项随该成绩替换。新获胜成绩未提供选项时清除旧选项。既有快照按当前保存的值读取。缺项且未启用其他修饰的成绩按正常模式计分。Hiroba 和手动录入会补齐全默认数组，只有这种显式默认记录需要增量历史佐证。历史匹配检查同账号、曲目、难度、分数、判定、计数、选项及时间戳，每次最多检查最近 128 个匹配命名的文件。个人响应使用 `private, no-store`。
 

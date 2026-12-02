@@ -44,7 +44,7 @@ export function rankRandomPlays(
       exclusionCounts.unsupported_chart++;
       continue;
     }
-    const { mode, inverted, reason } = classifyScoreRandomMode(row, proof.get(row));
+    const { mode, inverted, scrollSpeed, reason } = classifyScoreRandomMode(row, proof.get(row));
     if (reason === "unsupported_modifier") exclusionCounts.unsupported_modifier++;
     modeCounts[mode]++;
     if (inverted) inversionCount++;
@@ -74,6 +74,7 @@ export function rankRandomPlays(
       title: chart.songName,
       mode,
       inverted,
+      scrollSpeed,
       score: Number(row.high_score) || 0,
       good,
       ok,

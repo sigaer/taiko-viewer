@@ -51,6 +51,7 @@ export type RatedPlay = {
   title: string;
   mode: PlayMode;
   inverted: boolean;
+  scrollSpeed: number | null;
   score: number;
   accuracy: number;
   good: number;
