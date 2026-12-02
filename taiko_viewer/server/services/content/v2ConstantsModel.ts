@@ -18,6 +18,8 @@ type RemoteDifficultyMap = Record<string, RemoteChart>;
 export type RemoteConstantsPayload = Record<string, RemoteDifficultyMap>;
 
 
+// Private identity evidence retained alongside the selected row, outside the production API.
+export const v2ChartIdentity = new WeakMap<V2ConstantsItem, {course:string; branch?:string}>();
 export const DIFFICULTY_ORDER: V2ConstantsDifficulty[] = ["hard", "oni", "edit"];
 const toPositiveInteger = (value: unknown) => {
   const parsed = toFiniteNumber(value);
@@ -133,7 +135,10 @@ export const buildV2ConstantsRows = (
         for (const course of [difficulty, `${difficulty}_single`, `${difficulty}_p1`]) {
           const chart = difficultyMap[course];
           if (isRecord(chart)) row = normalizeChart(id, songName, difficulty, chart);
-          if (row) break;
+          if (row) {
+            v2ChartIdentity.set(row, {course});
+            break;
+          }
         }
       }
       // Every supplement must prove its current single-player chart identity.
@@ -155,7 +160,10 @@ export const buildV2ConstantsRows = (
               candidate.totalNotes === identity.catalogNotes &&
               toPositiveInteger(localSong[levelKey]) === identity.catalogLevel &&
               [difficulty, `${difficulty}_single`].includes(String(identity.course)) &&
-              ["master", "unbranched"].includes(String(identity.branch))) row = candidate;
+              ["master", "unbranched"].includes(String(identity.branch))) {
+            row = candidate;
+            v2ChartIdentity.set(row, {course:String(identity.course), branch:String(identity.branch)});
+          }
         }
       }
       if (row) rows.push(row);

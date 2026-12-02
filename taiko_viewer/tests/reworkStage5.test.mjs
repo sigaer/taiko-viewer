@@ -149,7 +149,7 @@ test("shell tabs: the library and tools groups cover the slice pages; labels are
   assert.ok(tabCurrent(SONGS_TABS[3], "/guide/4/10") && !tabCurrent(SONGS_TABS[4], "/titles/x"));
   assert.ok(!tabCurrent(SONGS_TABS[0], "/songs/1"), "song detail is not the list");
   for (const path of ["/grade/2026/九段", "/guide/1/5", "/titles"]) assert.equal(activeDestination(path), "songs");
-  assert.deepEqual(TOOLS_TABS.map((t) => t.to), ["/tools/rt-calculator", "/tools/chart-config", "/tools/tja-constants", "/tools/note-count", "/tools/word-cloud"], "工具 = the five tools (redesign v2)");
+  assert.deepEqual(TOOLS_TABS.map((t) => t.to), ["/tools/v2-random-rating", "/tools/rt-calculator", "/tools/chart-config", "/tools/tja-constants", "/tools/note-count", "/tools/word-cloud"]);
   for (const tab of TOOLS_TABS) assert.equal(activeDestination(tab.to), "tools", tab.to);
   for (const path of ["/more", "/settings", "/about"]) assert.equal(activeDestination(path), null, `${path}: no section tabs`);
   for (const tab of [...SONGS_TABS, ...TOOLS_TABS]) for (const m of [zh, ja]) assert.equal(typeof get(m, tab.labelKey), "string", tab.labelKey);
@@ -158,6 +158,7 @@ test("shell tabs: the library and tools groups cover the slice pages; labels are
     "/grade": ["pages/grade/2023.vue", "pages/grade/2024.vue", "pages/grade/2025/[grade].vue", "pages/grade/2026/[grade].vue"],
     "/guide": ["pages/guide/index.vue"],
     "/titles": ["pages/titles.vue"],
+    "/tools/v2-random-rating": ["pages/tools/v2-random-rating.vue"],
     "/tools/rt-calculator": ["pages/tools/rt-calculator.vue"],
     "/tools/chart-config": ["pages/tools/chart-config.vue"],
     "/tools/note-count": ["pages/tools/note-count.vue"],

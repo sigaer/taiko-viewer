@@ -45,13 +45,23 @@ useViewerSeo(() => ({
   ]
 }));
 
-const keywordInput = ref("");
-const keyword = ref("");
-const difficulty = ref<"" | V2ConstantsDifficulty>("");
-const page = ref(1);
-const pageSize = ref(50);
-const sortBy = ref<V2ConstantsSortKey>("id");
-const sortOrder = ref<"asc" | "desc">("asc");
+const originalQuery = () => {
+  const q = route.query;
+  const allowed = ['id','songName','difficulty','totalNotes','subConstant1','mainConstant','subConstant2','stamina','handspeed','burst','complex','rhythm'];
+  return {
+    keyword: String(q.keyword || ''),
+    difficulty: (['hard','oni','edit'].includes(String(q.difficulty)) ? q.difficulty : '') as '' | V2ConstantsDifficulty,
+    page: Math.max(1,Math.floor(Number(q.page)||1)),
+    pageSize: [25,50,100].includes(Number(q.pageSize)) ? Number(q.pageSize) : 50,
+    sortBy: (allowed.includes(String(q.sortBy)) ? q.sortBy : 'id') as V2ConstantsSortKey,
+    sortOrder: q.sortOrder === 'desc' ? 'desc' as const : 'asc' as const
+  };
+};
+const initial = originalQuery();
+const keywordInput = ref(initial.keyword), keyword = ref(initial.keyword);
+const difficulty = ref(initial.difficulty);
+const page = ref(initial.page), pageSize = ref(initial.pageSize);
+const sortBy = ref(initial.sortBy), sortOrder = ref(initial.sortOrder);
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(keywordInput, (value) => {
@@ -66,13 +76,7 @@ watch(keywordInput, (value) => {
   }, 300);
 });
 
-watch(difficulty, () => {
-  page.value = 1;
-});
-
-watch(pageSize, () => {
-  page.value = 1;
-});
+watch([difficulty,pageSize], () => { page.value = 1; }, {flush:'sync'});
 
 // ---------- Range filter: state in the URL (dimension, min, max), so SSR and the client start from the same
 // filter and a filtered view can be shared. Inputs apply after 300 ms like the keyword; the column applies at once.
@@ -84,16 +88,23 @@ const rangeMin = ref(boundText(initialRange?.min));
 const rangeMax = ref(boundText(initialRange?.max));
 let rangeTimer: ReturnType<typeof setTimeout> | null = null;
 const readRange = () => normalizeConstantRange({ dimension: rangeDimension.value, min: rangeMin.value, max: rangeMax.value });
-const isOwnRoute = () => withoutLocale(route.path) === CONSTANTS_PATH;
+const isOwnRoute = () => withoutLocale(route.path) === CONSTANTS_PATH && !['small','large'].includes(String(route.query.mode));
+function saveQuery() {
+  if (!isOwnRoute()) return;
+  const query = {...route.query,keyword:keyword.value || undefined,difficulty:difficulty.value || undefined,
+    page:page.value===1 ? undefined:String(page.value),pageSize:pageSize.value===50 ? undefined:String(pageSize.value),
+    sortBy:sortBy.value==='id'?undefined:sortBy.value,sortOrder:sortOrder.value==='asc'?undefined:sortOrder.value,
+    dimension:undefined,min:undefined,max:undefined,...constantRangeQuery(range.value)};
+  const location = {path:route.path,query};
+  if (router.resolve(location).fullPath !== route.fullPath) void router.replace(location);
+}
+watch([keyword,difficulty,page,pageSize,sortBy,sortOrder,range], saveQuery);
 const applyRange = (next: V2ConstantsRange | null) => {
   if (rangeTimer) clearTimeout(rangeTimer);
   rangeTimer = null;
   if (sameConstantRange(next, range.value)) return;
   range.value = next;
   page.value = 1;
-  if (!isOwnRoute()) return;
-  const { dimension: _dimension, min: _min, max: _max, ...rest } = route.query;
-  void router.replace({ path: route.path, query: { ...rest, ...constantRangeQuery(next) } });
 };
 watch([rangeMin, rangeMax], () => {
   if (rangeTimer) clearTimeout(rangeTimer);
@@ -105,12 +116,18 @@ watch(
   () => route.fullPath,
   () => {
     if (!isOwnRoute()) return;
+    const q = originalQuery();
+    keywordInput.value = keyword.value = q.keyword;
+    difficulty.value = q.difficulty;
+    pageSize.value = q.pageSize;
+    page.value = q.page;
+    sortBy.value = q.sortBy;
+    sortOrder.value = q.sortOrder;
     const next = constantRangeFromQuery(route.query);
     if (sameConstantRange(next, range.value)) return;
     if (rangeTimer) clearTimeout(rangeTimer);
     rangeTimer = null;
     range.value = next;
-    page.value = 1;
     rangeDimension.value = next?.dimension ?? DEFAULT_DIMENSION;
     rangeMin.value = boundText(next?.min);
     rangeMax.value = boundText(next?.max);
@@ -126,9 +143,11 @@ onBeforeUnmount(() => {
   }
 });
 
+const randomMode = computed(() => ['small','large'].includes(String(route.query.mode)));
+const emptyTable = (): V2ConstantsPayload => ({total:0,page:1,pageSize:50,generatedAt:'',fetchedAt:'',stale:false,items:[]});
 const { data, pending, error, refresh } = await useAsyncData<V2ConstantsPayload>(
   "v2-constants-table",
-  () =>
+  () => randomMode.value ? Promise.resolve(emptyTable()) :
     apiFetch("/api/content/v2-constants", {
       query: {
         keyword: keyword.value,
@@ -141,16 +160,8 @@ const { data, pending, error, refresh } = await useAsyncData<V2ConstantsPayload>
       }
     }),
   {
-    watch: [keyword, difficulty, page, pageSize, sortBy, sortOrder, range],
-    default: () => ({
-      total: 0,
-      page: 1,
-      pageSize: 50,
-      generatedAt: "",
-      fetchedAt: "",
-      stale: false,
-      items: []
-    })
+    watch: [randomMode, keyword, difficulty, page, pageSize, sortBy, sortOrder, range],
+    default: emptyTable
   }
 );
 
@@ -171,7 +182,16 @@ const clearFilters = () => {
 </script>
 
 <template>
-  <ReworkConstantsTable
+  <div class="rw-stack">
+  <nav class="mode-nav" :aria-label="t('rv2.mode')">
+    <NuxtLink v-for="m in ['original','small','large']" :key="m" class="rw-btn"
+      :aria-current="(route.query.mode || 'original') === m ? 'page' : undefined"
+      :to="{path:route.path,query:{...route.query,mode:m === 'original' ? undefined : m,page:undefined}}">
+      {{ t('rv2.' + m) }}
+    </NuxtLink>
+  </nav>
+  <ReworkConstantsRandomLibrary v-if="randomMode" />
+  <ReworkConstantsTable v-else
     v-model:keyword-input="keywordInput"
     v-model:difficulty="difficulty"
     v-model:page="page"
@@ -189,4 +209,9 @@ const clearFilters = () => {
     @retry="refresh()"
     @clear="clearFilters"
   />
+  </div>
 </template>
+<style scoped>
+.mode-nav { display:flex; flex-wrap:wrap; gap:var(--sp-2); }
+.mode-nav [aria-current] { color:var(--emph-num); border-color:currentColor; }
+</style>

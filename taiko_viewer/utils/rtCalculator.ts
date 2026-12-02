@@ -79,6 +79,11 @@ export function calculateV1(chart: V1RtChart, counts: Judgments): RtResult {
 export function calculateV2(chart: V2ConstantsItem, counts: Judgments): RtResult {
   const a = accuracy(chart.totalNotes, counts);
   if (a < 0.75) return { accuracy: a, eligible: false, rating: 0, dimensions: [0, 0, 0, 0, 0, 0] };
+  return calculateV2AtAccuracy(chart, a, counts.bad / chart.totalNotes);
+}
+
+/** Shared Center kernel. Callers validate record policy and admission before entering. */
+export function calculateV2AtAccuracy(chart: V2ConstantsItem, a: number, badRate: number): RtResult {
   const n = accuracyScore(a), low = chart.subConstant1, main = chart.mainConstant, high = chart.subConstant2;
   const rt90 = singleRating(low, accuracyScore(0.9));
   const rt95ref = singleRating(low, accuracyScore(0.95));
@@ -102,6 +107,6 @@ export function calculateV2(chart: V2ConstantsItem, counts: Judgments): RtResult
     singleRating(chart.stamina, n), speed, burst,
     Math.min(rt, n) + Math.log(Math.max(rt, n) - Math.min(rt, n) + 1),
     singleRating(chart.rhythm, n) * factor,
-    singleRating(chart.complex, n) * (5000 / 9 * Math.max(0.03 - counts.bad / chart.totalNotes, 0) ** 2 + 0.5)
+    singleRating(chart.complex, n) * (5000 / 9 * Math.max(0.03 - badRate, 0) ** 2 + 0.5)
   ] };
 }
