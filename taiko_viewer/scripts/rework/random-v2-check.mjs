@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdir, copyFile, writeFile, open, realpath, readFile, rename } from "node:fs/promises";
+import { mkdir, copyFile, writeFile, open, realpath, readFile, rename, symlink } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
@@ -27,6 +27,8 @@ for (const name of [
   "rating_structured_with_ids.json",
 ])
   await copyFile(join(env.TAIKO_RANDOM_V2_QA_SONGS, name), join(root, "songs", name));
+// Only the center's rendering assets are shared. Scores and SQL stay in the disposable root.
+await symlink(resolve(env.TAIKO_RANDOM_V2_QA_SONGS, "../assets"), join(root, "assets"), "dir");
 await copyFile(env.TAIKO_RANDOM_V2_QA_SOURCE_CACHE, join(root, "viewer-cache/v2-constants.json"));
 await writeFile(join(root, "config.json"), "{}");
 const db = await mysql.createConnection({
@@ -116,6 +118,9 @@ try {
   const baseline = await readFile(join(env.TAIKO_RANDOM_V2_QA_SONGS, "constants_id_v2.csv"));
   assert.equal(csvHash, hashBytes(baseline));
   checks.push({ public: info.coverage, dataQuality: info.dataQuality, overview: info.overview, version: info.datasetVersion, originalCsvHash: csvHash });
+  const imagePath = "/api/account/charts/v2-random-b20";
+  assert.equal((await get(imagePath)).status, 401);
+  assert.equal((await get(imagePath, true)).status, 400);
   assert.equal((await get(account)).status, 401);
   assert.equal((await get(account, true)).status, 400);
   const browserCase = async (device, lang, theme, session, path, verify) => {
@@ -206,6 +211,8 @@ try {
   assert.deepEqual(defaultMode.sameSampleOriginal, defaultMode.experimental);
   assert.equal(defaultMode.top20[0].usedConstant, chart.original.mainConstant);
   await setFixtureScore({ ...score, option_flg: [1, 0, 0, "00"] });
+  assert.equal((await get(imagePath + "?revision=" + defaultMode.scoreRevision, true)).status, 409);
+  assert.equal((await get(imagePath, true)).status, 422);
   const none = await personal();
   assert.deepEqual(none.sameSampleOriginal, none.experimental);
   assert.equal(none.modeCounts.unknown, 1);
@@ -230,7 +237,18 @@ try {
   ]) {
     await browserCase(device, lang, theme, true, tool, async (p) => {
       await p.getByText(lang === "zh" ? "小随+颠倒 · RT" : "きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
-      await p.getByRole("button", { name: locales[lang].rv2.generate }).click();
+      if (device === android) {
+        const response = p.waitForResponse(r => r.url().includes(imagePath));
+        await p.getByRole("button", { name: locales[lang].rv2.generateB20 }).click();
+        const png = await response;
+        assert.equal(png.status(), 200);
+        assert.equal(png.headers()["content-type"], "image/png");
+        assert.equal(png.headers()["cache-control"], "private, no-store");
+        const download = p.locator('a[download="taiko-experimental-v2-b20.png"]');
+        await download.waitFor();
+        await p.waitForFunction(() => document.querySelector(".ir-frame img")?.naturalWidth > 0);
+      }
+      await p.getByRole("button", { name: locales[lang].rv2.generate, exact: true }).click();
       await p.getByText(lang === "zh" ? "小随+颠倒 · RT" : "きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
     });
   }

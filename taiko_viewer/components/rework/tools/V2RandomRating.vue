@@ -7,10 +7,16 @@ const { t } = useI18n(),
 const data = shallowRef<RandomRating | null>(null),
   pending = ref(false),
   failure = ref("");
+const { imageUrl, loading: rendering, errorMessage: imageError, errorStatus: imageStatus, loadChart, invalidate } = useToolChartImage();
+async function renderImage() {
+  if (!data.value || rendering.value) return;
+  await loadChart("/api/account/charts/v2-random-b20", { revision: data.value.scoreRevision, dataset: data.value.datasetVersion });
+}
 const generation = useState("account-binding-generation", () => 0);
 let active = false,
   controller: AbortController | undefined;
 async function load() {
+  invalidate();
   controller?.abort();
   const request = new AbortController();
   controller = request;
@@ -41,6 +47,7 @@ function enter() {
 }
 function leave() {
   active = false;
+  invalidate();
   controller?.abort();
   data.value = null;
 }
@@ -93,6 +100,12 @@ function modeLabel(row: RandomRating["top20"][number]) {
         </p>
         <p v-if="!data.versionMatches">{{ t("rv2.dataset_mismatch") }}</p>
         <p v-if="!data.modeCounts.small && !data.modeCounts.large">{{ t("rv2.noRandom") }}</p>
+        <button v-if="data.top20.length" type="button" class="rw-btn rw-btn--primary generate" :disabled="rendering" :aria-busy="rendering" @click="renderImage">
+          {{ t("rv2.generateB20") }}
+        </button>
+        <ReworkState v-if="imageStatus === 409" kind="failed" :title="t('rv2.refreshB20')" @retry="load" />
+        <ReworkScoresImageResult v-else-if="imageUrl || rendering || imageError" :url="imageUrl" :loading="rendering"
+          :error="imageError" :status="imageStatus" :alt="t('rv2.b20Image')" download="taiko-experimental-v2-b20.png" @retry="renderImage" />
         <ReworkPanel :title="t('rv2.dimensions')">
           <div class="dimensions">
             <div>

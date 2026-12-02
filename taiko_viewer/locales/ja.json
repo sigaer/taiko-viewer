@@ -1,5 +1,8 @@
 {
   "rv2": {
+    "b20Image": "実験 V2 B20 成績画像",
+    "generateB20": "実験 B20 画像を生成",
+    "refreshB20": "成績または定数が更新されました。順位を更新してから画像を生成してください",
     "binding_changed": "連携が変更されました。再計算してください",
     "score_unavailable": "現在の成績を読み込めません",
     "title": "ランダム V2 Rating（実験）",

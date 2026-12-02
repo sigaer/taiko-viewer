@@ -24,6 +24,7 @@ useViewerSeo(() => ({
   path: "/tools/b30"
 }));
 
+const localePath = useLocalePath();
 const n = ref(30);
 const dim = ref("");
 const dynamicOrigin = ref(false);
@@ -58,6 +59,7 @@ const submit = async () => {
 <template>
   <div class="rw-stack">
     <ReworkPageHeader :title="t('tools.b30')" />
+    <div><NuxtLink class="rw-link" :to="localePath('/tools/v2-random-rating')">{{ t("rv2.b20Image") }}</NuxtLink></div>
     <ReworkGate :need="accountUser ? null : 'login'">
       <form class="rw-form" :aria-label="t('rework.imageTool.params')" @submit.prevent="submit">
         <label class="rw-field">

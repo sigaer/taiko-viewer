@@ -14,7 +14,9 @@ import { classifyScoreRandomMode, type Evidence } from "./randomV2Evidence.ts";
 import { fullScoreReference, aggregateCenter } from "./randomV2Top20.ts";
 
 const exceptions = new Set(["775:4", "775:5", "1032:5", "1037:4", "1356:4"]);
-export function calculateRandomRating(
+type RecordedPlay = RatedPlay & { record: LegacyScoreRecord };
+
+export function rankRandomPlays(
   records: LegacyScoreRecord[],
   proof: Map<LegacyScoreRecord, Evidence>,
   db: JoinedExperiment,
@@ -30,9 +32,9 @@ export function calculateRandomRating(
     invalid_notes: 0,
     unsupported_chart: 0,
   };
-  const full: RatedPlay[] = [],
-    sample: RatedPlay[] = [],
-    experiment: RatedPlay[] = [];
+  const full: RecordedPlay[] = [],
+    sample: RecordedPlay[] = [],
+    experiment: RecordedPlay[] = [];
   for (const row of records) {
     const level = Number(row.level),
       id = canonicalSongId(row.song_no, db.identities);
@@ -64,7 +66,8 @@ export function calculateRandomRating(
       continue;
     }
     const original = calculateV2AtAccuracy(chart, a, badRate);
-    const play: RatedPlay = {
+    const play: RecordedPlay = {
+      record: row,
       ...original,
       songId: id,
       level,
@@ -108,11 +111,12 @@ export function calculateRandomRating(
   }
   const ref = fullScoreReference(db.charts, db.catalogVersion);
   const { summary: experimental, top20 } = aggregateCenter(experiment, ref);
-  return {
+  const original = aggregateCenter(sample, ref);
+  const result = {
     fullOriginal: aggregateCenter(full, ref).summary,
-    sameSampleOriginal: aggregateCenter(sample, ref).summary,
+    sameSampleOriginal: original.summary,
     experimental,
-    top20,
+    top20: top20.map(({ record, ...play }) => play),
     dimensions: experimental.dimensions,
     modeCounts,
     inversionCount,
@@ -121,4 +125,9 @@ export function calculateRandomRating(
     datasetVersion: db.meta.datasetVersion,
     versionMatches: db.meta.versionMatches,
   };
+  return { result, winners: top20, originalTop: original.top20 };
+}
+
+export function calculateRandomRating(...args: Parameters<typeof rankRandomPlays>) {
+  return rankRandomPlays(...args).result;
 }

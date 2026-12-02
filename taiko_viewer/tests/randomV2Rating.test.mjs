@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { classifyScoreRandomMode, findScoreEvidence } from "../server/services/account/randomV2Evidence.ts";
-import { calculateRandomRating } from "../server/services/account/randomV2Calculation.ts";
+import { calculateRandomRating, rankRandomPlays } from "../server/services/account/randomV2Calculation.ts";
 import { aggregateCenter, fullScoreReference } from "../server/services/account/randomV2Top20.ts";
 import { calculateV2, calculateV2AtAccuracy } from "../utils/rtCalculator.ts";
 import { chartKey, fields } from "../types/random-v2-rating.ts";
@@ -41,6 +41,17 @@ const record = (id = 1, flag = "00") => ({
   ng_cnt: 1,
   highscore_datetime: "2026-10-10 10:00:00",
   option_flg: [1, 0, 0, flag],
+});
+test("B20 takes the exact winning play and the same-sample original Top20", () => {
+  const normal = { ...record(1), high_score: 950000, option_flg: undefined };
+  const random = { ...record(101), option_flg: [1, 0, 1, "01"] };
+  const ranked = rankRandomPlays([normal, random], new Map(), database());
+  assert.equal(ranked.winners.length, 1);
+  assert.equal(ranked.winners[0].record, random);
+  assert.equal(ranked.winners[0].songId, 1);
+  assert.equal(ranked.originalTop[0].record, normal);
+  assert.equal(ranked.result.top20[0].rating, ranked.winners[0].rating);
+  assert.equal("record" in ranked.result.top20[0], false);
 });
 test("score options identify Random and inversion independently", () => {
   for (const [flag, mode] of [

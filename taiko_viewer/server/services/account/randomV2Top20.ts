@@ -37,8 +37,8 @@ export function fullScoreReference(charts: Map<string, V2ConstantsItem>, version
   if (version) catalogRef = { version, ref };
   return ref;
 }
-export function aggregateCenter(plays: RatedPlay[], ref: FullScoreRef[]) {
-  const best = new Map<string, RatedPlay>();
+export function aggregateCenter<T extends RatedPlay>(plays: T[], ref: FullScoreRef[]) {
+  const best = new Map<string, T>();
   for (const row of plays) {
     const key = row.songId + ":" + row.level,
       previous = best.get(key);

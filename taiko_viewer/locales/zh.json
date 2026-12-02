@@ -1,5 +1,8 @@
 {
   "rv2": {
+    "b20Image": "实验 V2 B20 成绩图",
+    "generateB20": "生成实验 B20 图",
+    "refreshB20": "成绩或定数已更新，请刷新排名后重新出图",
     "binding_changed": "绑定已变更，请重新生成",
     "score_unavailable": "当前成绩快照暂时无法读取",
     "title": "随机模式 V2 Rating（实验）",
