@@ -80,6 +80,11 @@ export function calculateRandomRating(
       if (reason !== "unsupported_modifier") exclusionCounts.unknown++;
       continue;
     }
+    if (mode === "normal") {
+      sample.push(play);
+      experiment.push(play);
+      continue;
+    }
     const sim = db.index.get(key);
     if (!sim) {
       exclusionCounts.missing_constants++;
@@ -90,10 +95,6 @@ export function calculateRandomRating(
       continue;
     }
     sample.push(play);
-    if (mode === "normal") {
-      experiment.push(play);
-      continue;
-    }
     const means = Object.fromEntries(fields.map((k) => [k, sim[mode][k].mean])) as Constants;
     experiment.push({
       ...play,

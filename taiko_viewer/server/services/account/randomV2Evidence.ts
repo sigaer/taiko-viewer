@@ -7,18 +7,25 @@ import type {
 import type { PlayMode } from "../../../types/random-v2-rating.ts";
 
 export type Evidence = "wahlap_delta" | "kinoko_delta";
+const isMissing = (value: unknown) => value == null || value === "";
+
 export function classifyScoreRandomMode(
   row: RecordRow,
   evidence?: Evidence,
 ): { mode: PlayMode; reason: string } {
   const options = row.option_flg;
-  if (evidence !== "wahlap_delta" && evidence !== "kinoko_delta")
+  if (isMissing(options)) return { mode: "normal", reason: "no_options" };
+  if (!Array.isArray(options)) return { mode: "unknown", reason: "invalid_options" };
+  const random = options[3];
+  const noRandomFlag = isMissing(random);
+  if (!noRandomFlag && evidence !== "wahlap_delta" && evidence !== "kinoko_delta")
     return { mode: "unknown", reason: "unproven" };
-  if (!Array.isArray(options) || options.length < 4) return { mode: "unknown", reason: "invalid_options" };
   // Kinoko's sanitizer truncates at eight; a full array at that limit is ambiguous.
-  if (evidence === "kinoko_delta" && options.length >= 8)
+  if (!noRandomFlag && evidence === "kinoko_delta" && options.length >= 8)
     return { mode: "unknown", reason: "invalid_options" };
-  const [speed, hidden, mirror, random] = options;
+  const [speed, hidden, mirror] = [1, 0, 0].map((fallback, i) =>
+    noRandomFlag && isMissing(options[i]) ? fallback : options[i],
+  );
   if (
     ![speed, hidden, mirror].every(
       (v) =>
@@ -28,8 +35,9 @@ export function classifyScoreRandomMode(
     return { mode: "unknown", reason: "invalid_options" };
   if (Number(speed) !== 1 || Number(hidden) !== 0 || Number(mirror) !== 0)
     return { mode: "unknown", reason: "unsupported_modifier" };
+  if (noRandomFlag) return { mode: "normal", reason: "no_options" };
   const mode = random === "00" ? "normal" : random === "10" ? "small" : random === "01" ? "large" : "unknown";
-  return { mode, reason: mode === "unknown" ? "invalid_options" : evidence };
+  return { mode, reason: mode === "unknown" ? "invalid_options" : evidence! };
 }
 const signature = (r: RecordRow) =>
   JSON.stringify([
@@ -123,6 +131,7 @@ export async function findScoreEvidence(reader: ScoreReadPort, identity: string,
   for (const row of records) {
     if (
       !Array.isArray(row.option_flg) ||
+      isMissing(row.option_flg[3]) ||
       Number(row.level) < 3 ||
       !(row.highscore_datetime || row.update_datetime)
     )
@@ -133,6 +142,7 @@ export async function findScoreEvidence(reader: ScoreReadPort, identity: string,
     wanted.set(key, bucket);
   }
   const proofs = new Map<RecordRow, Evidence>();
+  if (!wanted.size) return { proofs, limited: false };
   const names = (await reader.listHistory(identity))
     .filter((n) => /^data_\d{8}_\d{6}_\d{6}(?:_kinoko-history_[a-f0-9]{12})?\.json$/.test(n))
     .sort()

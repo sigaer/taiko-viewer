@@ -76,7 +76,7 @@
     "quality": "成绩覆盖与质量",
     "excluded": "排除原因",
     "evidenceLimited": "已达到历史核验上限，更早且未经证实的成绩记为未知。",
-    "count_normal": "确认正常模式",
+    "count_normal": "正常模式（含未设置选项）",
     "count_small": "确认小随",
     "count_large": "确认大随",
     "count_unknown": "模式未知",

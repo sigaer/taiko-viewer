@@ -1,7 +1,7 @@
 {
   "name": "taiko",
   "private": true,
-  "version": "1.25.0",
+  "version": "1.25.1",
   "type": "module",
   "scripts": {
     "test:portfolio": "node --experimental-transform-types --test tests/portfolioGoal.test.mjs tests/portfolioProvider.test.ts tests/portfolioService.test.mjs tests/portfolioClient.test.mjs tests/recommendationToolIdentity.test.mjs tests/growthEvaluationRefresh.test.mjs tests/homeDailyProgress.test.mjs tests/homeGrowthFeedback.test.ts tests/growthRecent.test.ts tests/versionProjection.test.mjs",

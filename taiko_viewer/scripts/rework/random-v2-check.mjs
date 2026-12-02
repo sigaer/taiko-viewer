@@ -192,13 +192,20 @@ try {
       highscore_datetime: "2026-10-10 10:00:00",
     };
   const current = join(root, "userdata", identity + "data.json");
-  await writeFile(current, JSON.stringify({ profile: { userid: identity }, songs: [score] }));
+
   const personal = async () => {
     const res = await get(account, true);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("cache-control"), "private, no-store");
     return res.json();
   };
+  const setFixtureScore = row => writeFile(current, JSON.stringify({ profile: { userid: identity }, songs: [row] }));
+  await setFixtureScore({ ...score, option_flg: undefined });
+  const defaultMode = await personal();
+  assert.deepEqual(defaultMode.modeCounts, { normal: 1, small: 0, large: 0, unknown: 0 });
+  assert.deepEqual(defaultMode.sameSampleOriginal, defaultMode.experimental);
+  assert.equal(defaultMode.top20[0].usedConstant, chart.original.mainConstant);
+  await setFixtureScore(score);
   const none = await personal();
   assert.deepEqual(none.sameSampleOriginal, none.experimental);
   assert.equal(none.modeCounts.unknown, 1);
@@ -293,7 +300,7 @@ try {
     const res = await get(path);
     assert.equal(res.status, 200, path);
   }
-  checks.push({ authenticatedComparison: true, unknownOnly: true, skipped: true, outage: true });
+  checks.push({ authenticatedComparison: true, missingOptionsNormal: true, unknownOnly: true, skipped: true, outage: true });
 } finally {
   await browser?.close();
   if (server && server.exitCode === null && !server.signalCode) {

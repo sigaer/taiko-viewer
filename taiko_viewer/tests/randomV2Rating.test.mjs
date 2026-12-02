@@ -61,8 +61,32 @@ test("modifier evidence must precede flag classification", () => {
     [1, 0, 1, "01"],
   ])
     assert.equal(classifyScoreRandomMode({ option_flg }, "kinoko_delta").reason, "unsupported_modifier");
-  for (const option_flg of [null, [1, 0, 0], ["", 0, 0, "00"]])
+  for (const option_flg of [false, "10", ["", 0, 0, "00"]])
     assert.equal(classifyScoreRandomMode({ option_flg }, "wahlap_delta").mode, "unknown");
+});
+test("absent options use the original chart and rank with random scores", async () => {
+  for (const option_flg of [undefined, null, "", [], [1], [1, 0, 0], [1, 0, 0, null], [1, 0, 0, ""]])
+    assert.equal(classifyScoreRandomMode({ option_flg }).mode, "normal");
+  for (const option_flg of [[1.5], [1, 1], [1, 0, 1, null]])
+    assert.equal(classifyScoreRandomMode({ option_flg }).reason, "unsupported_modifier");
+  assert.equal(classifyScoreRandomMode({ option_flg: ["bad", 0] }).reason, "invalid_options");
+  const db = database([1, 2, 3]);
+  db.index.delete("1:oni");
+  db.index.get("2:oni").flags = ["catalog_conflict"];
+  const normal = { ...record(1), option_flg: undefined };
+  const omitted = { ...record(2), option_flg: [1, 0, 0] };
+  const random = record(3, "01");
+  const reader = { listHistory() { assert.fail("absent options do not need history"); } };
+  const evidence = await findScoreEvidence(reader, "fixture", [normal, omitted]);
+  assert.equal(evidence.limited, false);
+  const result = calculateRandomRating([normal, omitted, random], new Map([[random, "wahlap_delta"]]), db);
+  assert.deepEqual(result.modeCounts, { normal: 2, small: 0, large: 1, unknown: 0 });
+  assert.equal(result.sameSampleOriginal.charts, 3);
+  assert.equal(result.experimental.charts, 3);
+  assert.equal(result.exclusionCounts.missing_constants + result.exclusionCounts.quality, 0);
+  assert.deepEqual(result.top20.map(r => r.mode), ["large", "normal", "normal"]);
+  for (const row of result.top20.filter(r => r.mode === "normal")) assert.equal(row.usedConstant, chart.mainConstant);
+  assert.ok(result.experimental.rating > result.sameSampleOriginal.rating);
 });
 test("only a matching account, writer, delta, content digest and performance establish evidence", async () => {
   const r = record(),
