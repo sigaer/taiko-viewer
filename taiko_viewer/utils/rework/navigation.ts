@@ -38,6 +38,7 @@ export const SCORES_TABS = [
 
 /** 工具: the tool pages, labelled with the pages' own titles. */
 export const TOOLS_TABS = [
+  { key: "randomV2", to: "/tools/v2-random-rating", labelKey: "rv2.title", icon: "bars" },
   { key: "rtCalculator", to: "/tools/rt-calculator", labelKey: "tools.rtCalculator", icon: "calc" },
   { key: "chartConfig", to: "/tools/chart-config", labelKey: "tools.chartConfig", icon: "config" },
   { key: "tjaConstants", to: "/tools/tja-constants", labelKey: "tools.tjaConstants", icon: "file" },

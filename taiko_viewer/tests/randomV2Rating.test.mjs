@@ -1,0 +1,194 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { classifyScoreRandomMode, findScoreEvidence } from "../server/services/account/randomV2Evidence.ts";
+import { calculateRandomRating } from "../server/services/account/randomV2Calculation.ts";
+import { aggregateCenter, fullScoreReference } from "../server/services/account/randomV2Top20.ts";
+import { calculateV2, calculateV2AtAccuracy } from "../utils/rtCalculator.ts";
+import { chartKey, fields } from "../types/random-v2-rating.ts";
+
+const chart = {
+  id: 1,
+  songName: "fixture",
+  difficulty: "oni",
+  totalNotes: 100,
+  subConstant1: 7,
+  mainConstant: 9,
+  subConstant2: 11,
+  stamina: 8,
+  handspeed: 10,
+  burst: 12,
+  complex: 7,
+  rhythm: 6,
+};
+const small = Object.fromEntries(fields.map((k, i) => [k, { mean: chart[k] + (i + 1) / 8 }]));
+const large = Object.fromEntries(fields.map((k, i) => [k, { mean: chart[k] + (i + 1) / 5 }]));
+function database(ids = [1]) {
+  const charts = new Map(ids.map((id) => [chartKey(id, "oni"), { ...chart, id }]));
+  return {
+    charts,
+    index: new Map([...charts.keys()].map((k) => [k, { small, large, flags: [] }])),
+    identities: new Map([[101, 1]]),
+    meta: { datasetVersion: "test" },
+  };
+}
+const record = (id = 1, flag = "00") => ({
+  song_no: id,
+  level: 4,
+  high_score: 900000,
+  good_cnt: 95,
+  ok_cnt: 4,
+  ng_cnt: 1,
+  highscore_datetime: "2026-10-10 10:00:00",
+  option_flg: [1, 0, 0, flag],
+});
+test("modifier evidence must precede flag classification", () => {
+  for (const [flag, mode] of [
+    ["00", "normal"],
+    ["10", "small"],
+    ["01", "large"],
+    ["11", "unknown"],
+    [0, "unknown"],
+  ]) {
+    for (const proof of ["wahlap_delta", "kinoko_delta"])
+      assert.equal(classifyScoreRandomMode(record(1, flag), proof).mode, mode);
+  }
+  for (const source of [undefined, "manual", "hiroba", "kinoko-import", "migration", "wahlap"])
+    assert.equal(classifyScoreRandomMode(record(), source).reason, "unproven");
+  for (const option_flg of [
+    [2, 0, 0, "00"],
+    [1, 1, 0, "10"],
+    [1, 0, 1, "01"],
+  ])
+    assert.equal(classifyScoreRandomMode({ option_flg }, "kinoko_delta").reason, "unsupported_modifier");
+  for (const option_flg of [null, [1, 0, 0], ["", 0, 0, "00"]])
+    assert.equal(classifyScoreRandomMode({ option_flg }, "wahlap_delta").mode, "unknown");
+});
+test("only a matching account, writer, delta, content digest and performance establish evidence", async () => {
+  const r = record(),
+    identity = "test";
+  const ts = "20261202_010203_000001";
+  const source = { full: false, source: "wahlap", source_account: identity, schema_version: 2, ts };
+  for (const kind of [
+    "kinoko",
+    "wahlap",
+    "other-account",
+    "tampered",
+    "edited",
+    "full",
+    "manual",
+    "hiroba",
+    "repair",
+  ]) {
+    const meta = { ...source, imported_via: "kinoko-history" };
+    if (kind === "other-account") meta.source_account = "other";
+    if (kind === "full") meta.full = true;
+    if (["manual", "hiroba", "repair"].includes(kind)) meta.source = kind;
+    const body = { _meta: meta, songs: [kind === "edited" ? { ...r, good_cnt: 98 } : r] };
+    let raw = JSON.stringify(body),
+      hash = createHash("sha256").update(raw).digest("hex");
+    let name = "data_" + ts + "_kinoko-history_" + hash.slice(0, 12) + ".json";
+    if (kind === "tampered") raw = raw + " ";
+    if (kind === "wahlap") {
+      delete meta.imported_via;
+      meta.merge_topology = [];
+      const canonical = JSON.stringify(
+        body,
+        [...new Set([...Object.keys(body), ...Object.keys(meta), ...Object.keys(r)])].sort(),
+      );
+      meta.content_sha256 = createHash("sha256").update(canonical).digest("hex");
+      raw = JSON.stringify(body);
+      name = "data_" + ts + ".json";
+    }
+    const reader = { listHistory: async () => [name], readHistory: async () => raw };
+    const { proofs } = await findScoreEvidence(reader, identity, [r]);
+    assert.equal(proofs.has(r), ["kinoko", "wahlap"].includes(kind), kind);
+  }
+});
+test("Center admission, partial judgment totals, Dondaful and its five exceptions", () => {
+  for (const [id, level] of [
+    [1, 4],
+    [775, 4],
+    [775, 5],
+    [1032, 5],
+    [1037, 4],
+    [1356, 4],
+  ]) {
+    const db = database([id]),
+      c = { ...chart, id, difficulty: level === 5 ? "edit" : "oni" };
+    db.charts.set(chartKey(id, c.difficulty), c);
+    const r = { ...record(id), level, good_cnt: 74, ok_cnt: 0, ng_cnt: 1, dondaful_combo_cnt: 1 };
+    const result = calculateRandomRating([r], new Map(), db);
+    assert.equal(result.fullOriginal.charts, id === 1 ? 1 : 0);
+    if (id === 1)
+      assert.equal(result.fullOriginal.rating, calculateV2(chart, { good: 100, ok: 0, bad: 0 }).rating);
+  }
+  const db = database();
+  const records = [
+    { ...record(), good_cnt: 76, ok_cnt: 0, ng_cnt: 1 },
+    { ...record(), good_cnt: 74, ok_cnt: 0 },
+    { ...record(), good_cnt: 101, dondaful_combo_cnt: 1 },
+  ];
+  const res = calculateRandomRating(records, new Map(), db);
+  assert.equal(res.exclusionCounts.invalid_notes, 1);
+  assert.equal(res.exclusionCounts.below_75, 1);
+  assert.equal(res.fullOriginal.rating, calculateV2AtAccuracy(chart, 0.76, 0.01).rating);
+  assert.equal(calculateV2AtAccuracy(chart, 0.75, 0.25).eligible, true);
+});
+test("same cohort, independent re-ranking, canonical duplicate, eight replaced fields and immutable input", () => {
+  const db = database([1, 2, 3, 4, 5]);
+  const records = [record(), record(101, "10"), record(2, "01"), record(3), record(4, "10"), record(5, "10")];
+  const original = JSON.stringify(records),
+    proof = new Map(records.filter((r) => r.song_no !== 3).map((r) => [r, "kinoko_delta"]));
+  db.index.get("4:oni").flags = ["invariant_drift"];
+  db.index.delete("5:oni");
+  const result = calculateRandomRating(records, proof, db);
+  assert.equal(result.fullOriginal.charts, 5);
+  assert.equal(result.sameSampleOriginal.charts, 2);
+  assert.equal(result.experimental.charts, 2);
+  assert.equal(result.exclusionCounts.quality, 1);
+  assert.equal(result.exclusionCounts.missing_constants, 1);
+  for (const play of result.top20) {
+    const means = play.songId === 2 ? large : small;
+    const expected = calculateV2(
+      { ...chart, ...Object.fromEntries(fields.map((k) => [k, means[k].mean])) },
+      { good: 95, ok: 4, bad: 1 },
+    );
+    assert.deepEqual(play.dimensions, expected.dimensions);
+    assert.equal(play.rating, expected.rating);
+  }
+  assert.equal(JSON.stringify(records), original);
+  const normal = calculateRandomRating([records[0]], proof, db);
+  assert.deepEqual(normal.experimental, normal.sameSampleOriginal);
+  const none = calculateRandomRating(records, new Map(), db);
+  assert.deepEqual(none.experimental, none.sameSampleOriginal);
+  assert.equal(none.experimental.charts, 0);
+  assert.equal(fullScoreReference(db.charts), fullScoreReference(db.charts));
+});
+test("Center weighted Top20 golden values, truncated denominators and compensation", () => {
+  const rows = Array.from({ length: 23 }, (_, i) => ({
+    songId: i + 1,
+    level: 4,
+    rating: 15 - i / 10,
+    score: 100 - i,
+    dimensions: [1, 2, 3, 4, 5, 6],
+  }));
+  // Independent Center references for descending [15.0,14.9,...] and fullB=15.
+  for (const [n, expected] of [
+    [0, 0],
+    [1, 15.5],
+    [3, 15.438888888888888],
+    [20, 14.581666666666667],
+    [23, 14.581666666666667],
+  ]) {
+    const out = aggregateCenter(rows.slice(0, n), Array(7).fill({ threshold: 14, fullA: 15, fullB: 15 }));
+    assert.ok(
+      Math.abs(out.summary.rating - expected) < 1e-10,
+      "golden " + n + " actual " + out.summary.rating,
+    );
+    assert.equal(out.top20.length, Math.min(n, 20));
+  }
+  assert.equal(aggregateCenter([rows[0], { ...rows[0], score: 300 }], Array(7).fill({ threshold: 14, fullA: 14, fullB: 14 })).top20[0].score, 300);
+  const opposing = rows.map((r, i) => ({ ...r, dimensions: [i + 1, 2, 3, 4, 5, 6] }));
+  assert.equal(aggregateCenter(opposing, Array(7).fill({ threshold: 14, fullA: 14, fullB: 14 })).summary.dimensions[0], 13.5);
+});

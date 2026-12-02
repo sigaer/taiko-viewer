@@ -409,7 +409,10 @@ useViewerSeo(() => ({
       :shape-max="radarMax"
       :shape-level="selectedRating?.level ?? null"
       @retry="refreshV2Constants()"
-    />
+    >
+      <ReworkSongRandomConstants v-if="selectedSide === 'single' && selectedDifficultyCode >= 3"
+        :song-id="songId" :difficulty="selectedTrack.toLowerCase()" />
+    </ReworkSongDataSection>
     <template #aside>
       <ReworkSongChartUgc
         v-if="chartUgcSummary"

@@ -24,7 +24,7 @@ const repo = resolve(web, "..");
 const output = process.argv.find((x) => x.startsWith("--output="))?.slice(9);
 // --check=catalog runs the song library acceptance (catalog-check.mjs) instead of the shell check.
 const check = process.argv.find((x) => x.startsWith("--check="))?.slice(8) || "shell";
-assert.ok(["shell", "catalog", "rc", "rc-core", "scope", "firefox", "redesign-v2"].includes(check), "Unknown --check");
+assert.ok(["shell", "catalog", "rc", "rc-core", "scope", "firefox", "redesign-v2", "random-v2"].includes(check), "Unknown --check");
 assert.ok(
   output?.startsWith("/var/tmp/"),
   "An isolated Nitro output is required",
@@ -224,6 +224,13 @@ try {
     TAIKO_ALLOW_TEST_DB_MUTATION: "1",
     TAIKO_TEST_MYSQL_DATADIR: datadir,
     TAIKO_PUBLICATION_TEST_REPO_ROOT: runTmp,
+    ...(check === "random-v2" ? {
+      TAIKO_RANDOM_V2_EXPERIMENT_DIR: process.env.TAIKO_RANDOM_V2_EXPERIMENT_DIR,
+      TAIKO_RANDOM_V2_QA_WEBKIT: process.env.TAIKO_RANDOM_V2_QA_WEBKIT,
+      TAIKO_RANDOM_V2_QA_SONGS: process.env.TAIKO_RANDOM_V2_QA_SONGS,
+      TAIKO_RANDOM_V2_QA_SOURCE_CACHE: process.env.TAIKO_RANDOM_V2_QA_SOURCE_CACHE,
+      TAIKO_PYTHON_EXECUTABLE: process.env.TAIKO_PYTHON_EXECUTABLE
+    } : {}),
   };
   stage = "bootstrap";
   assert.deepEqual(

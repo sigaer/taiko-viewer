@@ -39,6 +39,7 @@ const { t } = useI18n();
         <ReworkState v-else kind="empty" compact :title="t('rework.songDetail.shape.empty')" />
       </figure>
     </ReworkSongChartData>
+    <slot />
   </ReworkPanel>
 </template>
 

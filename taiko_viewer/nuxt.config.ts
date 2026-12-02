@@ -172,6 +172,7 @@ export default defineNuxtConfig({
     songDataPath: process.env.TAIKO_SONG_DATA_PATH || "",
     branchAudioManifestPath: process.env.TAIKO_BRANCH_AUDIO_MANIFEST_PATH || "",
     ratingStructPath: process.env.TAIKO_RATING_STRUCT_PATH || "",
+    randomV2ExperimentDir: '',
     v2ConstantsUrl:
       process.env.TAIKO_V2_CONSTANTS_URL || "https://cdn.ourtaiko.org/api/gugu_constants",
     taikoConfigPath: process.env.TAIKO_CONFIG_PATH || "",

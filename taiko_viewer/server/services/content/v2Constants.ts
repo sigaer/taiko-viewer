@@ -158,14 +158,20 @@ const parsePositiveInteger = (value: unknown, fallback: number) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-const getV2ConstantsRowsSnapshot = async () => {
+let lastRows: { payload?: RemoteConstantsPayload; songs: SongCatalogItem[]; supplement: Awaited<ReturnType<typeof getCatalogConstants>>; rows: V2ConstantsItem[] } | undefined;
+export const getV2ConstantsRowsSnapshot = async () => {
   const [source, localSongs, catalogSupplement] = await Promise.all([
     getSourceSnapshot().catch(() => null),
     getSongCatalog(),
     getCatalogConstants()
   ]);
+  const payload = source?.snapshot.payload;
+  if (!lastRows || lastRows.payload !== payload || lastRows.songs !== localSongs || lastRows.supplement !== catalogSupplement) {
+    lastRows = { payload, songs: localSongs, supplement: catalogSupplement,
+      rows: buildV2ConstantsRows(payload || {}, localSongs, consoleSupplement, catalogSupplement || undefined) };
+  }
   return {
-    rows: buildV2ConstantsRows(source?.snapshot.payload || {}, localSongs, consoleSupplement, catalogSupplement || undefined),
+    rows: lastRows.rows,
     generatedAt: source?.snapshot.fetchedAt || catalogSupplement?.generatedAt || consoleSupplement.generatedAt,
     fetchedAt: source?.snapshot.fetchedAt || "",
     stale: source?.stale ?? true
@@ -183,8 +189,7 @@ const escapeCsvCell = (value: unknown) => {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
-export const getV2ConstantsCsvDataset = async (): Promise<V2ConstantsCsvDataset> => {
-  const snapshot = await getV2ConstantsRowsSnapshot();
+export const serializeV2Constants = (snapshot: Awaited<ReturnType<typeof getV2ConstantsRowsSnapshot>>): V2ConstantsCsvDataset => {
   const rows = [...snapshot.rows].sort((left, right) => {
     const idDiff = left.id - right.id;
     if (idDiff !== 0) {
@@ -235,6 +240,8 @@ export const getV2ConstantsCsvDataset = async (): Promise<V2ConstantsCsvDataset>
     stale: snapshot.stale
   };
 };
+
+export const getV2ConstantsCsvDataset = async () => serializeV2Constants(await getV2ConstantsRowsSnapshot());
 
 const compareRows = (
   left: V2ConstantsItem,
