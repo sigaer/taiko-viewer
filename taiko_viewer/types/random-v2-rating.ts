@@ -50,6 +50,7 @@ export type RatedPlay = {
   level: number;
   title: string;
   mode: PlayMode;
+  inverted: boolean;
   score: number;
   accuracy: number;
   good: number;
@@ -65,6 +66,7 @@ export type RandomRating = {
   versionMatches: boolean;
   scoreRevision: string;
   algorithmProfile: string;
+  inversionCount: number;
   modeCounts: Record<PlayMode, number>;
   exclusionCounts: Record<string, number>;
   fullOriginal: RatingSummary;

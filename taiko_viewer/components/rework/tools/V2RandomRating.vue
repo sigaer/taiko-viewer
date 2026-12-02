@@ -66,7 +66,11 @@ const axes = computed(() =>
 );
 const fmt = (v: number) => v.toFixed(4);
 const signed = (v: number) => (v > 0 ? "+" : "") + fmt(v);
-const labels = { normal: "Normal", small: "Random", large: "Super Random", unknown: "—" };
+function modeLabel(row: RandomRating["top20"][number]) {
+  if (row.inverted && row.mode === "normal") return t("rv2.inversion");
+  const label = t("rv2.play_" + row.mode);
+  return row.inverted ? t("rv2.withInversion", { mode: label }) : label;
+}
 </script>
 <template>
   <ReworkGate :need="failure === 'binding' || failure === 'login' ? failure : null">
@@ -132,7 +136,7 @@ const labels = { normal: "Normal", small: "Random", large: "Super Random", unkno
                 >{{ r.title }} · {{ t("difficulty." + r.level) }}</NuxtLink
               >
               <p>
-                {{ labels[r.mode] }} · RT {{ fmt(r.rating) }} · {{ t("rv2.mainConstant") }}
+                {{ modeLabel(r) }} · RT {{ fmt(r.rating) }} · {{ t("rv2.mainConstant") }}
                 {{ fmt(r.originalConstant) }} → {{ fmt(r.usedConstant) }}
               </p>
               <small
@@ -148,6 +152,7 @@ const labels = { normal: "Normal", small: "Random", large: "Super Random", unkno
               <dt>{{ t("rv2.count_" + k) }}</dt>
               <dd>{{ v }}</dd>
             </div>
+            <div><dt>{{ t("rv2.inversion") }}</dt><dd>{{ data.inversionCount }}</dd></div>
           </dl>
           <h3>{{ t("rv2.excluded") }}</h3>
           <dl>

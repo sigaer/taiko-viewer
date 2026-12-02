@@ -246,6 +246,8 @@ export const mergeKinokoScores = (userdata: UserdataPayload, remoteSongs: Userda
     const remoteScore = toNonNegativeInteger(remote.high_score);
     const localScore = toNonNegativeInteger(local.high_score);
     if (remoteScore > localScore || (remoteScore === localScore && scoreEventEpoch(remote) > localEpoch)) {
+      // Keep options attached to the winning performance, including an omitted option array.
+      if (remote.option_flg === undefined) delete local.option_flg;
       for (const field of PERFORMANCE_FIELDS) {
         if (remote[field] !== undefined) local[field] = remote[field] as never;
       }

@@ -188,7 +188,7 @@ try {
       ok_cnt: 0,
       ng_cnt: 0,
       high_score: 950000,
-      option_flg: [1, 0, 0, "10"],
+      option_flg: [1, 0, 1, "10"],
       highscore_datetime: "2026-10-10 10:00:00",
     };
   const current = join(root, "userdata", identity + "data.json");
@@ -205,29 +205,17 @@ try {
   assert.deepEqual(defaultMode.modeCounts, { normal: 1, small: 0, large: 0, unknown: 0 });
   assert.deepEqual(defaultMode.sameSampleOriginal, defaultMode.experimental);
   assert.equal(defaultMode.top20[0].usedConstant, chart.original.mainConstant);
-  await setFixtureScore(score);
+  await setFixtureScore({ ...score, option_flg: [1, 0, 0, "00"] });
   const none = await personal();
   assert.deepEqual(none.sameSampleOriginal, none.experimental);
   assert.equal(none.modeCounts.unknown, 1);
   await browserCase(android, "zh", "dark", true, tool, (p) =>
     p.getByText("没有可识别的随机模式成绩").waitFor(),
   );
-  const history = JSON.stringify({
-    _meta: {
-      schema_version: 2,
-      full: false,
-      source: "wahlap",
-      source_account: identity,
-      imported_via: "kinoko-history",
-    },
-    songs: [score],
-  });
-  const hash = createHash("sha256").update(history).digest("hex").slice(0, 12);
-  await writeFile(
-    join(root, "userdata", identity, "data_20261010_100000_000001_kinoko-history_" + hash + ".json"),
-    history,
-  );
+  await setFixtureScore(score);
   const mixed = await personal();
+  assert.equal(mixed.top20[0].inverted, true);
+  assert.equal(mixed.inversionCount, 1);
   assert.equal(mixed.top20[0].mode, "small");
   assert.equal(mixed.top20[0].usedConstant, chart.small.mainConstant.mean);
   assert.notEqual(mixed.experimental.rating, mixed.sameSampleOriginal.rating);
@@ -241,9 +229,9 @@ try {
     [ios, "ja", "dark"],
   ]) {
     await browserCase(device, lang, theme, true, tool, async (p) => {
-      await p.getByText("Random · RT", { exact: false }).first().waitFor();
+      await p.getByText(lang === "zh" ? "小随+颠倒 · RT" : "きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
       await p.getByRole("button", { name: locales[lang].rv2.generate }).click();
-      await p.getByText("Random · RT", { exact: false }).first().waitFor();
+      await p.getByText(lang === "zh" ? "小随+颠倒 · RT" : "きまぐれ＋あべこべ · RT", { exact: false }).first().waitFor();
     });
   }
   await browserCase(

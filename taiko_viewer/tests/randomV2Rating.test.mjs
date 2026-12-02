@@ -42,7 +42,7 @@ const record = (id = 1, flag = "00") => ({
   highscore_datetime: "2026-10-10 10:00:00",
   option_flg: [1, 0, 0, flag],
 });
-test("modifier evidence must precede flag classification", () => {
+test("score options identify Random and inversion independently", () => {
   for (const [flag, mode] of [
     ["00", "normal"],
     ["10", "small"],
@@ -58,16 +58,46 @@ test("modifier evidence must precede flag classification", () => {
   for (const option_flg of [
     [2, 0, 0, "00"],
     [1, 1, 0, "10"],
-    [1, 0, 1, "01"],
+    [2, 0, 1, "01"],
   ])
     assert.equal(classifyScoreRandomMode({ option_flg }, "kinoko_delta").reason, "unsupported_modifier");
   for (const option_flg of [false, "10", ["", 0, 0, "00"]])
     assert.equal(classifyScoreRandomMode({ option_flg }, "wahlap_delta").mode, "unknown");
 });
+test("all six Random/inversion combinations select constants solely by Random", async () => {
+  for (const [flag, mode] of [["00", "normal"], ["10", "small"], ["01", "large"]]) {
+    for (const inverted of [false, true]) {
+      const row = { ...record(1, flag), option_flg: [1, 0, Number(inverted), flag] };
+      const proof = !inverted && mode === "normal" ? new Map([[row, "wahlap_delta"]]) : new Map();
+      const db = database();
+      if (mode === "normal") db.index.clear();
+      const result = calculateRandomRating([row], proof, db);
+      const play = result.top20[0];
+      assert.equal(play.mode, mode);
+      assert.equal(play.inverted, inverted);
+      assert.equal(result.inversionCount, Number(inverted));
+      const expected = mode === "normal" ? chart : Object.fromEntries(fields.map(k => [k, (mode === "small" ? small : large)[k].mean]));
+      const score = calculateV2({ ...chart, ...expected }, { good: 95, ok: 4, bad: 1 });
+      assert.equal(play.usedConstant, expected.mainConstant);
+      assert.equal(play.rating, score.rating);
+      assert.deepEqual(play.dimensions, score.dimensions);
+    }
+  }
+  for (const options of [[2, 0, 1, "01"], [1, 1, 1, "01"]]) {
+    const result = calculateRandomRating([{ ...record(), option_flg: options }], new Map(), database());
+    assert.equal(result.modeCounts.large, 1);
+    assert.equal(result.inversionCount, 1);
+    assert.equal(result.exclusionCounts.unsupported_modifier, 1);
+    assert.equal(result.top20.length, 0);
+  }
+  assert.equal(classifyScoreRandomMode({ option_flg: [1, 0, 2, "01"] }).mode, "unknown");
+  const reader = { listHistory() { assert.fail("explicit Random/inversion needs no historical duplicate"); } };
+  await findScoreEvidence(reader, "fixture", [record(1, "01"), { ...record(), option_flg: [1, 0, 1, "00"] }]);
+});
 test("absent options use the original chart and rank with random scores", async () => {
   for (const option_flg of [undefined, null, "", [], [1], [1, 0, 0], [1, 0, 0, null], [1, 0, 0, ""]])
     assert.equal(classifyScoreRandomMode({ option_flg }).mode, "normal");
-  for (const option_flg of [[1.5], [1, 1], [1, 0, 1, null]])
+  for (const option_flg of [[1.5], [1, 1]])
     assert.equal(classifyScoreRandomMode({ option_flg }).reason, "unsupported_modifier");
   assert.equal(classifyScoreRandomMode({ option_flg: ["bad", 0] }).reason, "invalid_options");
   const db = database([1, 2, 3]);
@@ -184,7 +214,7 @@ test("same cohort, independent re-ranking, canonical duplicate, eight replaced f
   assert.equal(JSON.stringify(records), original);
   const normal = calculateRandomRating([records[0]], proof, db);
   assert.deepEqual(normal.experimental, normal.sameSampleOriginal);
-  const none = calculateRandomRating(records, new Map(), db);
+  const none = calculateRandomRating([records[0]], new Map(), db);
   assert.deepEqual(none.experimental, none.sameSampleOriginal);
   assert.equal(none.experimental.charts, 0);
   assert.equal(fullScoreReference(db.charts), fullScoreReference(db.charts));

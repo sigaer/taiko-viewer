@@ -25,3 +25,13 @@ test('Kinoko same-score ordering compares instants across Shanghai and ISO offse
  service.mergeKinokoScores(userdata,[{...local,good_cnt:60,update_datetime:'2026-10-10T01:30:00Z',highscore_datetime:'2026-10-10T01:30:00Z'}],now);
  assert.equal(local.good_cnt,60);assert.equal(local.update_datetime,'2026-10-10T01:30:00Z');
 }));
+
+test('replacement best score keeps only its own options', () => fixture(async service => {
+  const local = { song_no: 1, level: 4, high_score: 800000, option_flg: [1, 0, 1, "01"], update_datetime: "2026-10-10 09:00:00" };
+  const data = { songs: [local] };
+  const remote = { song_no: 1, level: 4, update_datetime: "2026-10-11 09:00:00" };
+  service.mergeKinokoScores(data, [{ ...remote, high_score: 700000 }], now);
+  assert.deepEqual(local.option_flg, [1, 0, 1, "01"]);
+  service.mergeKinokoScores(data, [{ ...remote, high_score: 900000 }], now);
+  assert.equal(local.option_flg, undefined);
+}));

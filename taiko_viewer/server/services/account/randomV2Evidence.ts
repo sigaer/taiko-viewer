@@ -12,32 +12,33 @@ const isMissing = (value: unknown) => value == null || value === "";
 export function classifyScoreRandomMode(
   row: RecordRow,
   evidence?: Evidence,
-): { mode: PlayMode; reason: string } {
+): { mode: PlayMode; inverted: boolean; reason: string } {
   const options = row.option_flg;
-  if (isMissing(options)) return { mode: "normal", reason: "no_options" };
-  if (!Array.isArray(options)) return { mode: "unknown", reason: "invalid_options" };
-  const random = options[3];
-  const noRandomFlag = isMissing(random);
-  if (!noRandomFlag && evidence !== "wahlap_delta" && evidence !== "kinoko_delta")
-    return { mode: "unknown", reason: "unproven" };
-  // Kinoko's sanitizer truncates at eight; a full array at that limit is ambiguous.
-  if (!noRandomFlag && evidence === "kinoko_delta" && options.length >= 8)
-    return { mode: "unknown", reason: "invalid_options" };
-  const [speed, hidden, mirror] = [1, 0, 0].map((fallback, i) =>
-    noRandomFlag && isMissing(options[i]) ? fallback : options[i],
-  );
-  if (
-    ![speed, hidden, mirror].every(
-      (v) =>
-        (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && /^\d+(\.\d+)?$/.test(v)),
-    )
-  )
-    return { mode: "unknown", reason: "invalid_options" };
-  if (Number(speed) !== 1 || Number(hidden) !== 0 || Number(mirror) !== 0)
-    return { mode: "unknown", reason: "unsupported_modifier" };
-  if (noRandomFlag) return { mode: "normal", reason: "no_options" };
-  const mode = random === "00" ? "normal" : random === "10" ? "small" : random === "01" ? "large" : "unknown";
-  return { mode, reason: mode === "unknown" ? "invalid_options" : evidence! };
+  if (isMissing(options)) return { mode: "normal", inverted: false, reason: "no_options" };
+  if (!Array.isArray(options)) return { mode: "unknown", inverted: false, reason: "invalid_options" };
+
+  // Bot option icons: speed, Hidden, Don/Ka inversion (mirror.png), Random.
+  const flag = options[3];
+  const noFlag = isMissing(flag);
+  const [speed, hidden, inversion] = [1, 0, 0].map((fallback, i) => {
+    const value = options[i];
+    if (noFlag && isMissing(value)) return fallback;
+    return typeof value === "number" || (typeof value === "string" && /^\d+(\.\d+)?$/.test(value))
+      ? Number(value) : NaN;
+  });
+  const inverted = inversion === 1;
+  const mode = noFlag || flag === "00" ? "normal" : flag === "10" ? "small" : flag === "01" ? "large" : "unknown";
+  if (mode === "unknown" || ![speed, hidden, inversion].every(Number.isFinite) || ![0, 1].includes(inversion))
+    return { mode: "unknown", inverted, reason: "invalid_options" };
+  if (speed !== 1 || hidden !== 0) return { mode, inverted, reason: "unsupported_modifier" };
+  if (noFlag || inverted || mode !== "normal") return { mode, inverted, reason: "record_options" };
+
+  // The all-default 00 array is also synthesized by Hiroba and manual writers.
+  if (evidence !== "wahlap_delta" && evidence !== "kinoko_delta")
+    return { mode: "unknown", inverted, reason: "unproven" };
+  if (evidence === "kinoko_delta" && options.length >= 8)
+    return { mode: "unknown", inverted, reason: "invalid_options" };
+  return { mode, inverted, reason: evidence };
 }
 const signature = (r: RecordRow) =>
   JSON.stringify([
@@ -130,8 +131,7 @@ export async function findScoreEvidence(reader: ScoreReadPort, identity: string,
   const wanted = new Map<string, RecordRow[]>();
   for (const row of records) {
     if (
-      !Array.isArray(row.option_flg) ||
-      isMissing(row.option_flg[3]) ||
+      classifyScoreRandomMode(row).reason !== "unproven" ||
       Number(row.level) < 3 ||
       !(row.highscore_datetime || row.update_datetime)
     )

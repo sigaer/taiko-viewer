@@ -20,6 +20,7 @@ export function calculateRandomRating(
   db: JoinedExperiment,
 ) {
   const modeCounts: RandomRating["modeCounts"] = { normal: 0, small: 0, large: 0, unknown: 0 };
+  let inversionCount = 0;
   const exclusionCounts = {
     unsupported_modifier: 0,
     unknown: 0,
@@ -41,9 +42,10 @@ export function calculateRandomRating(
       exclusionCounts.unsupported_chart++;
       continue;
     }
-    const { mode, reason } = classifyScoreRandomMode(row, proof.get(row));
+    const { mode, inverted, reason } = classifyScoreRandomMode(row, proof.get(row));
     if (reason === "unsupported_modifier") exclusionCounts.unsupported_modifier++;
-    else modeCounts[mode]++;
+    modeCounts[mode]++;
+    if (inverted) inversionCount++;
     const good = Number(row.good_cnt ?? 0),
       ok = Number(row.ok_cnt ?? 0),
       bad = Number(row.ng_cnt ?? 0);
@@ -68,6 +70,7 @@ export function calculateRandomRating(
       level,
       title: chart.songName,
       mode,
+      inverted,
       score: Number(row.high_score) || 0,
       good,
       ok,
@@ -76,8 +79,9 @@ export function calculateRandomRating(
       usedConstant: chart.mainConstant,
     };
     full.push(play);
+    if (reason === "unsupported_modifier") continue;
     if (mode === "unknown") {
-      if (reason !== "unsupported_modifier") exclusionCounts.unknown++;
+      exclusionCounts.unknown++;
       continue;
     }
     if (mode === "normal") {
@@ -111,6 +115,7 @@ export function calculateRandomRating(
     top20,
     dimensions: experimental.dimensions,
     modeCounts,
+    inversionCount,
     exclusionCounts,
     algorithmProfile: "v2-center-20261010",
     datasetVersion: db.meta.datasetVersion,
