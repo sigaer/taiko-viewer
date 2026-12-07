@@ -1,4 +1,5 @@
 import { unzip, type Unzipped } from "fflate";
+import { preparePracticeChart } from "./practiceChart.ts";
 
 const MAX_BUNDLE = 64 * 1024 * 1024;
 const MAX_CHART = 2 * 1024 * 1024;
@@ -49,7 +50,7 @@ export async function decodePracticeBundle(bytes: Uint8Array, signal: AbortSigna
   const files = await extract(bytes, name => name === audioName, MAX_AUDIO, signal);
   const audio = files[audioName];
   if (!audio?.byteLength) throw new Error("Matching WAVE audio not found");
-  return { chartText, audioType, audioBlob: new Blob([audio as BlobPart], { type: audioMime[audioType] }) };
+  return { chartText: preparePracticeChart(chartText), audioType, audioBlob: new Blob([audio as BlobPart], { type: audioMime[audioType] }) };
 }
 
 export async function downloadPracticeBundle(songId: number, signal: AbortSignal) {

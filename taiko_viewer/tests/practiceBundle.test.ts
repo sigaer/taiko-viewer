@@ -22,6 +22,14 @@ test("does not substitute unrelated audio when WAVE is missing", async () => {
   await assert.rejects(decodePracticeBundle(bytes, new AbortController().signal), /Matching WAVE/);
 });
 
+test("prepares repeated kusudama markers after extracting the original bundle", async () => {
+  const chart = "WAVE:music.ogg\nCOURSE:Easy\n#START\n9,\n09008000,\n#END";
+  const result = await decodePracticeBundle(zipSync({
+    "song.tja": strToU8(chart), "music.ogg": new Uint8Array([1])
+  }), new AbortController().signal);
+  assert.equal(result.chartText, chart.replace("09008000", "00008000"));
+});
+
 test("rejects ambiguous charts and canceled extraction", async () => {
   const bytes = zipSync({ "a.tja": strToU8("WAVE:a.ogg"), "b.tja": strToU8("WAVE:b.ogg") });
   await assert.rejects(decodePracticeBundle(bytes, new AbortController().signal), /one TJA/);
