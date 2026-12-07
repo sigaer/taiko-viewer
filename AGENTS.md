@@ -108,14 +108,9 @@ section is and what action they can take, prefer removing it.
 This rule applies to all Viewer UI, including Home, Personal Home, song detail,
 forum, tools, annual recap, developer, settings, mobile, and desktop screens.
 
-## Memory safety for development and validation
+## Development, QA and builds — 2026-12-07
 
-- Read `docs/memory-engineering-guidelines.md` before new browser/large-data QA.
-- Run ad-hoc QA through `bash scripts/memory/run_qa.sh <absolute-command> [args...]`; isolation failure is not permission to run unbounded. Keep standard deploy procedure unchanged and do not overlap QA with builds.
-- Never deep-assert Buffers or large binary arrays. Use streaming file hashes or `Buffer.equals()` with a short boolean failure; no binary dump/diff/stringification.
-- Bound browser/page/worker concurrency, total runtime and logs; close pages/contexts/browser in finally. Temporary dev servers must be cleaned up at task end and child/listener exit verified.
-- Store large artifacts on disk-backed `/var/tmp`, not tmpfs `/tmp`. No unreviewed heap dumps, cache purges, swapoff or broad process killing.
-
-## Memory isolation — Phase 2
-
-New validation/dev/release-build tasks use `scripts/memory/run_qa.sh`, `run_dev.sh`, or `run_build.sh`; the build wrapper still invokes the standard Viewer deploy script. They share a maintenance lock and use child cgroups under `development.slice`. Do not move existing editor processes into a new cgroup while active. Annual generators and renderers must use their common persistent admission gate and isolated worker launchers; no direct Python/Chromium fallback if systemd admission fails. See `docs/memory-engineering-guidelines.md` for budgets and pressure guards.
+- The user removed development/QA/build resource limits and the shared QA lock. Do not restore memory/CPU/swap/task/file/time quotas, free-resource admission checks, Node heap overrides or the shared maintenance lock for these entry points.
+- `scripts/memory/run_qa.sh` collects per-run evidence without resource ceilings; `run_dev.sh` and `run_build.sh` execute their command directly. Commands may also run directly. Viewer releases still use `scripts/deploy_forum_web.sh` with the committed HEAD subject.
+- Close owned browsers and temporary servers on completion, preserve evidence and real business data, and avoid binary assertion dumps. These lifecycle/data rules do not require resource limits or a QA lock.
+- Annual production generator/renderer admission and production service settings are a separate runtime contract. This development/QA/build change does not alter them.

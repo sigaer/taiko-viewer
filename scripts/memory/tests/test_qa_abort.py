@@ -10,7 +10,7 @@ class AbortTests(unittest.TestCase):
  def test_marker_overrides_successful_systemd_client_exit(self):
   child=subprocess.Popen(['/bin/true'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
   qa.write_abort_marker(self.run,'RESOURCE_STOP')
-  result=qa.supervise(child,self.run,lambda:True,100000,0,interval=.01,echo=False)
+  result=qa.supervise(child,self.run,lambda:True,interval=.01,echo=False)
   self.assertEqual(result['exitCode'],125);self.assertEqual(result['processExitCode'],0);self.assertEqual(result['stopReason'],'OWNER_ABORT_RESOURCE_STOP')
  def test_wrong_identity_rejected(self):
   qa.write_abort_marker(self.run,'TEST');p=self.run.evidence/'abort.json';data=json.loads(p.read_text());data['runIdentity']=[0,0];p.write_text(json.dumps(data))

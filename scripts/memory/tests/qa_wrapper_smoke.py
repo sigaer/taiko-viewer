@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import resource
 import sys
 
 root = Path(os.environ['QA_RUN_DIR'])
@@ -12,6 +13,12 @@ assert scratch == root / 'scratch' and evidence == root / 'evidence'
 assert os.environ['TMPDIR'] == str(scratch)
 assert not any(key.lower().endswith('proxy') for key in os.environ)
 assert len(str(scratch / 'm.sock').encode()) < 104
+assert 'NODE_OPTIONS' not in os.environ
+assert resource.getrlimit(resource.RLIMIT_FSIZE) == (resource.RLIM_INFINITY, resource.RLIM_INFINITY)
+cgroup = Path('/sys/fs/cgroup') / Path('/proc/self/cgroup').read_text().strip().split('::', 1)[1].lstrip('/')
+for setting in ['memory.max', 'memory.high', 'memory.swap.max', 'pids.max']:
+    assert (cgroup / setting).read_text().strip() == 'max', setting
+assert (cgroup / 'cpu.max').read_text().split()[0] == 'max'
 (scratch / 'temporary').write_text('cleanup-owned-only')
 # Benign standard venv-style symlink must not trigger traversal or failure.
 (scratch / 'python').symlink_to(sys.executable)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded QA disk supervision. Never collects environment or command arguments.
+"""Per-run QA evidence collection without resource quotas. Never collects environment or command arguments.
 
 Owns exactly one newly-created run. Existing runs/artifacts are never pruned.
 This is operational containment, not a sandbox against a malicious same-uid job.
@@ -19,12 +19,7 @@ import sys
 import time
 import uuid
 
-GIB = 1024 ** 3
-DEFAULT_ROOT = Path('/home/sigaer/taiko/qa-vault')
-DEFAULT_SCRATCH = 2 * GIB
-MIN_FREE = 5 * GIB
-LOG_LIMIT = 64 * 1024 ** 2
-MAX_ENTRIES = 100000
+DEFAULT_ROOT = Path('/var/tmp/taiko-qa-vault')
 
 class UnsafePath(RuntimeError):
     pass
@@ -183,8 +178,6 @@ def tree_usage(path, reject_symlinks=False):
             try:
                 for name in os.listdir(directory):
                     entries += 1
-                    if entries > MAX_ENTRIES:
-                        raise UnsafePath('run entry count exceeds monitoring bound')
                     try:
                         st = os.stat(name, dir_fd=directory, follow_symlinks=False)
                         identity = (st.st_dev, st.st_ino)
@@ -227,21 +220,10 @@ def sample(run, phase):
             'evidence': tree_usage(run.evidence, reject_symlinks=True)}
 
 
-def violation(record, scratch_limit, min_free):
-    if record['freeBytes'] < min_free:
-        return 'DISK_LOW_WATER'
-    if max(record['scratch']['bytes'], record['scratch'].get('allocatedBytes', 0)) > scratch_limit:
-        return 'SCRATCH_LIMIT'
-    if record['run']['largestFileBytes'] > 2 * GIB:
-        return 'FILE_LIMIT'
-    return None
-
-
-def supervise(process, run, stop, scratch_limit, min_free, interval=2, timeout=930, echo=True):
-    """Read bounded output and monitor filesystem. stop must prove entire job exit."""
+def supervise(process, run, stop, interval=2, echo=True):
+    """Capture output and filesystem metrics. stop must prove entire job exit."""
     samples = []
     reason = None
-    started = time.monotonic()
     digest = hashlib.sha256()
     written = 0
     partial = run.evidence / 'output.log.partial'
@@ -261,15 +243,12 @@ def supervise(process, run, stop, scratch_limit, min_free, interval=2, timeout=9
                 if time.monotonic() >= next_sample:
                     record = sample(run, 'during')
                     samples.append(record)
-                    reason = violation(record, scratch_limit, min_free)
                     next_sample = time.monotonic() + interval
                 marker = read_abort_marker(run)
                 if marker:
                     reason = 'OWNER_ABORT_' + marker['reason']
                 if interrupted:
                     reason = 'INTERRUPTED'
-                if time.monotonic() - started > timeout:
-                    reason = 'SUPERVISOR_DEADLINE'
                 if reason:
                     break
                 for key, _ in selector.select(timeout=min(interval, 0.25)):
@@ -277,9 +256,6 @@ def supervise(process, run, stop, scratch_limit, min_free, interval=2, timeout=9
                     if not chunk:
                         selector.unregister(key.fileobj)
                         continue
-                    if written + len(chunk) > LOG_LIMIT:
-                        reason = 'LOG_LIMIT'
-                        break
                     log.write(chunk); digest.update(chunk); written += len(chunk)
                     if echo:
                         try:
@@ -315,7 +291,7 @@ def supervise(process, run, stop, scratch_limit, min_free, interval=2, timeout=9
     after = sample(run, 'after-child-exit')
     samples.append(after)
     marker = read_abort_marker(run)
-    reason = ('OWNER_ABORT_' + marker['reason']) if marker else reason or violation(after, scratch_limit, min_free)
+    reason = ('OWNER_ABORT_' + marker['reason']) if marker else reason
     exit_code = 125 if marker else process.returncode
     return {'exitCode': exit_code, 'processExitCode': process.returncode, 'stopReason': reason, 'childrenStopped': stopped,
             'samples': samples, 'log': {'file': 'output.log', 'bytes': written, 'sha256': digest.hexdigest()}}
@@ -327,8 +303,6 @@ def archive_evidence(run):
     records = []
     def visit(directory, prefix):
         for name in sorted(os.listdir(directory)):
-            if len(records) >= MAX_ENTRIES:
-                raise UnsafePath('evidence inventory too large')
             st = os.stat(name, dir_fd=directory, follow_symlinks=False)
             relative = prefix + name
             if stat.S_ISDIR(st.st_mode):
@@ -394,17 +368,14 @@ def systemd_command(unit, run, command):
             '--setenv=QA_RUN_TMPDIR=' + str(run.scratch), '--setenv=QA_EVIDENCE_DIR=' + str(run.evidence),
             '--setenv=QA_ARTIFACT_MANIFEST=' + str(artifact_manifest(run)), '--setenv=TAIKO_QA_SCRATCH_DIR=' + str(run.scratch),
             '--setenv=TAIKO_QA_EVIDENCE_DIR=' + str(run.evidence), '--setenv=TAIKO_QA_RUN_ID=' + run.run_id,
-            '--setenv=NODE_OPTIONS=--max-old-space-size=1536',
-            '-p', 'MemoryHigh=2G', '-p', 'MemoryMax=3G', '-p', 'MemorySwapMax=256M',
-            '-p', 'TasksMax=256', '-p', 'LimitFSIZE=2147483648', '-p', 'CPUQuota=200%',
-            '-p', 'RuntimeMaxSec=15min', '-p', 'TimeoutStopSec=15', '-p', 'KillMode=control-group',
+            '-p', 'TasksMax=infinity', '-p', 'TimeoutStopSec=15', '-p', 'KillMode=control-group',
             '-p', 'OOMPolicy=stop', '-p', 'UMask=0077', '--',
             '/usr/bin/env', '-i', 'PATH=' + os.environ.get('PATH', ''),
             'TMPDIR=' + str(run.scratch), 'QA_RUN_ID=' + run.run_id, 'QA_RUN_DIR=' + str(run.path),
             'QA_RUN_TMPDIR=' + str(run.scratch), 'QA_EVIDENCE_DIR=' + str(run.evidence),
             'TAIKO_QA_RUN_ID=' + run.run_id, 'TAIKO_QA_SCRATCH_DIR=' + str(run.scratch),
             'TAIKO_QA_EVIDENCE_DIR=' + str(run.evidence), 'QA_ARTIFACT_MANIFEST=' + str(artifact_manifest(run)),
-            'NODE_OPTIONS=--max-old-space-size=1536', *command]
+            *command]
 
 
 def stop_unit(unit):
@@ -430,9 +401,6 @@ def main():
     parser.add_argument('--abort-run', type=Path)
     parser.add_argument('--abort-reason')
     parser.add_argument('--vault-root', type=Path, default=DEFAULT_ROOT)
-    parser.add_argument('--scratch-limit', type=int, default=DEFAULT_SCRATCH)
-    parser.add_argument('--min-free', type=int, default=MIN_FREE)
-    parser.add_argument('--budget-reason', default='default')
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.abort_run:
@@ -440,19 +408,13 @@ def main():
             parser.error('abort requires one run and fixed reason only')
         return 0 if abort_run(args.abort_run, args.abort_reason) else 1
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
-    if not command or args.scratch_limit < 1 or args.min_free < MIN_FREE:
-        parser.error('command and positive scratch budget required; free-space floor cannot be lowered')
-    if args.scratch_limit != DEFAULT_SCRATCH and args.budget_reason == 'default':
-        parser.error('non-default scratch budget requires a documented reason identifier')
-    # Reason must be a nonsecret identifier, never free-form command/credential text.
-    if not args.budget_reason.replace('-', '').replace('_', '').isalnum() or len(args.budget_reason) > 80:
-        parser.error('budget reason must be a short nonsecret identifier')
+    if not command:
+        parser.error('command required')
     run = Run(args.vault_root)
     print(json.dumps({'QA_RUN_DIR': str(run.path), 'QA_EVIDENCE_DIR': str(run.evidence), 'QA_RUN_TMPDIR': str(run.scratch)}), flush=True)
     unit = 'taiko-' + run.run_id
     record = {'schema': 1, 'runId': run.run_id, 'unit': unit, 'startedNs': time.time_ns(),
-              'scratchLimitBytes': args.scratch_limit, 'minimumFreeBytes': args.min_free,
-              'budgetReasonId': args.budget_reason, 'commandArgumentsRecorded': False,
+              'resourceLimits': False, 'commandArgumentsRecorded': False,
               'environmentRecorded': False, 'samples': [], 'childrenStopped': True}
     def interrupt(signum, frame):
         raise InterruptedError('QA interrupted')
@@ -463,17 +425,13 @@ def main():
     try:
         before = sample(run, 'before')
         record['samples'].append(before)
-        reason = violation(before, args.scratch_limit, args.min_free)
-        if reason:
-            record.update(exitCode=None, stopReason=reason)
-        else:
-            process = subprocess.Popen(systemd_command(unit, run, command), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
-            result = supervise(process, run, lambda: stop_unit(unit), args.scratch_limit, args.min_free)
-            result['samples'] = record['samples'] + result['samples']
-            record.update(result)
-            code = result['exitCode'] if result['exitCode'] is not None and result['exitCode'] >= 0 else 1
-            if result['stopReason'] or not result['childrenStopped']:
-                code = code or 1
+        process = subprocess.Popen(systemd_command(unit, run, command), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        result = supervise(process, run, lambda: stop_unit(unit))
+        result['samples'] = record['samples'] + result['samples']
+        record.update(result)
+        code = result['exitCode'] if result['exitCode'] is not None and result['exitCode'] >= 0 else 1
+        if result['stopReason'] or not result['childrenStopped']:
+            code = code or 1
     except (OSError, UnsafePath) as error:
         record.update(stopReason=type(error).__name__)
     finally:

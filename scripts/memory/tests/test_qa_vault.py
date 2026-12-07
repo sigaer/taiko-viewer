@@ -21,7 +21,7 @@ class VaultTests(unittest.TestCase):
         self.run = qa.Run(self.base / 'vault')
     def tearDown(self):
         self.directory.cleanup()
-    def launch(self, code, budget=100000, echo=False):
+    def launch(self, code, echo=False):
         child = subprocess.Popen([sys.executable, '-c', code, str(self.run.scratch), str(self.run.evidence)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         def stop():
             try:
@@ -30,7 +30,7 @@ class VaultTests(unittest.TestCase):
                 pass
             child.wait(timeout=5)
             return True
-        return qa.supervise(child, self.run, stop, budget, 0, interval=0.02, timeout=5, echo=echo)
+        return qa.supervise(child, self.run, stop, interval=0.02, echo=echo)
     def test_failure_keeps_log_and_manifest_cleans_only_owned_scratch(self):
         outside = self.base / 'external'; outside.write_text('keep')
         other = qa.Run(self.base / 'vault'); (other.scratch / 'keep').write_text('older')
@@ -44,18 +44,11 @@ class VaultTests(unittest.TestCase):
         self.assertIn('failure evidence',(self.run.evidence/'output.log').read_text())
         self.assertFalse(self.run.scratch.exists())
         self.assertEqual(json.loads((self.run.evidence/'manifest.json').read_text())['exitCode'],7)
-    def test_scratch_overflow_stops_process_and_preserves_failure(self):
-        result=self.launch('import pathlib,sys,time; pathlib.Path(sys.argv[1],"large").write_bytes(b"x"*20000); time.sleep(5)',budget=10000)
-        self.assertEqual(result['stopReason'],'SCRATCH_LIMIT')
-        self.assertTrue(result['childrenStopped'])
-        self.assertGreater(result['samples'][-1]['scratch']['bytes'],10000)
-        self.run.clean_scratch(True)
-        self.assertTrue((self.run.evidence/'output.log').exists())
-    def test_low_water_and_per_file_bound(self):
-        record=qa.sample(self.run,'before')
-        self.assertEqual(qa.violation(record,1000,record['freeBytes']+1),'DISK_LOW_WATER')
-        record['run']['largestFileBytes']=2*qa.GIB+1
-        self.assertEqual(qa.violation(record,100000,0),'FILE_LIMIT')
+    def test_scratch_is_recorded_without_a_quota(self):
+        result=self.launch('import pathlib,sys; pathlib.Path(sys.argv[1],"large").write_bytes(b"x"*20000)')
+        self.assertEqual(result['exitCode'],0)
+        self.assertIsNone(result['stopReason'])
+        self.assertGreaterEqual(result['samples'][-1]['scratch']['bytes'],20000)
     def test_scratch_symlink_counted_without_traversing_external_target(self):
         outside=self.base/'outside'; outside.mkdir(); (outside/'keep').write_text('safe')
         (self.run.scratch/'escape').symlink_to(outside,target_is_directory=True)
@@ -123,12 +116,12 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(result['exitCode'],0)
         self.assertEqual(result['log']['bytes'],6)
         self.assertEqual((self.run.evidence/'output.log').stat().st_mode & 0o777,0o600)
-    def test_systemd_budgets_preserved_env_is_owned_and_no_secret_manifest(self):
+    def test_systemd_has_no_resource_limits_and_owns_run_environment(self):
         with patch.dict(os.environ,{'QA_RUN_DIR':'/external','QA_RUN_TMPDIR':'/external','QA_ARTIFACT_MANIFEST':str(self.run.root/'artifacts/runtime-manifest.json')}):
             command=qa.systemd_command('test-unit',self.run,['/bin/true','secret-not-logged'])
         self.assertIn('--setenv=QA_RUN_TMPDIR='+str(self.run.scratch),command)
-        self.assertIn('RuntimeMaxSec=15min',command); self.assertIn('MemoryMax=3G',command)
-        self.assertIn('LimitFSIZE=2147483648',command)
+        for limit in ['MemoryHigh=', 'MemoryMax=', 'MemorySwapMax=', 'TasksMax=', 'CPUQuota=', 'LimitFSIZE=', 'RuntimeMaxSec=', 'NODE_OPTIONS=']:
+            self.assertFalse(any((part.startswith(limit) or part.startswith('--setenv='+limit)) and not part.endswith('=infinity') for part in command), limit)
         self.assertLess(len(str(qa.DEFAULT_ROOT/'runs/qa-123456789abc/scratch/m.sock').encode()),104)
     def test_artifact_manifest_rejects_outside_and_symlink(self):
         with patch.dict(os.environ,{'QA_ARTIFACT_MANIFEST':str(self.base/'outside')}):

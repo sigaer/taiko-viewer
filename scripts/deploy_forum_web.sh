@@ -218,7 +218,6 @@ run_nuxt_build() {
   build_deadline=$((SECONDS + BUILD_TIMEOUT))
 
   pushd "$build_web_dir" > /dev/null
-  export NODE_OPTIONS="--max-old-space-size=4096"
 
   BUILD_WEB_DIR="$build_web_dir" TMPDIR="$build_temp_base" TAIKO_REPO_ROOT="$(cd "$ROOT_DIR/.." && pwd)" setsid bash -lc 'cd "$BUILD_WEB_DIR" && npm run build' >"$build_log" 2>&1 &
   build_pid=$!
