@@ -178,9 +178,14 @@ test('isolated SQL: user activity migration, visit recording, account activity, 
    server=createHttpServer(toNodeListener(createApp().use(router)));server.listen(0,'127.0.0.1');await once(server,'listening');
    const base='http://127.0.0.1:'+server.address().port;
    const device='22222222-2222-4222-8222-222222222222';
-   const post=(body={d:device},extra={})=>fetch(base+'/api/metrics/visit',{method:'POST',headers:{'sec-fetch-site':'same-origin','user-agent':'Mozilla/5.0 TestBrowser','content-type':'application/json','x-real-ip':'198.51.100.70',...extra},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+   const browserUa='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+   const post=(body={d:device},extra={})=>fetch(base+'/api/metrics/visit',{method:'POST',headers:{'sec-fetch-site':'same-origin','user-agent':browserUa,'content-type':'application/json','x-real-ip':'198.51.100.70',...extra},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
    assert.equal((await post({}, {'sec-fetch-site':'cross-site'})).status,204);
    assert.equal((await post({}, {'user-agent':'curl/8'})).status,204);
+   const crawlerDevice='44444444-4444-4444-8444-444444444444';
+   assert.equal((await post({d:crawlerDevice}, {'user-agent':browserUa+' (compatible; meta-externalagent/1.1)'})).status,204);
+   const [[crawlerRows]]=await pool.query('SELECT COUNT(*) total FROM web_daily_visitors WHERE visitor_key=?',[visitKey(salt,'device',crawlerDevice)]);
+   assert.equal(Number(crawlerRows.total),0,'browser-shaped Meta crawler is not recorded');
    assert.equal((await post({})).status,204);
    await pool.execute('RENAME TABLE web_daily_visitors TO web_daily_visitors_off');
    try{assert.equal((await post()).status,503,'failed persistence is not acknowledged');}

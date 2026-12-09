@@ -19,7 +19,7 @@ import Chart from '${root}/components/admin/AdminChartCard.client.vue';
 import Metric from '${root}/components/admin/AdminMetricCard.vue';
 import Sparkline from '${root}/components/admin/AdminSparkline.vue';
 globalThis.defineI18nRoute=()=>{};const states={};globalThis.useState=(k,init)=>(states[k]||=ref(init?init():undefined));globalThis.definePageMeta=()=>{};globalThis.useHead=()=>{};globalThis.useRoute=()=>({path:'/admin/taiko/dashboard'});globalThis.useAdminState=()=>({adminUser:ref({username:'synthetic-admin'}),fetchCurrentAdmin:async()=>{},clearAdminUser:()=>{}});
-const data=ref(${JSON.stringify(payload)}),error=ref(null);globalThis.useAdminApiFetch=()=>()=>{};globalThis.useAsyncData=async()=>({data,error,pending:ref(false),refresh:()=>{}});
+const data=ref(${JSON.stringify(payload)}),error=ref(null);globalThis.useAdminApiFetch=()=>()=>{};globalThis.useLazyAsyncData=async()=>({data,error,pending:ref(false),refresh:()=>{}});
 window.setTrafficStatus=status=>{data.value.trafficQuality.status=status};
 window.setOldTrafficGap=()=>{data.value.trafficQuality.gapAt='2026-10-01T00:00:00Z'};
 window.setActivityMissing=()=>{data.value.summary.dauToday=null;data.value.dauSince=null};window.failDashboard=()=>{data.value=null;error.value=new Error('synthetic outage')};
@@ -31,9 +31,9 @@ try{
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message.slice(0,160)));page.setDefaultTimeout(15000);
  await page.goto('http://127.0.0.1:'+server.httpServer.address().port,{waitUntil:'networkidle',timeout:30000});
  const visitors=page.locator('.dash-stats > div').filter({hasText:'按网络地址估算的访客'});const views=page.locator('.admin-metric-card').filter({hasText:'浏览量'});
- await visitors.getByText('42',{exact:true}).waitFor();await views.getByText('123',{exact:true}).waitFor();
- const active=page.locator('.dash-tile--primary');await active.getByText('31',{exact:true}).waitFor();await active.getByText('已登录 11 · 未登录 20',{exact:true}).waitFor();
- const machine=page.locator('.dash-stats > div').filter({hasText:'已排除的机器访问'});await machine.getByText('20',{exact:true}).waitFor();
+ await visitors.getByText(/^42\s*人$/).waitFor();await views.getByText(/^123\s*次$/).waitFor();
+ const active=page.locator('.dash-tile--primary');await active.getByText(/^31\s*人$/).waitFor();await active.getByText('已登录 11 · 未登录 20',{exact:true}).waitFor();
+ const machine=page.locator('.dash-stats > div').filter({hasText:'已排除的机器访问'});await machine.getByText(/^20\s*次$/).waitFor();
  await page.locator('.admin-chart-card canvas').first().waitFor();
  await page.evaluate(()=>window.setOldTrafficGap());assert.equal(await page.getByText('访问数据不完整',{exact:true}).count(),0,'an old gap outside a complete 24h window does not report current incompleteness');
  for(const width of [375,390,1440]){
@@ -46,9 +46,9 @@ try{
  await page.locator('summary',{hasText:'统计说明'}).click();await page.locator('.dash-details__body li').filter({hasText:'接口请求'}).getByText('57',{exact:true}).waitFor();
  for(const status of ['backfilling','stale','pending']){
   await page.evaluate(s=>window.setTrafficStatus(s),status);
-  await page.waitForTimeout(50);assert.equal(await visitors.getByText('42',{exact:true}).count(),0,'incomplete/stale total hidden');assert.equal(await views.getByText('123',{exact:true}).count(),0,'incomplete/stale views hidden');assert.equal(await page.locator('.dash-pill').count(),1,'status pill shown');
+  await page.waitForTimeout(50);assert.equal(await visitors.getByText(/^42\s*人$/).count(),0,'incomplete/stale total hidden');assert.equal(await views.getByText(/^123\s*次$/).count(),0,'incomplete/stale views hidden');assert.equal(await page.locator('.dash-pill').count(),1,'status pill shown');
  }
- await page.evaluate(()=>window.setActivityMissing());await page.waitForTimeout(50);assert.equal(await active.getByText('31',{exact:true}).count(),0,'missing tracking never displays fabricated activity');
+ await page.evaluate(()=>window.setActivityMissing());await page.waitForTimeout(50);assert.equal(await active.getByText(/^31\s*人$/).count(),0,'missing tracking never displays fabricated activity');
  await page.evaluate(()=>window.failDashboard());await page.getByRole('alert').filter({hasText:'统计数据加载失败'}).waitFor();
  assert.equal(errors.length,0,errors.join('; '));console.log('PASS: actual shell, charts and DAU at 375/390/1440px; correct automation total; stale/pending/backfill, missing activity and error states');
 }finally{await page?.close();await browser?.close();await server?.close();await rm(temp,{recursive:true,force:true});}
