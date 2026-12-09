@@ -90,6 +90,7 @@ const keyTiles = computed(() => {
     {
       key: "pv",
       label: "浏览量",
+      unit: "次",
       value: ready ? summary.pagePv24h : "—",
       help: "页面打开次数，已排除识别出的机器访问",
       sub: "",
@@ -100,6 +101,7 @@ const keyTiles = computed(() => {
     {
       key: "uploads",
       label: "成绩上传",
+      unit: "次",
       value: summary.uploads24h,
       sub: summary.uploads24h > 0 ? `来自 ${formatCount(summary.uploaders24h)} 位玩家` : "",
       help: "",
@@ -110,6 +112,7 @@ const keyTiles = computed(() => {
     {
       key: "bot",
       label: "Bot 指令",
+      unit: "次",
       value: summary.botCommands24h,
       help: `QQ 官方 ${formatCount(platform.qqOfficial)} · 其他 ${formatCount(platform.onebotV11)}`,
       sub: "",
@@ -490,7 +493,7 @@ const systemStatus = computed(() => {
       <div class="dash-keyrow">
         <section v-if="activeTile" class="dash-section" aria-labelledby="dash-today-title">
           <h2 id="dash-today-title" class="dash-section__title">今日</h2>
-          <AdminMetricCard label="活跃用户" :value="activeTile.value" accent="teal" class="dash-tile dash-tile--primary">
+          <AdminMetricCard label="活跃用户" :value="activeTile.value" unit="人" accent="teal" class="dash-tile dash-tile--primary">
             <template #help>
               <el-tooltip content="今日活跃账号与合格访问设备去重；账号活动包含 App 与相关接口请求" placement="top">
                 <button type="button" class="dash-help" aria-label="活跃用户：今日活跃账号与合格访问设备去重；账号活动包含 App 与相关接口请求">?</button>
@@ -515,6 +518,7 @@ const systemStatus = computed(() => {
             :key="tile.key"
             :label="tile.label"
             :value="tile.value"
+            :unit="tile.unit"
             :accent="tile.accent"
             class="dash-tile"
           >
@@ -537,7 +541,7 @@ const systemStatus = computed(() => {
           <h3 id="dash-users-title" class="dash-card__title">用户</h3>
           <div class="dash-users__total">
             <span class="dash-users__total-label">总用户</span>
-            <strong class="dash-users__total-value">{{ formatCount(users.summary.totalUsers) }}</strong>
+            <strong class="dash-users__total-value">{{ formatCount(users.summary.totalUsers) }}<small>人</small></strong>
           </div>
 
           <p class="dash-users__note">按 ID 去重，含历史及手动记录；无有效绑定的 Viewer 用户另计。</p>
@@ -559,31 +563,33 @@ const systemStatus = computed(() => {
           <dl class="dash-stats">
             <div>
               <dt>仅 Viewer · 有绑定 ID · 无有效绑定 ID</dt>
-              <dd>{{ formatCount(users.summary.viewerOnlyBoundUsers) }} / {{ formatCount(users.summary.viewerOnlyUnboundUsers) }}</dd>
+              <dd>{{ formatCount(users.summary.viewerOnlyBoundUsers) }} / {{ formatCount(users.summary.viewerOnlyUnboundUsers) }} <small>人</small></dd>
             </div>
             <div>
               <dt>仅 Bot · 国服 · 海外 · 手动</dt>
-              <dd>{{ formatCount(users.summary.botOnlyCnUsers) }} / {{ formatCount(users.summary.botOnlyOverseasUsers) }} / {{ formatCount(users.summary.botOnlyManualUsers) }}</dd>
+              <dd>{{ formatCount(users.summary.botOnlyCnUsers) }} / {{ formatCount(users.summary.botOnlyOverseasUsers) }} / {{ formatCount(users.summary.botOnlyManualUsers) }} <small>人</small></dd>
             </div>
             <div>
               <dt>国服用户 / 海外用户</dt>
-              <dd>{{ formatCount(users.summary.cnUsers) }} / {{ formatCount(users.summary.overseasUsers) }}</dd>
+              <dd>{{ formatCount(users.summary.cnUsers) }} / {{ formatCount(users.summary.overseasUsers) }} <small>人</small></dd>
             </div>
             <div>
               <dt>手动账号<small>Viewer {{ formatCount(users.summary.viewerManualUsers) }} · Bot {{ formatCount(users.summary.botManualUsers) }}，合计去重</small></dt>
-              <dd>{{ formatCount(users.summary.manualUsers) }}</dd>
+              <dd>{{ formatCount(users.summary.manualUsers) }} <small>人</small></dd>
             </div>
             <div>
               <dt>近 7 天网站活跃</dt>
-              <dd>{{ users.summary.wau7d === null || users.summary.wau7d === undefined ? "—" : formatCount(users.summary.wau7d) }}</dd>
+              <dd v-if="users.summary.wau7d === null || users.summary.wau7d === undefined">—</dd>
+              <dd v-else>{{ formatCount(users.summary.wau7d) }} <small>人</small></dd>
             </div>
             <div>
               <dt>近 30 天网站活跃</dt>
-              <dd>{{ users.summary.mau30d === null || users.summary.mau30d === undefined ? "—" : formatCount(users.summary.mau30d) }}</dd>
+              <dd v-if="users.summary.mau30d === null || users.summary.mau30d === undefined">—</dd>
+              <dd v-else>{{ formatCount(users.summary.mau30d) }} <small>人</small></dd>
             </div>
             <div>
               <dt>近 7 天网站新增</dt>
-              <dd>{{ formatCount(users.summary.recentNewUsers) }}</dd>
+              <dd>{{ formatCount(users.summary.recentNewUsers) }} <small>人</small></dd>
             </div>
             <div>
               <dt>累计上传</dt>
@@ -660,17 +666,17 @@ const systemStatus = computed(() => {
             </div>
             <div>
               <dt>已排除的机器访问 <small>近 24 小时</small></dt>
-              <dd>{{ systemStatus.machineRequests }}</dd>
+              <dd>{{ systemStatus.machineRequests }} <small v-if="trafficReady">次</small></dd>
             </div>
             <div>
               <dt>
                 按网络地址估算的访客 <small>近 24 小时</small>
               </dt>
-              <dd>{{ systemStatus.ipVisitors }}</dd>
+              <dd>{{ systemStatus.ipVisitors }} <small v-if="trafficReady">人</small></dd>
             </div>
             <div v-if="systemStatus.suspectDevices">
               <dt>已排除可疑设备 <small>今日</small></dt>
-              <dd>{{ systemStatus.suspectDevices }}</dd>
+              <dd>{{ systemStatus.suspectDevices }} <small>台</small></dd>
             </div>
           </dl>
           <details class="dash-details">
@@ -942,6 +948,14 @@ const systemStatus = computed(() => {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+
+.dash-users__total-value small {
+  margin-left: 4px;
+  color: var(--admin-ink-muted, #7a8789);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .dash-users__bar {

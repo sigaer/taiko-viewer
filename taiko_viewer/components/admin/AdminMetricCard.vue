@@ -5,6 +5,7 @@ const props = defineProps<{
   label: string;
   value: string | number;
   hint?: string;
+  unit?: string;
   accent?: "gold" | "teal" | "rose" | "indigo";
 }>();
 
@@ -21,7 +22,7 @@ const displayValue = computed(() =>
       <span>{{ label }}</span>
       <slot name="help" />
     </span>
-    <strong class="admin-metric-card__value">{{ displayValue }}</strong>
+    <strong class="admin-metric-card__value">{{ displayValue }}<small v-if="unit && typeof value === 'number'" class="admin-metric-card__unit">{{ unit }}</small></strong>
     <span v-if="hint" class="admin-metric-card__hint">{{ hint }}</span>
     <slot />
   </div>
@@ -68,6 +69,14 @@ const displayValue = computed(() =>
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+}
+
+.admin-metric-card__unit {
+  margin-left: 4px;
+  color: var(--admin-ink-muted, #7a8789);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .admin-metric-card__hint {
