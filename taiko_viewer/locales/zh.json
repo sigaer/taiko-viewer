@@ -2740,7 +2740,7 @@
         "title": "我的成绩",
         "signIn": "登录后查看这张谱面的成绩",
         "empty": "这张谱面还没有同步到成绩记录",
-        "unavailable": "当前绑定 ID 暂无可用成绩，请检查个人档案与同步状态",
+        "unavailable": "暂未游玩",
         "score": "分数",
         "combo": "最大连击",
         "drumroll": "连打",
