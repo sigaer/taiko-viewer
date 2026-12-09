@@ -97,6 +97,10 @@ test('recordVisit stores only HMAC keys, marks over-cap devices suspect and neve
   calls.length = 0;
   await recordVisit(fake(21), { salt: 's', deviceId, ip: '198.51.100.7', userId: null, now });
   assert.equal(calls.find(([kind, sql]) => kind === 'execute' && sql.includes('INSERT'))[2][4], 1);
+  calls.length = 0;
+  await recordVisit(fake(0), { salt: 's', deviceId, ip: '2a03:2880:f800:1:face:b00c:0:25de', userId: null, now });
+  const v6 = calls.find(([kind, sql]) => kind === 'execute' && sql.includes('INSERT'))[2];
+  assert.equal(v6[2], visitKey('s', 'ip', '2a03:2880:f800:0001::/64'), 'IPv6 devices share their /64 cap bucket');
   const broken = { getConnection: async () => { throw new Error('down'); } };
   assert.equal(await recordVisit(broken, { salt: 's', deviceId, ip: 'x', userId: null, now }), false);
 });

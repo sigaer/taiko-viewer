@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { activityDayKey, shiftDayKey } from "./daily-activity.ts";
 import { DAILY_VISITORS_RETENTION_DAYS } from "./schema.ts";
-import { shouldMarkVisitorSuspect, VISITOR_DEVICES_PER_IP_CAP } from "./visit-rules.ts";
+import { shouldMarkVisitorSuspect, visitNetworkKeySource, VISITOR_DEVICES_PER_IP_CAP } from "./visit-rules.ts";
 
 type VisitConnection = {
   query: (sql: string, params?: unknown[]) => Promise<unknown>;
@@ -29,7 +29,8 @@ export const recordVisit = async (
   try {
     const day = activityDayKey(input.now || new Date());
     const visitorKey = visitKey(input.salt, "device", input.deviceId);
-    const ipKey = visitKey(input.salt, "ip", input.ip || "unknown");
+    // IPv4 keys are unchanged; IPv6 is grouped by /64 (see visitNetworkKeySource).
+    const ipKey = visitKey(input.salt, "ip", visitNetworkKeySource(input.ip || "unknown"));
     connection = await db.getConnection();
     // Serialize admission per database and network across server processes.
     const [locks] = await connection.query(

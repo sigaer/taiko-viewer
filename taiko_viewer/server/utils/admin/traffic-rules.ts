@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
-import { parseNginxLogTime } from './dashboard-time';
-import { AUTOMATION_UA_PATTERN } from './automation-ua';
+import { parseNginxLogTime } from './dashboard-time.ts';
+import { AUTOMATION_UA_PATTERN } from './automation-ua.ts';
 
 export const TRAFFIC_SOURCE = 'viewer_access_v2';
 export const MINUTE = 60_000;

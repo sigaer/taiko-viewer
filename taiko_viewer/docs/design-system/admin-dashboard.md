@@ -20,12 +20,16 @@
 - `dauSince` = 信标上线首日（`web_daily_visitors` 最早一天）；此前显示为未统计而非 0。
 - 浏览量 = 有效页面打开次数（日志口径，已排除识别出的机器访问）。IP 访客 = 按网络地址去重，只在系统状态与 48 小时趋势中出现。
 - 成绩上传 = userdata 快照文件数；上传玩家 = 有上传的不同游戏 ID 数。
-- 已排除可疑设备 = 同一网络地址当天第 21 台及后续新增的设备（`is_suspect = 1`，不计入访客活跃）；数据库命名锁保证并发请求仍按 20 台阈值判断。这里只排除统计，不封禁正常业务。
+- 信标只接受浏览器形态的 UA：以 `Mozilla/5.0 (` 开头且含 `AppleWebKit/` 或 `Gecko/`，并且不命中共享自动化规则。浏览器形态要求只用于信标，不影响日志口径的浏览量。
+- 共享自动化规则（`server/utils/admin/automation-ua.ts`，信标与日志统计共用）：bot/spider/crawl/headless 等通用词与 HTTP 库；不含这些词的抓取器标识（meta-externalagent、facebookexternalhit、GoogleOther、ChatGPT-User、Perplexity、Claude-User、Ahrefs 等）；UA 中带 `+http://` / `+https://` 联系地址的一律视为自动化。不加 sogou、yandex、meta、preview 这类同时是真实浏览器名的裸词。
+- 已排除可疑设备 = 同一网络地址当天第 21 台及后续新增的设备（`is_suspect = 1`，不计入访客活跃）；数据库命名锁保证并发请求仍按 20 台阈值判断。这里只排除统计，不封禁正常业务。网络地址：IPv4 原样；`::ffff:` 映射地址按 IPv4；其他 IPv6 按 /64 归并（规范形式如 `2a03:2880:f800:0001::/64`），轮换隐私地址的设备共用一个计数桶。
 - 已排除的机器访问 = 日志中已知自动化、扫描路径及疑似自动化请求；接口、静态资源和普通错误不混入该数值。
 
 ## 已知局限
 - 同一人用多个浏览器、无痕窗口或清除存储会被算成多个设备，略有高估。
-- 能执行 JS 的无头机器人可能漏网（已过滤 webdriver 与已知自动化 UA）。
+- 能执行 JS 且伪装成普通浏览器 UA 的机器人仍可能漏网（已过滤 webdriver、已知自动化 UA 与非浏览器形态 UA）。2026-12-07 曾有 meta-externalagent 抓取器执行页面 JS 并上报信标（约 293 台匿名设备，分散在 165 个 IP，每个 IP 不超过 5 台，未触发 20 台阈值）。
+- 1.27.4 上线当天，同一 IPv6 /64 内旧行按完整地址记键、新行按 /64 记键，当天的阈值计数只覆盖新键；次日起一致。IPv4 不受影响。
+- 历史数据修正：`scripts/reclassify_visit_suspects.ts` 从 Nginx 访问日志（可多个 `--log`，支持 `.gz`，逐行读取）找出当天返回 204、但 UA 不符合现行信标规则的 `POST /api/metrics/visit`，按北京时间分日，把对应网络地址（同时匹配完整地址与 /64 两种键）的匿名访客行标为可疑；已登录行不动，当天同一地址（或同一 /64）也有浏览器信标的跳过。默认只预览，输出每日将标记行数与修正前后 DAU（只输出计数和 UA 类别汇总，不输出 IP、键或完整 UA）；加 `--apply` 才写入，分批更新。用法：`node --env-file=<env> --experimental-strip-types scripts/reclassify_visit_suspects.ts --log <access.log> --from 2026-12-07 --to 2026-12-07 [--apply] [--production]`。非生产须实际库名以 `_test` 结尾，写入须 `TAIKO_ALLOW_TEST_DB_MUTATION=1`；`--production` 须 `TAIKO_ACTIVITY_EXPECTED_DATABASE` 与实际库名一致，写入另需 `TAIKO_ALLOW_VISIT_RECLASSIFY_PRODUCTION=1`。
 - 信标上线前没有历史数据；账号活跃表的回填只覆盖会话最后访问日，历史天数不完整。
 - "较昨日"是今天截至当前与昨天全天的比较，白天通常为负数。
 
