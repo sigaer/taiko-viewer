@@ -1,7 +1,7 @@
-import type { ChartNote, ChartTimeline } from "../../../types/chartTimeline";
+import type { ChartTimeline } from "../../../types/chartTimeline";
 
 const courses = ["EASY", "NORMAL", "HARD", "ONI", "EDIT"];
-const seconds = (time: number) => Math.round(time * 1e6) / 1e6;
+const rounded = (time: number) => Math.round(time * 1e6) / 1e6;
 
 // A single COURSE can contain a solo chart and both players, in either order.
 function selectCourse(text: string, difficulty: number, side: string) {
@@ -60,28 +60,37 @@ export function chartTimeline(text: string, difficulty: number, side: string): C
   const chart = selectCourse(text, difficulty, side);
   if (!chart || !(chart.bpm > 0)) return null;
   const branched = chart.lines.some(line => line.startsWith("#BRANCHSTART"));
-  const notes: ChartNote[] = [];
-  const measures: number[] = [];
+  const bins: number[] = [];
+  let hits = 0;
+  const beatMap: ChartTimeline["beatMap"] = [[0, 0]];
+  let beats = 0;
+  let measures = 0;
   const gogo: ChartTimeline["gogo"] = [];
   let bpm = chart.bpm;
   let ratio = 1;
   let time = 0;
   let start: number | undefined;
-  let roll: ChartNote | undefined;
   let slots = "";
   const commands: { index: number; line: string }[] = [];
 
   function command(line: string) {
     const [name, value] = line.split(/[\s:]+/);
-    if (name === "#BPMCHANGE" || name === "#BPM") bpm = Number(value);
+    if (name === "#BPMCHANGE" || name === "#BPM") {
+      beatMap.push([rounded(time), rounded(beats)]);
+      bpm = Number(value);
+    }
     if (name === "#MEASURE") {
       const [top, bottom] = (value || "").split("/").map(Number);
       ratio = top! / bottom!;
     }
-    if (name === "#DELAY") time += Number(value);
-    if (name === "#GOGOSTART") start ??= seconds(time);
+    if (name === "#DELAY") {
+      beatMap.push([rounded(time), rounded(beats)]);
+      time += Number(value);
+      beatMap.push([rounded(time), rounded(beats)]);
+    }
+    if (name === "#GOGOSTART") start ??= rounded(time);
     if (name === "#GOGOEND" && start !== undefined) {
-      if (start < seconds(time)) gogo.push([start, seconds(time)]);
+      if (start < rounded(time)) gogo.push([start, rounded(time)]);
       start = undefined;
     }
   }
@@ -93,16 +102,15 @@ export function chartTimeline(text: string, difficulty: number, side: string): C
       while (commands[next]?.index === i) command(commands[next++]!.line);
       if (!Number.isFinite(time) || time < 0 || time > 3600 || !(bpm > 0 && ratio > 0)) return false;
       if (i === count) break;
-      if (i === 0) measures.push(seconds(time));
-      const type = Number(slots[i] || 0);
-      if (type === 8) {
-        if (roll) roll[2] = seconds(time);
-        roll = undefined;
-      } else if (type && !(type === 9 && roll?.[1] === 9)) {
-        const note: ChartNote = [seconds(time), type];
-        notes.push(note);
-        roll = type >= 5 ? note : undefined;
+      if (i === 0) measures++;
+      // The sheet already contains all note graphics. Transfer just the combo
+      // counts for each second and the tempo changes needed to locate the cursor.
+      if (/[1234]/.test(slots[i] || "0")) {
+        const second = Math.floor(rounded(time));
+        bins[second] = (bins[second] || 0) + 1;
+        hits++;
       }
+      beats += 4 * ratio / count;
       time += 240 * ratio / bpm / count;
     }
     slots = "";
@@ -119,11 +127,14 @@ export function chartTimeline(text: string, difficulty: number, side: string): C
     if (!/^[0-9,]+$/.test(data)) return null;
     for (const token of data) {
       if (token !== ",") slots += token;
-      else if (!measure() || measures.length > 10000 || notes.length > 30000) return null;
+      else if (!measure() || measures > 10000 || hits > 30000) return null;
     }
   }
-  if (slots || !notes.length || !time) return null;
-  const duration = seconds(time);
+  if (slots || !measures || !time || beats <= 0) return null;
+  const duration = rounded(time);
   if (start !== undefined && start < duration) gogo.push([start, duration]);
-  return { duration, notes, measures, gogo, branched };
+  beatMap.push([duration, rounded(beats)]);
+  const count = Math.ceil(duration);
+  for (let i = 0; i < count; i++) bins[i] ??= 0;
+  return { duration, bins, beatMap, gogo, branched };
 }

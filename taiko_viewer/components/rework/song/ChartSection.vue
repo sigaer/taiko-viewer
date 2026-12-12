@@ -17,6 +17,7 @@ defineProps({
   comboLabel: { type: String, required: true },
   branchVariants: { type: Object as PropType<SongBranchAudioVariants>, required: true }
 });
+const sheet = shallowRef<HTMLImageElement | null>();
 const side = defineModel<Side>("side", { required: true });
 const { t } = useI18n();
 const sideLabel = (value: Side) => (value === "single" ? t("rework.songDetail.side.single") : value.toUpperCase());
@@ -33,8 +34,8 @@ const sideLabel = (value: Side) => (value === "single" ? t("rework.songDetail.si
       <span>{{ label }} <b class="num">{{ starLabel }}</b></span>
       <span>{{ t("rework.songDetail.chart.notes") }} <b class="num">{{ comboLabel }}</b></span>
     </p>
-    <ReworkSongChartDensity v-if="label" :key="`${songId}-${difficulty}-${side}`" :song-id="songId" :difficulty="difficulty" :side="side" :combo-label="comboLabel" />
-    <ReworkSongChartSheet v-if="label" :song-id="songId" :song-title="songTitle" :difficulty="difficulty" :side="side" :label="label" :star="starLabel" />
+    <ReworkSongChartDensity v-if="label" :key="`${songId}-${difficulty}-${side}`" :song-id="songId" :difficulty="difficulty" :side="side" :combo-label="comboLabel" :sheet="sheet" />
+    <ReworkSongChartSheet v-if="label" :song-id="songId" :song-title="songTitle" :difficulty="difficulty" :side="side" :label="label" :star="starLabel" @image="sheet = $event" />
     <ReworkSongAudioPreview class="audio" :song-id="songId" :selected-track="track" :branch-variants="branchVariants" />
   </ReworkPanel>
 </template>

@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import type { ChartTimeline } from "~/types/chartTimeline";
+import type { ChartRow } from "~/utils/chartRows";
 import DensityPreview from "./DensityPreview.vue";
 import { chartDensity, chartClock } from "~/utils/chartDensity";
 
-const props = defineProps<{ chart: ChartTimeline; catalogCombo: number }>();
+const props = defineProps<{
+  chart: ChartTimeline;
+  catalogCombo: number;
+  sheet: HTMLImageElement | null | undefined;
+  rows: ChartRow[];
+  previewState: string;
+}>();
+const emit = defineEmits<{ inspect: [] }>();
 const { t } = useI18n();
 const { duration, gogo } = props.chart;
 const { bins, total, average, peak } = chartDensity(props.chart);
@@ -33,10 +41,10 @@ onMounted(() => {
 onBeforeUnmount(() => observer.disconnect());
 onDeactivated(() => { active.value = false; });
 
-function show(at: number) {
-  const bounds = plot.value!.getBoundingClientRect();
-  below.value = bounds.top < 180 && bounds.bottom + 130 < window.innerHeight;
+function show(at: number, bounds = plot.value!.getBoundingClientRect()) {
+  below.value = bounds.top < 238 && bounds.bottom + 192 < window.innerHeight;
   time.value = Math.min(duration, Math.max(0, at));
+  if (!active.value) emit("inspect");
   active.value = true;
 }
 function point(event: PointerEvent) {
@@ -47,7 +55,7 @@ function point(event: PointerEvent) {
     el.focus({ preventScroll: true });
   }
   const box = el.getBoundingClientRect();
-  show((event.clientX - box.left) * duration / box.width);
+  show((event.clientX - box.left) * duration / box.width, box);
 }
 function move(event: KeyboardEvent) {
   const steps: Record<string, number> = {
@@ -91,7 +99,7 @@ function move(event: KeyboardEvent) {
     @pointercancel="active = false" @blur="active = false" @keydown="move"
     @focus="show(time)"
   >
-    <svg :viewBox="`0 0 ${duration} ${scale}`" preserveAspectRatio="none" aria-hidden="true">
+    <svg v-memo="[ticks]" :viewBox="`0 0 ${duration} ${scale}`" preserveAspectRatio="none" aria-hidden="true">
       <g :transform="`translate(0 ${scale}) scale(1 -1)`">
         <path v-for="n in 3" :key="n" :d="`M0 ${n * scale / 4}H${duration}`" class="grid-line" />
         <path v-for="tick in ticks" :key="'x'+tick" :d="`M${tick} 0V${scale}`" class="grid-line" />
@@ -112,7 +120,7 @@ function move(event: KeyboardEvent) {
         <i :style="{ bottom: (current || 0) / scale * 100 + '%' }" />
       </div>
       <DensityPreview
-        :chart="chart" :time="time" :width="Math.min(720, width + 24)" :readout="readout" :below="below"
+        :sheet="sheet" :state="previewState" :rows="rows" :beat-map="chart.beatMap" :duration="duration" :time="time" :width="Math.min(720, width + 24)" :readout="readout" :below="below"
       />
     </template>
   </div>

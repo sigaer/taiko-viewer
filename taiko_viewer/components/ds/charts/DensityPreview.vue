@@ -1,43 +1,48 @@
 <script setup lang="ts">
 import type { ChartTimeline } from "~/types/chartTimeline";
-import { chartClock } from "~/utils/chartDensity";
+import { chartBeat, chartCrop, type ChartRow } from "~/utils/chartRows";
 
-const props = defineProps<{ chart: ChartTimeline; time: number; width: number; readout: string; below: boolean }>();
-const speed = 200; // pixels per second, with a shorter window on narrow screens
-const x = (at: number) => (at - props.time) * speed + props.width / 2;
-const radius = (type: number) => [3, 4, 6, 9].includes(type) ? 12 : 8;
-const notes = computed(() => props.chart.notes.filter(([start, , end]) => x(end ?? start) >= -14 && x(start) <= props.width + 14));
-const bars = computed(() => props.chart.measures.filter(at => x(at) >= 0 && x(at) <= props.width));
-const ticks = computed(() => {
-  const result = [];
-  for (let n = Math.max(0, Math.ceil(props.time - props.width / 2 / speed)); n <= props.chart.duration && x(n) < props.width; n++) {
-    if (x(n) > 16 && x(n) < props.width - 16) result.push(n);
+const props = defineProps<{
+  sheet: HTMLImageElement | null | undefined;
+  state: string;
+  rows: ChartRow[];
+  beatMap: ChartTimeline["beatMap"];
+  duration: number;
+  time: number;
+  width: number;
+  readout: string;
+  below: boolean;
+}>();
+const left = computed(() => `clamp(-24px, ${100 * props.time / props.duration}% - ${props.width / 2}px, 100% - ${props.width}px)`);
+const canvas = ref<HTMLCanvasElement>();
+const crop = computed(() => props.rows.length ? chartCrop(props.rows, chartBeat(props.beatMap, props.time), props.width) : null);
+
+// On short rows the cursor moves over a stationary image. Blit again only
+// when the source rectangle moves or the canvas has been remounted.
+let drawn: ReturnType<typeof chartCrop> = null;
+let source: HTMLImageElement | null = null;
+watchPostEffect(() => {
+  const region = crop.value;
+  if (!region || !canvas.value || !props.sheet) {
+    drawn = null;
+    return;
   }
-  return result;
+  const { left, top, width, height } = region;
+  if (props.sheet === source && drawn?.top === top && drawn.left === left && drawn.width === width) return;
+  drawn = region;
+  source = props.sheet;
+  canvas.value.getContext("2d")?.drawImage(props.sheet, left, top, width, height, 0, 0, width, height);
 });
-const left = computed(() => `clamp(-24px, ${100 * props.time / props.chart.duration}% - ${props.width / 2}px, 100% - ${props.width}px)`);
 </script>
 
 <template>
   <div class="preview" :class="{ below }" :style="{ width: width + 'px', left }" aria-hidden="true">
     <div class="readout">{{ readout }}</div>
-    <svg :width="width" height="68">
-      <rect v-for="[start, end] in chart.gogo" :key="start" :x="x(start)" :width="(end - start) * speed" height="46" class="gogo" />
-      <path v-for="at in bars" :key="at" :d="`M${x(at)} 0v46`" class="bar" />
-      <path :d="`M0 46h${width}`" class="baseline" />
-      <g v-for="tick in ticks" :key="tick">
-        <path :d="`M${x(tick)} 46v4`" class="bar" />
-        <text :x="x(tick)" y="62" text-anchor="middle">{{ chartClock(tick) }}</text>
-      </g>
-      <g v-for="([start, type, end], i) in notes" :key="i" :transform="`translate(${x(start)},23)`">
-        <rect v-if="end" :x="-radius(type)" :y="-radius(type)" :rx="radius(type)"
-          :width="Math.max(0, end - start) * speed + 2 * radius(type)" :height="2 * radius(type)" class="roll" />
-        <circle :r="radius(type)" class="head" :class="{ ka: type === 2 || type === 4, roll: type >= 5, balloon: type >= 7 }" />
-        <path v-if="type < 5" d="M-3 -1h.1M3 -1h.1M-2 2q2 2 4 0" class="face" />
-      </g>
-      <path :d="`M${width / 2} 0v46`" class="needle" />
-      <path :d="`M${width / 2 - 5} 0h10l-5 6Z`" class="tip" />
-    </svg>
+    <div v-if="state" class="readout">{{ state }}</div>
+    <div v-else-if="crop" class="slice" :style="{ width: crop.width * 1.25 + 'px' }">
+      <canvas ref="canvas" :width="crop.width" :height="crop.height" />
+      <i :style="{ left: crop.cursor / crop.width * 100 + '%' }" />
+    </div>
   </div>
 </template>
 
@@ -55,21 +60,26 @@ const left = computed(() => `clamp(-24px, ${100 * props.time / props.chart.durat
 }
 .preview.below { bottom: auto; top: calc(100% + 26px); }
 .readout {
-  padding: var(--sp-2);
+  padding: var(--sp-3);
   text-align: center;
   font-size: var(--fs-13);
-  border-bottom: 1px solid var(--lane-line);
 }
-svg { display: block; }
-.gogo { fill: var(--lane-roll); opacity: .19; }
-.bar { stroke: var(--lane-measure); }
-.baseline { stroke: var(--lane-line); }
-text { fill: var(--lane-ink-2); font-size: var(--fs-11); }
-.head, .roll { stroke: var(--note-ring); stroke-width: 1.5; fill: var(--lane-don); }
-.ka { fill: var(--lane-ka); }
-.roll { fill: var(--lane-roll); }
-.balloon { fill: var(--lane-don); stroke: var(--lane-roll); stroke-width: 3; }
-.face { stroke: var(--lane); stroke-width: 1.6; stroke-linecap: round; fill: none; }
-.needle { stroke: var(--lane-ink); stroke-width: 1.5; }
-.tip { fill: var(--lane-ink); }
+.slice { position: relative; margin-inline: auto; max-width: 100%; }
+canvas { display: block; width: 100%; height: auto; }
+.slice i {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--lane);
+  box-shadow: 0 0 0 1px var(--lane-ink);
+}
+.slice i::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -5px;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--lane);
+}
 </style>

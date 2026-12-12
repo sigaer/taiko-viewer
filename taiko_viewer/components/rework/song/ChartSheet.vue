@@ -6,6 +6,7 @@
 import { nextTick, onMounted, ref, watch } from "vue";
 
 const props = defineProps<{ songId: number; songTitle: string; difficulty: number; side?: string; label: string; star: string }>();
+const emit = defineEmits<{ image: [value: HTMLImageElement | null | undefined] }>();
 const { t } = useI18n();
 const url = computed(() => chartImageUrl(props.songId, props.difficulty, props.side));
 const loaded = ref(false);
@@ -16,10 +17,12 @@ const resolveCachedImage = () => {
   if (!imageElement.value?.complete) return;
   loaded.value = imageElement.value.naturalWidth > 0;
   failed.value = !loaded.value;
+  emit("image", loaded.value ? imageElement.value : null);
 };
 // A cached SSR image can finish before hydration installs the load listener.
 onMounted(resolveCachedImage);
 watch(url, async () => {
+  emit("image", undefined);
   loaded.value = false;
   failed.value = false;
   expanded.value = false;
@@ -55,7 +58,7 @@ export const chartImageUrl = (songId: number, difficulty: number, side?: string)
       <p v-if="!loaded && !failed" class="sheet-state" role="status">{{ t("rework.songDetail.chart.loading") }}</p>
       <p v-if="failed" class="sheet-state" role="status">{{ t("rework.songDetail.chart.failed") }}</p>
       <a v-show="!failed" :href="url" target="_blank" rel="noopener noreferrer" :aria-label="t('rework.songDetail.chart.openNew')">
-        <img ref="imageElement" :src="url" :alt="`${songTitle} · ${label} ${star}`" decoding="async" loading="eager" @load="loaded = true" @error="failed = true" />
+        <img ref="imageElement" :src="url" :alt="`${songTitle} · ${label} ${star}`" decoding="async" loading="eager" @load="resolveCachedImage" @error="resolveCachedImage" />
       </a>
     </div>
   </div>
