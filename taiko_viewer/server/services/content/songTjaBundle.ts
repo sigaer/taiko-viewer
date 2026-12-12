@@ -155,6 +155,10 @@ const loadSongTjaIndex = async (forceRefresh = false): Promise<SongTjaIndexPaylo
   return songTjaIndexBuildPromise;
 };
 
+// Timeline previews only need the verified chart, even if the audio is unavailable.
+export const resolveSongTjaPath = async (songId: number) =>
+  (await loadSongTjaIndex()).matches[String(songId)]?.tja_path;
+
 const extractWaveField = (content: string) => {
   const normalized = String(content || "").replace(/^\uFEFF/, "");
   const match = normalized.match(/^\s*WAVE\s*:(.+?)\s*$/im);

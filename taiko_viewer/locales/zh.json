@@ -2691,6 +2691,18 @@
         "loading": "正在读取谱面…",
         "failed": "谱面暂时无法读取"
       },
+      "density": {
+        "name": "音符密度",
+        "duration": "谱面时长",
+        "average": "平均密度",
+        "peak": "峰值密度",
+        "unit": "音符/秒",
+        "branch": "最高分歧",
+        "source": "TJA · {total} 个音符",
+        "label": "音符密度时间轴",
+        "missing": "暂无音符密度数据",
+        "failed": "音符密度加载失败"
+      },
       "audio": {
         "title": "试听",
         "drum": "鼓点",

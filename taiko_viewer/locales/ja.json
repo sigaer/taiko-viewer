@@ -2637,6 +2637,18 @@
         "loading": "譜面を読み込み中…",
         "failed": "譜面を読み込めませんでした"
       },
+      "density": {
+        "name": "音符密度",
+        "duration": "譜面の長さ",
+        "average": "平均密度",
+        "peak": "最大密度",
+        "unit": "打/秒",
+        "branch": "最上位分岐",
+        "source": "TJA · {total} ノーツ",
+        "label": "音符密度のタイムライン",
+        "missing": "音符密度のデータがありません",
+        "failed": "音符密度を読み込めませんでした"
+      },
       "audio": {
         "title": "試聴",
         "drum": "打音",
