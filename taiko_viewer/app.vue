@@ -2,5 +2,4 @@
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
-  <AnnualMobileNotice />
 </template>

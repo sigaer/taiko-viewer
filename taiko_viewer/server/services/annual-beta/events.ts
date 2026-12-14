@@ -1,3 +1,4 @@
+import { annualRetired } from '~/utils/annualRetirement';
 import {betaStore} from './store.ts';
 import { readAnnualPolicy } from '~/server/services/account/annual-summary/policy';
 import { randomUUID } from "node:crypto";
@@ -76,6 +77,7 @@ export const betaContext = async(event:H3Event,userId:number|null=null):Promise<
  return {sessionId:sid,participantId:pid,userId,inviteId:people[0]?.invite_id||null,locale:(getHeader(event,'x-viewer-locale')||getCookie(event,'viewer_locale'))==='ja'?'ja':'zh',device:/Mobile|Android|iPhone/i.test(getHeader(event,'user-agent')||'')?'mobile':'desktop',route:routeName(getHeader(event,'x-beta-route')||'/annual')};
 };
 export const recordBetaEvent = async(ctx:BetaContext,name:string,metadata:unknown={},dedup?:string)=> {
+ if (annualRetired) return;
  const meta=safeBetaMetadata(metadata);const key=dedup || (name==='annual_slide_view'?`${name}:${String(meta.slide_key||'unknown')}`:ONCE.has(name)?name:null);
  const store=betaStore();
  if("event" in store) return store.event(ctx,name,meta,key,pkg.version,ANNUAL_ALGORITHM_VERSION);
@@ -84,11 +86,13 @@ export const recordBetaEvent = async(ctx:BetaContext,name:string,metadata:unknow
  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,[randomUUID(),ctx.participantId,ctx.userId,ctx.inviteId,ctx.sessionId,name,pkg.version,ANNUAL_ALGORITHM_VERSION,ctx.locale,ctx.device,ctx.route,JSON.stringify(meta),key]);
 };
 export const trackBetaServer = async(event:H3Event,userId:number|null,name:string,meta:unknown={})=> {
+ if (annualRetired) return;
  // Hooks never break auth, binding or sync if telemetry is unavailable.
  if(!getCookie(event,'annual_beta_session'))return;
  try{if((await readAnnualPolicy()).mode==='public')return;await recordBetaEvent(await betaContext(event,userId),name,meta);}catch{console.warn('[annual-beta] event write failed',name);}
 };
 export const trackBetaUser = async(userId:number,name:string,meta:unknown={},dedup?:string)=> {
+ if (annualRetired) return;
  try{
   if((await readAnnualPolicy()).mode==='public')return;
   const store=betaStore();

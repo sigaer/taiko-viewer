@@ -26,9 +26,6 @@ const authenticatedHomeState = computed(() => {
   return "authenticated_unbound";
 });
 const latestSongs = computed(() => homeContent.value.latestSongs || []);
-// The personal home keeps its annual banner inside the responsive greeting row.
-const bannerInGreeting = computed(() => homePresentation.value === "authenticated" && authenticatedHomeState.value === "authenticated_ready");
-provide("rework-home-banner", bannerInGreeting);
 const eventSlides = computed(() => [
   { image: "/optimized/touhou-2026-800.webp", title: t("page.home.eventTouhou") },
   { image: "/optimized/rewards-winter-2026-800.webp", title: t("page.home.eventWinter") }
@@ -58,7 +55,6 @@ useViewerSeo(() => ({
     :data-home-state-status="homeStateStatus"
     :data-home-presentation="homePresentation"
   >
-    <div v-if="!bannerInGreeting" class="home-annual"><AnnualHero /></div>
     <ReworkTodayGuest
       v-if="homePresentation === 'guest'"
       :latest-songs="latestSongs"
@@ -92,7 +88,6 @@ useViewerSeo(() => ({
 
 <style scoped>
 .home-page { display: grid; gap: 24px; width: 100%; min-width: 0; }
-.home-annual { width: 100%; max-width: 612px; }
 /* Expand this personal home only; the shell and all other pages retain their widths. */
 :global(.viewer-content:has(.authenticated-home[data-state="authenticated_ready"])) {
   max-width: 1360px;

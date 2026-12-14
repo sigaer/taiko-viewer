@@ -1,3 +1,5 @@
+import { annualRetired } from '~/utils/annualRetirement';
+import { holdBackgroundWork } from '../infrastructure/da2/acceptance';
 import {
   cleanupAnnualCache,
   readCachedAnnualRatingDistribution,
@@ -13,7 +15,8 @@ import { useOwnedQaStartupIsolation } from "../infrastructure/qa-startup-isolati
 
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook("close", closeAccountDb);
-  if (import.meta.prerender) return;
+  if (annualRetired || import.meta.prerender) return;
+  if (holdBackgroundWork()) return;
   assertAccountDbConfiguration();
   if (useOwnedQaStartupIsolation()) return;
   assertAnnualSecurityConfiguration();

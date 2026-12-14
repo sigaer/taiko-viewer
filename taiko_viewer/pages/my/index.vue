@@ -47,11 +47,8 @@ const linkGroups = computed(() => [
     { path: "/tools/word-cloud", label: "tools.wordCloud", icon: "M7 18H6a4 4 0 0 1-.7-7.9 7 7 0 0 1 13.4 0A4 4 0 0 1 18 18h-1 M9 18h6m-5-4h4" }
   ] }
 ]);
-const annualLink = computed(() => accountUser.value?.annualSummaryAccess
-  ? { path: '/account/version-summary', label: 'account.versionSummary' }
-  : null);
 </script>
 
 <template>
-  <ReworkMyHub :status="hubStatus" :user="accountUser" :groups="linkGroups" :annual="annualLink" @retry="retryAuth" />
+  <ReworkMyHub :status="hubStatus" :user="accountUser" :groups="linkGroups" @retry="retryAuth" />
 </template>

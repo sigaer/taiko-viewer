@@ -794,9 +794,6 @@ const { signingOut, signOut } = useAccountSignOut();
               </el-upload>
               <button type="button" class="rw-btn rw-btn--sm rw-btn--ghost rw-btn--block avatar-reset-button" :class="{ 'is-busy': removingAvatar }" :disabled="removingAvatar" :aria-busy="removingAvatar" @click="removeAvatar">{{ copy.resetAvatar }}</button>
             </template>
-            <template #extra>
-              <AnnualBetaContinue class="profile-annual" />
-            </template>
           </ReworkAccountProfileIdentity>
         </template>
 

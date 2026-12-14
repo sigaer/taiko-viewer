@@ -1,8 +1,10 @@
+import { holdBackgroundWork } from '../infrastructure/da2/acceptance';
 import { getViewerTrafficStore } from '../utils/admin/traffic-runtime';
 import { useOwnedQaStartupIsolation } from '../infrastructure/qa-startup-isolation';
 
 export default defineNitroPlugin(app => {
   if (import.meta.prerender || import.meta.dev) return;
+  if (holdBackgroundWork()) return;
   if (useOwnedQaStartupIsolation()) return;
   let closed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;

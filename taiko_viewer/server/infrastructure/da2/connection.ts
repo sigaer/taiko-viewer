@@ -1,4 +1,4 @@
-/** Explicit DA2 rehearsal. No production DSN, implicit driver fallback or process-global SET ROLE. */
+import { acceptanceTarget, viewerCredential } from './acceptance.ts';
 import postgres, { type TransactionSql } from 'postgres';
 import { realpathSync, statSync } from 'node:fs';
 
@@ -10,11 +10,18 @@ const connections = new Map<Domain, ReturnType<typeof postgres>>();
 let captured: string | undefined;
 
 export function postgresMode() {
-  return process.env.TAIKO_DA2_RUN_ID !== undefined || captured !== undefined;
+  return (
+    process.env.TAIKO_DA2_MODE !== undefined || process.env.TAIKO_DA2_RUN_ID !== undefined || captured !== undefined
+  );
 }
 
 function settings() {
   const env = process.env;
+  if (env.TAIKO_DA2_MODE !== undefined) {
+    const target = acceptanceTarget();
+    if (captured && captured !== target.key) throw Error('Cannot switch the DA2 target in flight');
+    return target;
+  }
   const host = env.DA2_TEST_SOCKET || '';
   const database = env.DA2_TEST_DB || '';
   const port = Number(env.DA2_TEST_PORT);
@@ -35,7 +42,7 @@ function settings() {
   }
   const key = JSON.stringify([host, port, database, run]);
   if (captured && captured !== key) throw Error('Cannot switch the DA2 target in flight');
-  return { host, database, port, run, key };
+  return { host, database, port, run, key, acceptance: false };
 }
 
 export function requireTarget() {
@@ -50,7 +57,7 @@ export async function closePostgres() {
 }
 
 export async function transaction<T>(domain: Domain, action: (sql: Tx, run: string) => Promise<T>): Promise<T> {
-  const { host, port, database, run, key } = settings();
+  const { host, port, database, run, key, acceptance } = settings();
   captured = key;
   const connection =
     connections.get(domain) ??
@@ -58,10 +65,12 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
       host,
       port,
       database,
-      username: 'da2_admin',
-      password: async () => {
-        throw Error('Password authentication disabled in DA2 rehearsal');
-      },
+      username: acceptance ? 'taiko_viewer' : 'da2_admin',
+      password: acceptance
+        ? viewerCredential
+        : async () => {
+            throw Error('Password authentication disabled in DA2 rehearsal');
+          },
       ssl: false,
       max: 4,
       connect_timeout: 5,
@@ -71,16 +80,32 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
     });
   connections.set(domain, connection);
   return (await connection.begin(async (sql) => {
-    const [server] = await sql`SELECT current_database() AS db, current_setting('data_directory') AS directory,
+    if (acceptance) {
+      await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`;
+      const [server] = await sql`SELECT current_database() AS db, current_setting('cluster_name') AS cluster,
+        current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login,
+        current_setting('transaction_read_only') AS ro`;
+      if (
+        server.db !== database ||
+        server.cluster !== 'taiko-da2' ||
+        server.listeners !== '' ||
+        server.addr !== null ||
+        server.login !== 'taiko_viewer' ||
+        server.ro !== 'on'
+      )
+        throw Error('Unexpected DA2 acceptance cluster');
+    } else {
+      const [server] = await sql`SELECT current_database() AS db, current_setting('data_directory') AS directory,
       current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login`;
-    if (
-      server.db !== database ||
-      server.directory !== host + '/db' ||
-      server.listeners !== '' ||
-      server.addr !== null ||
-      server.login !== 'da2_admin'
-    )
-      throw Error('Unexpected DA2 cluster');
+      if (
+        server.db !== database ||
+        server.directory !== host + '/db' ||
+        server.listeners !== '' ||
+        server.addr !== null ||
+        server.login !== 'da2_admin'
+      )
+        throw Error('Unexpected DA2 cluster');
+    }
     if (domain === 'identity') await sql`SET LOCAL ROLE da2_identity_app`;
     else if (domain === 'product') await sql`SET LOCAL ROLE da2_product_app`;
     else if (domain === 'annual') await sql`SET LOCAL ROLE da2_annual_app`;
@@ -98,6 +123,12 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
         bool_or(partition_key='runtime') AS active FROM ${sql(domain + '.partition')} JOIN ${sql(domain + '.migration_run')} USING(run_id)
         WHERE run_id=${run} AND source_system='runtime'`;
     if (!state?.healthy || !state.active) throw Error('Unverified DA2 run');
+    if (acceptance) {
+      const [match] =
+        await sql`SELECT schema_version=(SELECT max(version) FROM ${sql(domain + '.schema_history')}) AS current
+        FROM ${sql(domain + '.migration_run')} WHERE run_id=${run}`;
+      if (!match?.current) throw Error('DA2 schema mismatch');
+    }
     return action(sql, run);
   })) as T;
 }

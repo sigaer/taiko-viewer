@@ -1,3 +1,4 @@
+import { annualRetired } from '~/utils/annualRetirement';
 import { postgresMode } from '../../../infrastructure/da2/connection.ts';
 import { annual } from '../../../infrastructure/da2/annual.ts';
 import { readFile } from 'node:fs/promises';
@@ -29,6 +30,7 @@ export const readAnnualPolicy = async (): Promise<AnnualPolicy> => {
   }
 };
 export const assertAnnualTaskAllowed = async (task: 'generation' | 'rendering') => {
+  if (annualRetired) throw createError({ statusCode: 410, statusMessage: 'Nijiiro 2025 report retired' });
   const policy = await readAnnualPolicy();
   if (task === 'generation' ? policy.pauseGeneration : policy.pauseRendering) {
     throw Object.assign(createError({ statusCode: 503, statusMessage: task === 'generation' ? '年度报告新生成已暂停，请稍后重试' : '年度分享图片新生成已暂停，请稍后重试', data: { code: task === 'generation' ? 'ANNUAL_GENERATION_PAUSED' : 'ANNUAL_RENDERING_PAUSED' } }), { retryAfter: 60 });

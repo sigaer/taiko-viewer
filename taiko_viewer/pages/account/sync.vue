@@ -390,7 +390,6 @@ const copyIssuedScoreToken = async () => {
 <template>
   <div class="sync-page rw-stack">
     <ReworkPageHeader :title="t('account.sync')" />
-    <AnnualBetaContinue />
     <ReworkSyncIndicatorSource :overview="overview" :busy="submitting || importingKinoko || importingKinokoHistory" />
     <ReworkSyncGoalResult
       v-if="goalEvaluation || route.query.from === 'goal'"
