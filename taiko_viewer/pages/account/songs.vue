@@ -173,7 +173,7 @@ const refreshCurrentData = useAccountDataRefresh(identity, () => {
   page.value = 1;
 }, async () => { if (accountUser.value) await retryRead(); }, [profileRead, songsRead]);
 // Line under the binding: what editing means for this source (synced: lock against later syncs; manual: edit / delete).
-const sourceHint = computed(() => currentBinding.value ? t(currentBinding.value.isManual ? "rework.scoreList.hintManual" : "rework.scoreList.hintSynced") : "");
+const sourceHint = computed(() => currentBinding.value ? t(currentBinding.value.isManual ? "rework.scoreList.manualSource" : "rework.scoreList.hintSynced") : "");
 const catalogReadError = ref("");
 watch(catalogError, async (error) => {
   const message = error ? await resolveViewerError(error, t("rework.scoreList.catalogFailed"), t) : "";

@@ -1,12 +1,14 @@
 import {transaction} from './connection.ts';
 import {digest, parseRandomV2} from '../../services/content/randomV2Files.ts';
+import {chartKey, fields, modes, type RandomChart} from '../../../types/random-v2-rating.ts';
 
+const model = 'ourtaiko-v2-62a3a597';
 export async function publishedExperiment(){
-  const row=await transaction('catalog',async(sql,run)=>{
-    const [data]=await sql`SELECT r.manifest,r.summary,r.skipped,r.constants_digest,r.paths_digest,d.digest
-      FROM catalog.random_v2 r JOIN catalog.dataset d USING(run_id)
-      WHERE r.run_id=${run} AND d.name='song_data.json'`;
-    return data;
+  const {row, additions}=await transaction('catalog',async(sql,run)=>{
+    const [row]=await sql`SELECT manifest,summary,skipped FROM catalog.random_v2 WHERE run_id=${run}`;
+    const additions=await sql`SELECT song_id,difficulty,result FROM catalog.random_v2_increment
+      WHERE run_id=${run} AND model=${model} ORDER BY song_id,difficulty`;
+    return {row,additions};
   });
   if(!row || digest(row.manifest)!=='c8e62d34c5d18915d2767f60cd03a52443405d229d4938189c52db851291853e')
     throw Error('Unknown simulation');
@@ -15,5 +17,15 @@ export async function publishedExperiment(){
     if(name==='skipped.csv')return row.skipped;
     throw Error('Unknown output');
   });
-  return {experiment,hashes:[row.digest,row.constants_digest,row.paths_digest]};
+  if(experiment.algorithmVersion!==model) throw Error('Unknown model');
+  for(const entry of additions){
+    const item=entry.result as RandomChart;
+    const key=chartKey(Number(entry.song_id),entry.difficulty);
+    if(experiment.index.has(key) || experiment.skipped.has(key) ||
+       item.songId!==Number(entry.song_id) || item.difficulty!==entry.difficulty ||
+       !modes.every(mode=>fields.every(field=>Number.isFinite(item[mode]?.[field]?.mean)))) continue;
+    experiment.index.set(key,item);
+  }
+  experiment.datasetVersion=digest(experiment.datasetVersion+JSON.stringify(additions));
+  return experiment;
 }

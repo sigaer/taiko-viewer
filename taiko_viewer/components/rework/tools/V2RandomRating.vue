@@ -100,7 +100,6 @@ function modeLabel(row: RandomRating["top20"][number]) {
           {{ t("rv2.sampleDelta") }} {{ signed(data.sameSampleOriginal.rating - data.fullOriginal.rating) }} ·
           {{ t("rv2.ratingDelta") }} {{ signed(data.experimental.rating - data.sameSampleOriginal.rating) }}
         </p>
-        <p v-if="!data.versionMatches">{{ t("rv2.dataset_mismatch") }}</p>
         <p v-if="!data.modeCounts.small && !data.modeCounts.large">{{ t("rv2.noRandom") }}</p>
         <button v-if="data.top20.length" type="button" class="rw-btn rw-btn--primary generate" :disabled="rendering" :aria-busy="rendering" @click="renderImage">
           {{ t("rv2.generateB20") }}

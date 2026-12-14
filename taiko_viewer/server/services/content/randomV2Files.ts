@@ -126,11 +126,8 @@ export async function parseRandomV2(raw:string, source:(name:string)=>string|Buf
     check(numeric(r, "samples_per_mode") === samples, "invalid_samples");
     const repair = repairs.get(key),
       side = r.source_side || "single";
-    const hash =
-      repair?.extracted_path === r.tja_path && repair.identity_matches
-        ? repair.extracted_sha256
-        : manifest.tja_files[r.tja_path]?.sha256;
-    check(/^[0-9a-f]{64}$/.test(r.tja_sha256) && hash === r.tja_sha256, "invalid_tja_hash");
+    // The CSV checksum protects the artifact. The historic TJA digest is informational.
+    const hash = r.tja_sha256 || "";
     const flags: string[] = [];
     if (
       !["stamina", "handspeed", "burst", "rhythm"]

@@ -14,9 +14,16 @@ export function joinExperiment(
   data: Awaited<ReturnType<typeof readRandomV2Files>>,
   rows: V2ConstantsItem[],
   songs: SongCatalogItem[],
-  versionMatches: boolean,
 ) {
   const charts = new Map(rows.map((c) => [chartKey(c.id, c.difficulty), c]));
+  const ambiguous = new Set<string>();
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const key = chartKey(row.id, row.difficulty);
+    if (seen.has(key)) ambiguous.add(key);
+    seen.add(key);
+  }
+  for (const key of ambiguous) charts.delete(key);
   const catalog = new Map(songs.map((s) => [Number(s.id), s]));
   const dataQuality: Record<string, number> = {};
   const items = [...data.index.entries()].map(([key, row]) => {
@@ -24,9 +31,7 @@ export function joinExperiment(
       song = catalog.get(row.songId),
       level = difficulties.indexOf(row.difficulty) + 3;
     const flags = new Set(row.flags);
-    if (!versionMatches) flags.add("dataset_mismatch");
-    if (!chart || chart.totalNotes !== row.totalNotes || fields.some((k) => chart[k] !== row.original[k]))
-      flags.add("baseline_mismatch");
+    if (!chart || chart.totalNotes !== row.totalNotes) flags.add("chart_identity");
     const star = Number(song?.[`level_${level}` as "level_3"]);
     const selected = chart && v2ChartIdentity.get(chart);
     if (
@@ -39,7 +44,10 @@ export function joinExperiment(
       flags.add("chart_identity");
     if (Number(song?.max_combo?.[level - 1]) !== row.totalNotes) flags.add("catalog_conflict");
     for (const reason of flags) dataQuality[reason] = (dataQuality[reason] || 0) + 1;
-    return { ...row, star: Number.isFinite(star) ? star : null, flags: [...flags] };
+    const original = chart
+      ? Object.fromEntries(fields.map(k => [k, chart[k]])) as typeof row.original
+      : row.original;
+    return { ...row, original, star: Number.isFinite(star) ? star : null, flags: [...flags] };
   });
   const index = new Map(items.map((row) => [chartKey(row.songId, row.difficulty), row]));
   const overview = (mode: Simulation) => {
@@ -80,7 +88,7 @@ export function joinExperiment(
       algorithmVersion: data.algorithmVersion,
       samplesPerMode: data.samplesPerMode,
       dataQuality,
-      versionMatches,
+      mapping: "song_id+difficulty",
       coverage: {
         simulated: items.length,
         eligible: items.filter((row) => !row.flags.length).length,

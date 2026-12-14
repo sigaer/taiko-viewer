@@ -64,7 +64,7 @@ export type RatedPlay = {
 };
 export type RandomRating = {
   datasetVersion: string;
-  versionMatches: boolean;
+  mapping: string;
   scoreRevision: string;
   algorithmProfile: string;
   inversionCount: number;

@@ -124,7 +124,7 @@ export function rankRandomPlays(
     exclusionCounts,
     algorithmProfile: "v2-center-20261010",
     datasetVersion: db.meta.datasetVersion,
-    versionMatches: db.meta.versionMatches,
+    mapping: db.meta.mapping,
   };
   return { result, winners: top20, originalTop: original.top20 };
 }

@@ -108,7 +108,7 @@ try {
   const pub = await get("/api/content/random-v2-constants?songId=1&difficulty=oni");
   assert.equal(pub.status, 200);
   const info = await pub.json();
-  assert.equal(info.versionMatches, true);
+  assert.equal(info.mapping, "song_id+difficulty");
   assert.ok(info.items[0].small.mainConstant.mean >= 0);
   assert.deepEqual(info.items[0].flags, []);
   const originalCsv = await get("/api/taiko/data/constants_id_v2");

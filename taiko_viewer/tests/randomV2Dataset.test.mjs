@@ -32,7 +32,7 @@ test(
       rhythm: +r.rhythm,
     }));
     const songs = JSON.parse(await readFile(join(songsDir, "song_data.json"), "utf8"));
-    const db = joinExperiment(a, rows, songs, true);
+    const db = joinExperiment(a, rows, songs);
     assert.equal(db.meta.coverage.simulated + db.meta.coverage.skipped, rows.length);
     assert.equal(db.meta.dataQuality.baseline_mismatch || 0, 0);
     const manifest = JSON.parse(await readFile(join(dir, "manifest.json"), "utf8"));
@@ -89,10 +89,8 @@ test(
       a,
       rows.map((r, i) => (i ? r : { ...r, stamina: r.stamina + 1 })),
       songs,
-      false,
     );
-    assert.equal(changed.meta.coverage.eligible, 0);
-    assert.equal(changed.meta.dataQuality.baseline_mismatch, 1);
+    assert.equal(changed.meta.coverage.eligible, db.meta.coverage.eligible);
   },
 );
 test("changed manifest invalidates the promise; corrupt or symlinked CSV is rejected", async () => {
@@ -135,4 +133,26 @@ test("changed manifest invalidates the promise; corrupt or symlinked CSV is reje
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
+});
+
+test("reuse a simulation across metadata changes; isolate ambiguous chart keys", () => {
+  const stats = { mainConstant: { mean: 7.25 } };
+  const chart = { id: 12, difficulty: "oni", totalNotes: 78, mainConstant: 7.1 };
+  const song = { id: 12, level_4: 7, max_combo: [0, 0, 0, 78] };
+  const sample = {
+    songId: 12, difficulty: "oni", totalNotes: 78, original: { mainConstant: 7 },
+    flags: [], tjaHash: "", small: stats, large: stats,
+  };
+  const data = {
+    datasetVersion: "earlier", skipped: new Map(), index: new Map([
+      ["12:oni", sample], ["13:oni", { ...sample, songId: 13 }],
+    ]),
+  };
+  const result = joinExperiment(data, [chart, { ...chart, id: 13 }, { ...chart, id: 13 }],
+    [song, { ...song, id: 13 }]);
+  assert.equal(result.meta.coverage.eligible, 1);
+  assert.equal(result.index.get("12:oni").original.mainConstant, 7.1);
+  assert.equal(result.index.get("12:oni").small, stats);
+  assert.deepEqual(result.index.get("13:oni").flags, ["chart_identity"]);
+  assert.equal(result.index.has("12:hard"), false);
 });
