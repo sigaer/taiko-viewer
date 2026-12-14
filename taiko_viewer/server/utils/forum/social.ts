@@ -1,4 +1,5 @@
-import { notifications, unread } from '../../infrastructure/da2/social.ts';
+import { authorThreads } from '../../infrastructure/da2/discussion.ts';
+import { notifications, unread, relationshipPage } from '../../infrastructure/da2/social.ts';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {forum} from '../../infrastructure/da2/community.ts';
 import type { H3Event } from "h3";
@@ -10,7 +11,7 @@ import type {
   ForumRelationshipItem,
   ForumUserProfile
 } from "~/types/forum";
-import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
+import { type DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import {getAccountProfile} from "~/server/utils/account/profile";
 import {requireAccountUser} from "~/server/utils/account/auth";
 import { createServerMessageTranslator, translateServerMessage } from "~/server/utils/server-messages";
@@ -151,66 +152,70 @@ export const getForumRelationshipList = async (
   event: H3Event,
   query: { scope?: unknown; page?: unknown; pageSize?: unknown }
 ) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
   const scope = String(query.scope || "followers").trim();
   const page = Math.max(1, sanitizeInt(query.page, 1));
   const pageSize = Math.min(50, Math.max(1, sanitizeInt(query.pageSize, 20)));
   const offset = (page - 1) * pageSize;
-  const db = getAccountDb();
-  let countSql = "";
-  let rowsSql = "";
-  let params: Array<number | string> = [];
-  if (scope === "following") {
-    countSql = "SELECT COUNT(*) AS total FROM forum_user_follows WHERE follower_user_id = ?";
-    rowsSql = `SELECT followed_user_id AS user_id, created_at
-       FROM forum_user_follows
-       WHERE follower_user_id = ?
-       ORDER BY created_at DESC, followed_user_id DESC
-       LIMIT ${pageSize} OFFSET ${offset}`;
-    params = [user.id];
-  } else if (scope === "blocked") {
-    countSql = "SELECT COUNT(*) AS total FROM forum_user_blocks WHERE user_id = ?";
-    rowsSql = `SELECT blocked_user_id AS user_id, created_at
-       FROM forum_user_blocks
-       WHERE user_id = ?
-       ORDER BY created_at DESC, blocked_user_id DESC
-       LIMIT ${pageSize} OFFSET ${offset}`;
-    params = [user.id];
-  } else {
-    countSql = "SELECT COUNT(*) AS total FROM forum_user_follows WHERE followed_user_id = ?";
-    rowsSql = `SELECT follower_user_id AS user_id, created_at
-       FROM forum_user_follows
-       WHERE followed_user_id = ?
-       ORDER BY created_at DESC, follower_user_id DESC
-       LIMIT ${pageSize} OFFSET ${offset}`;
-    params = [user.id];
-  }
-  const [countRows] = await db.execute<Array<{ total: number }>>(countSql, [user.id]);
-  const [rows] = await db.execute<Array<{ user_id: number; created_at: Date | string }>>(rowsSql, params);
-  const userIds = rows.map((row) => row.user_id);
-  const badgeMap = await loadBadgeMap(userIds);
-  let mutualSet = new Set<number>();
-  if (userIds.length && scope !== "blocked") {
+  const { rows, countRows, mutualSet } = await (async () => {
+    if (postgresMode()) return relationshipPage(user.id, scope, pageSize, offset);
+    const db = getAccountDb();
+    let countSql = "";
+    let rowsSql = "";
+    let params: Array<number | string> = [];
     if (scope === "following") {
-      const [mutualRows] = await db.execute<Array<{ follower_user_id: number }>>(
-        `SELECT follower_user_id
+      countSql = "SELECT COUNT(*) AS total FROM forum_user_follows WHERE follower_user_id = ?";
+      rowsSql = `SELECT followed_user_id AS user_id, created_at
          FROM forum_user_follows
-         WHERE followed_user_id = ? AND follower_user_id IN (${userIds.map(() => "?").join(", ")})`,
-        [user.id, ...userIds]
-      );
-      mutualSet = new Set(mutualRows.map((row) => row.follower_user_id));
+         WHERE follower_user_id = ?
+         ORDER BY created_at DESC, followed_user_id DESC
+         LIMIT ${pageSize} OFFSET ${offset}`;
+      params = [user.id];
+    } else if (scope === "blocked") {
+      countSql = "SELECT COUNT(*) AS total FROM forum_user_blocks WHERE user_id = ?";
+      rowsSql = `SELECT blocked_user_id AS user_id, created_at
+         FROM forum_user_blocks
+         WHERE user_id = ?
+         ORDER BY created_at DESC, blocked_user_id DESC
+         LIMIT ${pageSize} OFFSET ${offset}`;
+      params = [user.id];
     } else {
-      const [mutualRows] = await db.execute<Array<{ followed_user_id: number }>>(
-        `SELECT followed_user_id
+      countSql = "SELECT COUNT(*) AS total FROM forum_user_follows WHERE followed_user_id = ?";
+      rowsSql = `SELECT follower_user_id AS user_id, created_at
          FROM forum_user_follows
-         WHERE follower_user_id = ? AND followed_user_id IN (${userIds.map(() => "?").join(", ")})`,
-        [user.id, ...userIds]
-      );
-      mutualSet = new Set(mutualRows.map((row) => row.followed_user_id));
+         WHERE followed_user_id = ?
+         ORDER BY created_at DESC, follower_user_id DESC
+         LIMIT ${pageSize} OFFSET ${offset}`;
+      params = [user.id];
     }
-  }
+    const [countRows] = await db.execute<Array<{ total: number }>>(countSql, [user.id]);
+    const [rows] = await db.execute<Array<{ user_id: number; created_at: Date | string }>>(rowsSql, params);
+    const userIds = rows.map((row) => row.user_id);
+    let mutualSet = new Set<number>();
+    if (userIds.length && scope !== "blocked") {
+      if (scope === "following") {
+        const [mutualRows] = await db.execute<Array<{ follower_user_id: number }>>(
+          `SELECT follower_user_id
+           FROM forum_user_follows
+           WHERE followed_user_id = ? AND follower_user_id IN (${userIds.map(() => "?").join(", ")})`,
+          [user.id, ...userIds]
+        );
+        mutualSet = new Set(mutualRows.map((row) => row.follower_user_id));
+      } else {
+        const [mutualRows] = await db.execute<Array<{ followed_user_id: number }>>(
+          `SELECT followed_user_id
+           FROM forum_user_follows
+           WHERE follower_user_id = ? AND followed_user_id IN (${userIds.map(() => "?").join(", ")})`,
+          [user.id, ...userIds]
+        );
+        mutualSet = new Set(mutualRows.map((row) => row.followed_user_id));
+      }
+    }
+    return {rows,countRows,mutualSet};
+  })();
+  const badgeMap = await loadBadgeMap(rows.map(row => row.user_id));
   return {
     total: sanitizeInt(countRows[0]?.total),
     page,
@@ -325,13 +330,14 @@ export const toggleForumBlock = async (
 };
 
 export const getForumUserProfile = async (event: H3Event, targetUserIdInput: unknown): Promise<ForumUserProfile> => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const viewer = await getViewer(event);
   const targetUserId = sanitizeInt(targetUserIdInput, 0);
   if (targetUserId <= 0) {
     throw createError({ statusCode: 400, statusMessage: "用户 ID 无效" });
   }
-  const db = getAccountDb();
+  const db = postgresMode() ? null : getAccountDb();
+  if (db) {
   const [userRows] = await db.execute<Array<{ id: number }>>(
     "SELECT id FROM web_user_accounts WHERE id = ? LIMIT 1",
     [targetUserId]
@@ -339,9 +345,11 @@ export const getForumUserProfile = async (event: H3Event, targetUserIdInput: unk
   if (!userRows.length) {
     throw createError({ statusCode: 404, statusMessage: "用户不存在" });
   }
+  }
   const badgeMap = await loadBadgeMap([targetUserId]);
   const relationship = await getRelationshipState(viewer?.id, targetUserId);
-  const [statRows] = await db.execute<
+  if (!db && !badgeMap.has(targetUserId)) throw createError({statusCode:404,statusMessage:"用户不存在"});
+  const [statRows] = db ? await db.execute<
     Array<{ threadCount: number; followerCount: number; followingCount: number }>
   >(
     `SELECT
@@ -349,10 +357,10 @@ export const getForumUserProfile = async (event: H3Event, targetUserIdInput: unk
         (SELECT COUNT(*) FROM forum_user_follows WHERE followed_user_id = ?) AS followerCount,
         (SELECT COUNT(*) FROM forum_user_follows WHERE follower_user_id = ?) AS followingCount`,
     [targetUserId, targetUserId, targetUserId]
-  );
+  ) : [[await getUserInteractionStats(targetUserId)]];
   let latestThreads: ForumUserProfile["latestThreads"] = [];
   if (!relationship.isBlocked) {
-    const [threadRows] = await db.execute<DbRow<ThreadRow>[]>(
+    const [threadRows] = db ? await db.execute<DbRow<ThreadRow>[]>(
       `SELECT t.*, s.slug AS section_slug, s.name AS section_name, s.icon AS section_icon, s.accent_color AS section_accent_color
        FROM forum_threads t
        INNER JOIN forum_sections s ON s.id = t.section_id
@@ -360,7 +368,7 @@ export const getForumUserProfile = async (event: H3Event, targetUserIdInput: unk
        ORDER BY t.latest_post_at DESC, t.id DESC
        LIMIT 6`,
       [targetUserId]
-    );
+    ) : [await authorThreads(targetUserId)];
     const likedThreadIds = await loadThreadLikeSet(threadRows.map((row) => row.id), viewer?.id);
     const favoritedThreadIds = await loadThreadFavoriteSet(threadRows.map((row) => row.id), viewer?.id);
     latestThreads = await Promise.all(

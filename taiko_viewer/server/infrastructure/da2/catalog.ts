@@ -1,6 +1,6 @@
 import { transaction } from './connection.ts';
 
-type Dataset = 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
+type Dataset = 'progress-options-v1' | 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
 
 /** Files are immutable import identifiers. Only metadata and ordered SQL rows are readable. */
 export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBytes: number, maxRows: number) {
@@ -23,5 +23,13 @@ export function growthModel() {
       JOIN catalog.release r USING(run_id) WHERE run_id=${run}`;
     if (!row) throw Error('Missing growth model registration');
     return { modelRevision: String(row.model_revision), catalogRevision: String(row.revision) };
+  });
+}
+
+export function publicChart(id:number) {
+  return transaction('catalog',async(sql,run)=>{
+    const rows=await sql`SELECT attributes->>'tja_path' AS path, attributes->>'resource_source' AS source
+      FROM catalog.item WHERE run_id=${run} AND name='song_data.json' AND attributes->>'id'=${String(id)} LIMIT 2`;
+    return rows.length===1?rows[0]:null;
   });
 }

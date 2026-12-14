@@ -5,10 +5,12 @@ export function acceptanceTarget() {
   const host = '/run/taiko-da2-pg';
   const port = 55432;
   const writing = env.TAIKO_DA2_WRITE_TRIAL !== undefined;
-  if (writing && (env.TAIKO_DA2_WRITE_TRIAL !== 'wave4' || env.TAIKO_DA2_MODE !== 'production'
-      || env.TAIKO_DA2_RUN_ID !== 'e417d258-bd3e-47da-8b61-2bb15e43e03b' || env.NITRO_HOST !== '127.0.0.1'))
+  const browser = env.TAIKO_DA2_WRITE_TRIAL === 'wave5';
+  const trialRun = browser ? 'b19487b5-992e-466c-8851-c7fab839db21' : 'e417d258-bd3e-47da-8b61-2bb15e43e03b';
+  if (writing && ((!browser && env.TAIKO_DA2_WRITE_TRIAL !== 'wave4') || env.TAIKO_DA2_MODE !== 'production'
+      || env.TAIKO_DA2_RUN_ID !== trialRun || env.NITRO_HOST !== '127.0.0.1'))
     throw Error('Invalid write trial');
-  const database = writing ? 'taiko_da2_wave4' : 'taiko_da2';
+  const database = browser ? 'taiko_da2_wave5' : writing ? 'taiko_da2_wave4' : 'taiko_da2';
   const pin = env.TAIKO_DA2_SYSTEM_ID;
   const run = env.TAIKO_DA2_RUN_ID || '';
   if (

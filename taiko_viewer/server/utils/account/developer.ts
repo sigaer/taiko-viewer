@@ -1,3 +1,4 @@
+import { applications } from '../../infrastructure/da2/account-reads.ts';
 import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { product } from "../../infrastructure/da2/product.ts";
 import {sanitizeDeveloperScores} from '../../infrastructure/account/developer-score-dto';
@@ -9,7 +10,7 @@ import type { H3Event, MultiPartData } from "h3";
 import { createError, isError } from "h3";
 import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
 import type { ResultSetHeader } from "mysql2/promise";
-import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
+import { type DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import {
   type AccountRow,
   type DeveloperApplicationRow,
@@ -64,6 +65,7 @@ const getDeveloperApplicationRows = async (query: {
   status?: string;
   limit?: number;
 }) => {
+  if (postgresMode()) return applications(query);
   await ensureAccountSchema("source");
   const db = getAccountDb();
   const conditions: string[] = [];

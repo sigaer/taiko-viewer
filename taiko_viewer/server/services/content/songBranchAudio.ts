@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { branchAudio } from '../../infrastructure/da2/publication-catalog.ts';
 import type {
   SongBranchAudioLabel,
   SongBranchAudioVariant,
@@ -42,6 +44,7 @@ const normalizeVariant = (value: ManifestVariant): SongBranchAudioVariant | null
 };
 
 const loadManifest = async () => {
+  if (postgresMode()) return branchAudio<BranchAudioManifest>();
   const { branchAudioManifestPath } = getContentRuntimePaths();
   const result = await readCachedJsonFile<BranchAudioManifest>(manifestCache, branchAudioManifestPath);
   manifestCache = result.cache;

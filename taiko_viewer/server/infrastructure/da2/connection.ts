@@ -111,7 +111,7 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
   connections.set(domain, connection);
   return (await connection.begin(async (sql) => {
     if (acceptance) {
-      const writable = rollbackOnly || (pin && database === 'taiko_da2_wave4');
+      const writable = rollbackOnly || (pin && ['taiko_da2_wave4', 'taiko_da2_wave5'].includes(database));
       if (rollbackOnly) await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE`;
       else if (writable) await sql`SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE`;
       else await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`;

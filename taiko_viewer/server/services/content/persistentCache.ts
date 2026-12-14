@@ -1,3 +1,4 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -19,6 +20,7 @@ export const getViewerCacheDirectory = () => {
 };
 
 export const readPersistentCache = async <T>(key: string): Promise<PersistentCacheEnvelope<T> | null> => {
+  if (postgresMode()) return null;
   try {
     const content = await readFile(resolve(getViewerCacheDirectory(), cacheFileName(key)), "utf8");
     const parsed = JSON.parse(content) as PersistentCacheEnvelope<T>;
@@ -31,6 +33,7 @@ export const readPersistentCache = async <T>(key: string): Promise<PersistentCac
 };
 
 export const writePersistentCache = async <T>(key: string, data: T, savedAt = new Date().toISOString()) => {
+  if (postgresMode()) return;
   const directory = getViewerCacheDirectory();
   await mkdir(directory, { recursive: true });
   const target = resolve(directory, cacheFileName(key));

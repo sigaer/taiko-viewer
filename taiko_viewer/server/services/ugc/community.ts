@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { chartActivity } from '../../infrastructure/da2/chart-activity.ts';
 import type {
   ChartDifficultyVoteValue,
   CommunityChartActivity,
@@ -25,9 +27,8 @@ const toIsoOrNull = (value: Date | string | null | undefined) => {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
-export const getCommunityChartActivity = async (limitInput = 8): Promise<CommunityChartActivityPayload> => {
+async function mysqlActivity(){
   await ensureUgcSchema();
-  const limit = Math.min(10, Math.max(1, Math.trunc(Number(limitInput) || 8)));
   const db = getUgcDb();
   const [candidateRows] = await db.execute<UgcDbRow<CandidateRow>[]>(
     `SELECT c.chart_id AS chartId, c.song_id AS songId, c.difficulty_code AS difficultyCode,
@@ -47,11 +48,11 @@ export const getCommunityChartActivity = async (limitInput = 8): Promise<Communi
       ORDER BY activityAt DESC, c.chart_id DESC
       LIMIT 40`
   );
-  if (!candidateRows.length) return { items: [] };
+  if (!candidateRows.length) return { candidateRows,difficultyRows:[],tagRows:[],tipRows:[] };
 
   const chartIds = candidateRows.map((row) => Number(row.chartId));
   const placeholders = chartIds.map(() => "?").join(", ");
-  const [difficultyRows, tagRows, tipRows, songs] = await Promise.all([
+  const [difficultyRows, tagRows, tipRows] = await Promise.all([
     db.execute<UgcDbRow<DifficultyRow>[]>(
       `SELECT chart_id AS chartId, value, verified_play AS verifiedPlay
          FROM chart_difficulty_votes WHERE chart_id IN (${placeholders})`, chartIds
@@ -70,10 +71,17 @@ export const getCommunityChartActivity = async (limitInput = 8): Promise<Communi
         WHERE tip.chart_id IN (${placeholders}) AND tip.status = 'active'
         GROUP BY tip.tip_id, tip.chart_id, tip.body_text, tip.created_at
         ORDER BY helpfulCount DESC, tip.created_at DESC, tip.tip_id DESC`, chartIds
-    ).then(([rows]) => rows),
-    getSongCatalog()
+    ).then(([rows]) => rows)
   ]);
 
+  return {candidateRows,difficultyRows,tagRows,tipRows};
+}
+
+export const getCommunityChartActivity = async (limitInput = 8): Promise<CommunityChartActivityPayload> => {
+  const limit = Math.min(10, Math.max(1, Math.trunc(Number(limitInput) || 8)));
+  const {candidateRows,difficultyRows,tagRows,tipRows}=postgresMode()?await chartActivity():await mysqlActivity();
+  if(!candidateRows.length)return {items:[]};
+  const songs=await getSongCatalog();
   const difficultyByChart = new Map<number, DifficultyRow[]>();
   for (const row of difficultyRows) {
     const bucket = difficultyByChart.get(Number(row.chartId)) || [];

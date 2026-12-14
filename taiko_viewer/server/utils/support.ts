@@ -1,3 +1,5 @@
+import { postgresMode } from '../infrastructure/da2/connection.ts';
+import { supportList } from '../infrastructure/da2/account-reads.ts';
 import type { H3Event } from "h3";
 import { createError } from "h3";
 import type { ResultSetHeader } from "mysql2/promise";
@@ -452,6 +454,10 @@ const insertTicketMessage = async (payload: {
 export const listSupportTickets = async (event: H3Event): Promise<SupportTicketListResponse> => {
   await ensureAccountSchema();
   const user = await requireAccountUser(event);
+  if (postgresMode()) {
+    const rows = await supportList(user.id);
+    return { items: rows.map(row => toSupportTicket(row, row)) };
+  }
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<SupportTicketRow>[]>(
     `SELECT id, user_id, title, category, content, contact, status, mail_status, mail_error,

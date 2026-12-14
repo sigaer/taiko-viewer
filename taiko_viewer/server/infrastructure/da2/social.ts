@@ -96,3 +96,25 @@ export function relationship(id: number, other: number) {
     return { isSelf: false, isFollowing: r.following, isFollowedBy: r.follower, isBlocked: r.blocked, isBlockedBy: r.blocked_by };
   });
 }
+
+export function relationshipPage(user: number, scope: string, limit: number, offset: number) {
+  const id = numericId(user);
+  return transaction('community', async (sql, run) => {
+    const blocked = scope === 'blocked';
+    const following = scope === 'following';
+    const table = blocked ? 'forum_user_blocks' : 'forum_user_follows';
+    const owner = blocked ? 'user_id' : following ? 'follower_user_id' : 'followed_user_id';
+    const peer = blocked ? 'blocked_user_id' : following ? 'followed_user_id' : 'follower_user_id';
+    const clause = sql`FROM ${sql('community.' + table)} f WHERE f.run_id=${run} AND f.${sql(owner)}=${id}`;
+    const count = await sql`SELECT count(*)::int AS n ${clause}`;
+    const mutual = blocked ? sql`false` : sql`EXISTS(SELECT FROM community.forum_user_follows r
+        WHERE r.run_id=${run} AND r.${sql(peer)}=${id} AND r.${sql(owner)}=f.${sql(peer)})`;
+    const data = await sql`SELECT f.${sql(peer)} AS peer, f.created_at AT TIME ZONE 'Asia/Shanghai' AS at,
+      ${mutual} AS mutual ${clause} ORDER BY f.created_at DESC, peer DESC LIMIT ${limit} OFFSET ${offset}`;
+    return {
+      rows: data.map(row => ({user_id:numericId(row.peer),created_at:row.at as Date})),
+      countRows: [{total:Number(count[0].n)}],
+      mutualSet: new Set(data.filter(row => row.mutual).map(row => numericId(row.peer))),
+    };
+  });
+}

@@ -1,3 +1,5 @@
+import { postgresMode } from '../infrastructure/da2/connection.ts';
+import { catalogManifest, openQuota } from '../infrastructure/da2/publication-catalog.ts';
 import { createHash } from "node:crypto";
 import { createReadStream, constants as fsConstants } from "node:fs";
 import { access, readFile, readdir, stat } from "node:fs/promises";
@@ -146,7 +148,8 @@ export const resolveTaikoV2ConstantsDataset = async () => {
       } satisfies FileInfo,
       stale: dataset.stale
     };
-  } catch {
+  } catch (error) {
+    if (postgresMode()) throw error;
     const filePath = DATASET_PATH_RESOLVERS.constants_id_v2();
     await ensureReadableFile(filePath);
     return {
@@ -193,8 +196,8 @@ export const enforceTaikoOpenQuota = async (
   const config = getTaikoOpenConfig();
   const limit = developerToken ? config.developerDailyLimit : config.dailyLimit;
   const dayKey = getUsageDayKey();
-  const db = getAccountDb();
-  const nextCount=await consumeOpenQuota(db,quotaSubject,apiName,dayKey,limit);
+  const nextCount=postgresMode() ? await openQuota(quotaSubject,apiName,limit)
+      : await consumeOpenQuota(getAccountDb(),quotaSubject,apiName,dayKey,limit);
   if (nextCount===0) {
     throw createError({ statusCode: 429, statusMessage: `当日请求次数已达上限（${limit}）` });
   }
@@ -237,7 +240,7 @@ export const resolveTaikoAssetBundleFile = async () => {
 
 export const buildTaikoOpenManifest = async (event: H3Event) => {
   const origin = buildViewerOrigin(event);
-  const datasets: Record<string, Record<string, string | number>> = {};
+  const datasets: Record<string, Record<string, string | number>> = postgresMode() ? await catalogManifest(origin) : {};
   for (const [name, resolver] of Object.entries(DATASET_PATH_RESOLVERS)) {
     if (name === "constants_id_v2") {
       const { info, stale } = await resolveTaikoV2ConstantsDataset();
@@ -251,6 +254,7 @@ export const buildTaikoOpenManifest = async (event: H3Event) => {
       };
       continue;
     }
+    if (postgresMode()) continue;
     const filePath = resolver();
     try {
       await ensureReadableFile(filePath);

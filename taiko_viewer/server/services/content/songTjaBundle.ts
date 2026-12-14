@@ -1,6 +1,8 @@
+import { publicChart } from '../../infrastructure/da2/catalog.ts';
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { execFile } from "node:child_process";
 import { constants as fsConstants } from "node:fs";
-import { access, readFile, stat } from "node:fs/promises";
+import { access, readFile, stat, realpath } from "node:fs/promises";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { getContentRuntimePaths, readJsonFile } from "./runtime";
@@ -156,8 +158,18 @@ const loadSongTjaIndex = async (forceRefresh = false): Promise<SongTjaIndexPaylo
 };
 
 // Timeline previews only need the verified chart, even if the audio is unavailable.
-export const resolveSongTjaPath = async (songId: number) =>
-  (await loadSongTjaIndex()).matches[String(songId)]?.tja_path;
+async function publishedMatch(songId: number) {
+  const chart = await publicChart(songId);
+  if (!chart?.path || !/\.tja$/i.test(chart.path) || isAbsolute(chart.path)) return null;
+  const base = chart.source === 'ourtaiko' ? '/run/taiko-public/ourtaiko' : '/run/taiko-public/ese';
+  const path = resolve(base, chart.path);
+  if (isPathOutsideBaseDir(base, path) || await realpath(path).catch(()=>null) !== path) return null;
+  return {tja_path:path, rel_path:chart.path};
+}
+
+export const resolveSongTjaPath = async (songId: number) => postgresMode()
+  ? (await publishedMatch(songId))?.tja_path
+  : (await loadSongTjaIndex()).matches[String(songId)]?.tja_path;
 
 const extractWaveField = (content: string) => {
   const normalized = String(content || "").replace(/^\uFEFF/, "");
@@ -185,6 +197,7 @@ const resolveBundleSourceFromMatch = async (match: SongTjaMatch): Promise<SongTj
       return null;
     }
 
+    if (postgresMode() && await realpath(audioPath) !== audioPath) return null;
     await ensureReadablePath(audioPath);
     return {
       tjaPath: match.tja_path,
@@ -198,6 +211,10 @@ const resolveBundleSourceFromMatch = async (match: SongTjaMatch): Promise<SongTj
 };
 
 export const resolveSongTjaBundleSource = async (songId: number): Promise<SongTjaBundleSource | null> => {
+  if (postgresMode()) {
+    const match = await publishedMatch(songId);
+    return match ? resolveBundleSourceFromMatch(match) : null;
+  }
   const payload = await loadSongTjaIndex();
   const match = payload.matches[String(songId)];
   if (!match) {

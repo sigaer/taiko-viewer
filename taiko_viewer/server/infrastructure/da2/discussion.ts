@@ -159,3 +159,13 @@ export function discussion(id: number, viewer?: number) {
     return { row: thread(row), posts };
   });
 }
+
+export function authorThreads(user:number) {
+  return transaction('community',async(sql,run)=>{
+    const rows=await sql`SELECT ${columns(sql)} FROM community.forum_threads t JOIN community.forum_sections s
+      ON s.run_id=t.run_id AND s.id=t.section_id
+      WHERE t.run_id=${run} AND t.author_user_id=${numericId(user)} AND t.status='published'
+      ORDER BY t.latest_post_at DESC,t.id DESC LIMIT 6`;
+    return rows.map(thread);
+  });
+}

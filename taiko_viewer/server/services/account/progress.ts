@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { getTaikoPython, getTaikoPythonEnv } from "~/server/utils/taiko-python";
 import { access } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
@@ -73,6 +75,11 @@ const ensureBindingWithUserdata = async (userId: number) => {
 let optionsCache: { expiresAt: number; value: ProgressOptions } | null = null;
 
 export const getProgressOptions = async (): Promise<ProgressOptions> => {
+  if (postgresMode()) {
+    const { rows } = await catalogDataset<ProgressOptions>('progress-options-v1', 1024*1024, 1);
+    if (rows.length!==1 || !rows[0].pages || !rows[0].stars.length) throw Error('Missing progress revision');
+    return rows[0];
+  }
   if (optionsCache && optionsCache.expiresAt > Date.now()) return optionsCache.value;
 
   const code = [
