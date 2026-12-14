@@ -39,3 +39,20 @@ def test_extension_replay():
             assert proof['rows'] == 1 and scan(batch, name, watermark, engine) == proof
             with pytest.raises(ValueError, match='watermark mismatch'):
                 scan(batch, name, dict(watermark, rows=0))
+
+
+def test_document_and_ambiguity():
+    from collections import defaultdict
+    from da2_identity.core_delta import projection
+    from da2_identity.delta import SOURCE
+
+    fields = SOURCE['web_user_accounts']['fields']
+    fixture = dict(id=42, username='Alice', email='test@example.invalid', password_hash='fixture',
+                   email_verified=1, created_at=datetime(2026, 12, 14), updated_at=datetime(2026, 12, 14))
+    seen = defaultdict(set)
+    row = tuple(fixture.get(k) for k in fields)
+    business, issues = projection('web_user_accounts', fields, [row], seen, 0)
+    assert not issues and 'export_line' not in business
+    fixture.update(id=43, username='alice', email='other@example.invalid')
+    _, conflicts = projection('web_user_accounts', fields, [tuple(fixture.get(k) for k in fields)], seen, 512)
+    assert conflicts == [('collation_candidate', 'username/512')]

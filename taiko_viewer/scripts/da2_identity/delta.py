@@ -91,7 +91,7 @@ def process(cur, watermarks, conn=None):
         proof = report[name]
         # Use per-table watermarks. Unchanged tables resume the same run on a later cut.
         engine = Engine(conn, SOURCE[name]['domain'], 'viewer-extension',
-                        name + '/' + watermarks[name]['sha256'], 'viewer-p512-v1')
+                        name + '/' + watermarks[name]['sha256'], 'viewer-p512-v1', resume_input=True)
         if scan(cur, name, watermarks[name], engine) != proof:
             raise ValueError('Viewer batch changed during import')
     return report
