@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { acceptanceTarget, viewerCredential } from './acceptance.ts';
 import postgres, { type TransactionSql } from 'postgres';
 import { realpathSync, statSync } from 'node:fs';
@@ -56,7 +57,36 @@ export async function closePostgres() {
   captured = undefined;
 }
 
+const trial = new AsyncLocalStorage<{domain: Domain, sql: Tx, run: string}>();
+
+/** Only the local maintenance harness uses this. No successful commit path. */
+export async function rollbackProbe(domain: 'identity' | 'community' | 'product', action: () => Promise<void>) {
+  const target = settings();
+  if (!target.pin || !target.acceptance || trial.getStore() || process.env.TAIKO_DA2_PROBE !== 'rollback')
+    throw Error('Invalid maintenance scope');
+  const rollback = new Error('Rollback complete');
+  try {
+    await execute(domain, async (sql, run) => {
+      await trial.run({domain, sql, run}, action);
+      throw rollback;
+    }, true);
+  } catch (error) {
+    if (error === rollback) return;
+    throw error;
+  }
+  throw Error('Missing rollback');
+}
+
 export async function transaction<T>(domain: Domain, action: (sql: Tx, run: string) => Promise<T>): Promise<T> {
+  const current = trial.getStore();
+  if (current?.domain === domain) {
+    if (settings().run !== current.run) throw Error('Changed maintenance run');
+    return action(current.sql, current.run);
+  }
+  return execute(domain, action, false);
+}
+
+async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Promise<T>, rollbackOnly: boolean): Promise<T> {
   const { host, port, database, run, key, pin, acceptance } = settings();
   captured = key;
   const connection =
@@ -81,7 +111,8 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
   connections.set(domain, connection);
   return (await connection.begin(async (sql) => {
     if (acceptance) {
-      await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`;
+      if (rollbackOnly) await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE`;
+      else await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`;
       const [server] = await sql`SELECT current_database() AS db, current_setting('cluster_name') AS cluster,
         current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login,
         current_setting('transaction_read_only') AS ro`;
@@ -91,7 +122,7 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
         server.listeners !== '' ||
         server.addr !== null ||
         server.login !== 'taiko_viewer' ||
-        server.ro !== 'on'
+        server.ro !== (rollbackOnly ? 'off' : 'on')
       )
         throw Error('Unexpected DA2 acceptance cluster');
     } else {
@@ -117,6 +148,8 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
     else throw Error('Unsupported DA2 domain');
     if (pin) {
       const [identity] = await sql`SELECT da2_endpoint.system_id() AS id`;
+      const [grant] = await sql`SELECT da2_endpoint.authorized_run()::text AS id`;
+      if (grant?.id !== run) throw Error('DA2 business grant mismatch');
       if (identity?.id !== pin) throw Error('DA2 production system identifier mismatch');
     }
     await sql`SET LOCAL search_path = pg_catalog`;

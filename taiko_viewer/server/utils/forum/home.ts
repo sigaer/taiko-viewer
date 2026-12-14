@@ -1,6 +1,8 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { leaderboard, highlightedTags } from '../../infrastructure/da2/discussion.ts';
 import type { H3Event } from "h3";
 import type { ForumHomePayload } from "~/types/forum";
-import { getAccountDb } from "~/server/utils/account-db";
+import { type DbRow, getAccountDb } from "~/server/utils/account-db";
 import {
   countUnreadNotifications,
   DEFAULT_AVATAR,
@@ -13,11 +15,11 @@ import {
 } from "../../internal/forum/shared";
 import { listForumSections, listForumThreads } from "./threads";
 
-const getLeaderboard = async () => {
+const legacygetLeaderboard = async () => {
   await ensureForumSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<
-    Array<{ author_user_id: number; threadCount: number; likeCount: number }>
+    DbRow<{ author_user_id: number; threadCount: number; likeCount: number }>[]
   >(
     `SELECT author_user_id, COUNT(*) AS threadCount, COALESCE(SUM(like_count), 0) AS likeCount
      FROM forum_threads
@@ -26,6 +28,11 @@ const getLeaderboard = async () => {
      ORDER BY threadCount DESC, likeCount DESC, author_user_id ASC
      LIMIT 6`
   );
+  return rows;
+};
+
+const getLeaderboard = async () => {
+  const rows = postgresMode() ? await leaderboard() : await legacygetLeaderboard();
   const badgeMap = await loadBadgeMap(rows.map((row) => row.author_user_id));
   return rows.map((row) => ({
     author: badgeMap.get(row.author_user_id) || {
@@ -43,16 +50,21 @@ const getLeaderboard = async () => {
   }));
 };
 
-const getHighlightedTags = async () => {
+const legacygetHighlightedTags = async () => {
   await ensureForumSchema();
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ tags_json: string | null }>>(
+  const [rows] = await db.execute<DbRow<{ tags_json: string | null }>[]>(
     `SELECT tags_json
      FROM forum_threads
      WHERE status = 'published'
      ORDER BY is_featured DESC, updated_at DESC
      LIMIT 40`
   );
+  return rows;
+};
+
+const getHighlightedTags = async () => {
+  const rows = postgresMode() ? await highlightedTags() : await legacygetHighlightedTags();
   const counter = new Map<string, number>();
   for (const row of rows) {
     for (const tag of parseJsonArray<string>(row.tags_json)) {
@@ -67,7 +79,7 @@ const getHighlightedTags = async () => {
 };
 
 export const getForumHome = async (event: H3Event): Promise<ForumHomePayload> => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const sections = await listForumSections();
   const viewer = await getViewer(event);
   const [featured, hot, guides, announcements, leaderboard, tags] = await Promise.all([

@@ -1,3 +1,4 @@
+import { forumProfile, blockedAuthors } from '../../infrastructure/da2/discussion.ts';
 import { badges, marks, unread, interactionStats, relationship } from '../../infrastructure/da2/social.ts';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {forum} from '../../infrastructure/da2/community.ts';
@@ -26,7 +27,7 @@ import {
   FORUM_THREAD_SORTS,
   FORUM_THREAD_TYPES
 } from "~/types/forum";
-import { DbRow, getAccountDb } from "~/server/utils/account-db";
+import { type DbRow, getAccountDb } from "~/server/utils/account-db";
 import { getAccountTitlesMap } from "~/server/utils/account-titles";
 import { getAccountProfile } from "~/server/utils/account/profile";
 import { getAccountUserFromEvent, requireAccountUser } from "~/server/utils/account/auth";
@@ -287,7 +288,7 @@ export const parseJsonArray = <T>(value: string | null | undefined, fallback: T[
 };
 
 export const buildSummaryFromBlocks = (blocks: ForumContentBlock[]) => {
-  const firstParagraph = blocks.find((block) => block.type === "paragraph" && block.text.trim());
+  const firstParagraph = blocks.find((block): block is Extract<ForumContentBlock, {type: "paragraph"}> => block.type === "paragraph" && Boolean(block.text.trim()));
   return clipText(firstParagraph?.text || "这是一篇新的太鼓讨论帖。", 120);
 };
 
@@ -436,6 +437,7 @@ export const extractMentions = (texts: string[]) => {
 };
 
 export const ensureForumProfile = async (userId: number) => {
+  if (postgresMode()) return forumProfile(userId);
   await ensureForumSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<ForumProfileRow>[]>(
@@ -445,7 +447,7 @@ export const ensureForumProfile = async (userId: number) => {
   if (rows.length) {
     return rows[0];
   }
-  const [countRows] = await db.execute<Array<{ total: number }>>(
+  const [countRows] = await db.execute<DbRow<{ total: number }>[]>(
     "SELECT COUNT(*) AS total FROM forum_user_profiles"
   );
   const role: ForumRole = Number(countRows[0]?.total || 0) === 0 ? "admin" : "user";
@@ -466,8 +468,9 @@ export const getViewer = async (event: H3Event) => {
 export const loadBlockedUserSet = async (userId?: number | null) => {
   const result = new Set<number>();
   if (!userId) return result;
+  if (postgresMode()) return blockedAuthors(userId);
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ blocked_user_id: number }>>(
+  const [rows] = await db.execute<DbRow<{ blocked_user_id: number }>[]>(
     "SELECT blocked_user_id FROM forum_user_blocks WHERE user_id = ?",
     [userId]
   );
@@ -483,7 +486,7 @@ export const loadThreadFavoriteSet = async (threadIds: number[], viewerUserId?: 
   if (postgresMode()) return marks('favorite', viewerUserId, threadIds);
   const placeholders = threadIds.map(() => "?").join(", ");
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ thread_id: number }>>(
+  const [rows] = await db.execute<DbRow<{ thread_id: number }>[]>(
     `SELECT thread_id FROM forum_thread_favorites WHERE user_id = ? AND thread_id IN (${placeholders})`,
     [viewerUserId, ...threadIds]
   );
@@ -500,7 +503,7 @@ export const loadBadgeMap = async (userIds: number[]) => {
   if (!deduped.length) return fallback;
   const placeholders = deduped.map(() => "?").join(", ");
   const rows = postgresMode() ? await badges(deduped) : (await getAccountDb().execute<
-    Array<{
+    DbRow<{
       id: number;
       username: string;
       avatar_url: string | null;
@@ -508,7 +511,7 @@ export const loadBadgeMap = async (userIds: number[]) => {
       taiko_id: string | null;
       verified_title: string | null;
       verified_titleplate_id: number | null;
-    }>
+    }>[]
   >(
     `SELECT a.id, a.username, a.avatar_url, p.role, b.taiko_id, b.verified_title, b.verified_titleplate_id
      FROM web_user_accounts a
@@ -622,7 +625,7 @@ export const loadThreadLikeSet = async (threadIds: number[], viewerUserId?: numb
   if (postgresMode()) return marks('thread', viewerUserId, threadIds);
   const placeholders = threadIds.map(() => "?").join(", ");
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ thread_id: number }>>(
+  const [rows] = await db.execute<DbRow<{ thread_id: number }>[]>(
     `SELECT thread_id FROM forum_thread_likes WHERE user_id = ? AND thread_id IN (${placeholders})`,
     [viewerUserId, ...threadIds]
   );
@@ -638,7 +641,7 @@ export const loadPostLikeSet = async (postIds: number[], viewerUserId?: number |
   if (postgresMode()) return marks('post', viewerUserId, postIds);
   const placeholders = postIds.map(() => "?").join(", ");
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ post_id: number }>>(
+  const [rows] = await db.execute<DbRow<{ post_id: number }>[]>(
     `SELECT post_id FROM forum_post_likes WHERE user_id = ? AND post_id IN (${placeholders})`,
     [viewerUserId, ...postIds]
   );
@@ -675,7 +678,7 @@ export const getThreadRowById = async (threadId: number) => {
 export const countUnreadNotifications = async (userId: number) => {
   if (postgresMode()) return unread(userId);
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ total: number }>>(
+  const [rows] = await db.execute<DbRow<{ total: number }>[]>(
     `SELECT COUNT(*) AS total
      FROM forum_notifications n
      WHERE n.user_id = ? AND n.is_read = 0
@@ -721,7 +724,7 @@ export const getUserInteractionStats = async (userId: number) => {
   if (postgresMode()) return interactionStats(userId);
   const db = getAccountDb();
   const [rows] = await db.execute<
-    Array<{
+    DbRow<{
       threadCount: number;
       repliedThreadCount: number;
       favoriteCount: number;
@@ -729,7 +732,7 @@ export const getUserInteractionStats = async (userId: number) => {
       followerCount: number;
       followingCount: number;
       blockedCount: number;
-    }>
+    }>[]
   >(
     `SELECT
         (SELECT COUNT(*) FROM forum_threads WHERE author_user_id = ? AND status = 'published') AS threadCount,
@@ -774,12 +777,12 @@ export const getRelationshipState = async (viewerUserId: number | null | undefin
   if (postgresMode()) return relationship(viewerUserId, targetUserId);
   const db = getAccountDb();
   const [rows] = await db.execute<
-    Array<{
+    DbRow<{
       isFollowing: number;
       isFollowedBy: number;
       isBlocked: number;
       isBlockedBy: number;
-    }>
+    }>[]
   >(
     `SELECT
         EXISTS(SELECT 1 FROM forum_user_follows WHERE follower_user_id = ? AND followed_user_id = ?) AS isFollowing,
@@ -820,7 +823,7 @@ export const createNotification = async (payload: {
   await ensureForumSchema();
   if (!FORUM_NOTIFICATION_TYPES.includes(payload.type)) return;
   const db = getAccountDb();
-  const [existingRows] = await db.execute<Array<{ id: number }>>(
+  const [existingRows] = await db.execute<DbRow<{ id: number }>[]>(
     `SELECT id FROM forum_notifications
      WHERE user_id = ? AND actor_user_id <=> ? AND type = ? AND thread_id <=> ? AND post_id <=> ? AND title = ? AND body = ?
        AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)
@@ -869,7 +872,7 @@ export const createMentionNotifications = async (payload: {
   if (!payload.usernames.length) return;
   const db = getAccountDb();
   const placeholders = payload.usernames.map(() => "?").join(", ");
-  const [rows] = await db.execute<Array<{ id: number; username: string }>>(
+  const [rows] = await db.execute<DbRow<{ id: number; username: string }>[]>(
     `SELECT id, username FROM web_user_accounts WHERE username IN (${placeholders})`,
     payload.usernames
   );

@@ -21,13 +21,30 @@ function logHash(log: SyncLogRow) {
     .digest('hex');
 }
 
+// The signed legacy log used this exact field order. Relational document paths
+// have no insertion order. Only the sealed core import uses this wire format.
+const legacyFields = ['targetId','label','ok','statusCode','message','receivedBytes','decompressedBytes','songCount'];
+function legacyResults(results: unknown) {
+  if (!Array.isArray(results)) throw unknownSync();
+  return JSON.stringify(results.map((row) => {
+    if (!row || typeof row !== 'object' || Object.keys(row).length !== legacyFields.length ||
+        !legacyFields.every((field) => Object.hasOwn(row, field))) throw unknownSync();
+    return Object.fromEntries(legacyFields.map((field)=>[field,row[field]]));
+  }));
+}
+
 async function load(sql: Tx, run: string, userId: number, id?: number): Promise<SyncLogRow | null> {
   const [row] =
-    await sql`SELECT * FROM product.web_data_sync_logs WHERE run_id=${run} AND user_id=${numericId(userId)}
+    await sql`SELECT l.*, EXISTS (SELECT FROM product.web_data_sync_receipts r
+      WHERE (r.run_id,r.user_id,r.taiko_id,r.log_id)=(l.run_id,l.user_id,l.taiko_id,l.id)) AS signed
+    FROM product.web_data_sync_logs l WHERE run_id=${run} AND user_id=${numericId(userId)}
     ${id === undefined ? sql`` : sql`AND id=${id}`} ORDER BY created_at DESC,id DESC LIMIT 1`;
   if (!row) return null;
-  const json = async (key: string) =>
-    JSON.stringify(await readDocument(sql, 'product', run, row.partition_key, key));
+  const json = async (key: string) => {
+    const value = await readDocument(sql, 'product', run, row.partition_key, key);
+    return row.partition_key.startsWith('core/web_data_sync_logs/') && key === row.result_json_document
+      && row.signed ? legacyResults(value) : JSON.stringify(value);
+  };
   return {
     id: numericId(row.id),
     user_id: userId,

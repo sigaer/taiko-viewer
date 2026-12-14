@@ -85,8 +85,9 @@ export const forum = {
   },
   feedback(user: number, content: string, contact: string, version: string, platform: string) {
     return transaction('community', async (sql, run) => {
-      await sql`INSERT INTO community.forum_feedback(run_id,partition_key,user_id,content,contact,app_version,platform)
+      const inserted = await sql`INSERT INTO community.forum_feedback(run_id,partition_key,user_id,content,contact,app_version,platform)
         VALUES (${run},'runtime',${numericId(user)},${content},${contact || null},${version || null},${platform || null})`;
+      if (inserted.count !== 1) throw Error('Feedback was not recorded');
     });
   },
 };

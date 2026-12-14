@@ -1,3 +1,4 @@
+import { threadPage, discussion } from '../../infrastructure/da2/discussion.ts';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { sections } from '../../infrastructure/da2/community.ts';
 import type { H3Event } from "h3";
@@ -5,8 +6,8 @@ import { createError } from "h3";
 import { generateForumThreadTitle } from "./thread-title";
 import { decideAuthorWrite, decideFloorDelete, FORUM_DELETED_STATUS, threadVisibleTo, type AuthorWriteDecision } from "./ownership";
 import type { ResultSetHeader } from "mysql2/promise";
-import type { ForumContentBlock, ForumThreadDetail, ForumThreadSort, ForumThreadType } from "~/types/forum";
-import { DbRow, getAccountDb } from "~/server/utils/account-db";
+import type { ForumContentBlock, ForumPostFloor, ForumPostReply, ForumThreadDetail, ForumThreadSort, ForumThreadType } from "~/types/forum";
+import { type DbRow, getAccountDb } from "~/server/utils/account-db";
 import { requireAccountUser } from "~/server/utils/account/auth";
 import {
   type PostRow,
@@ -74,8 +75,7 @@ export const listForumThreads = async (
     includeHidden?: unknown;
   }
 ) => {
-  await ensureForumSchema();
-  const db = getAccountDb();
+  if (!postgresMode()) await ensureForumSchema();
   const viewer = event ? await getViewer(event) : null;
   const viewerProfile = viewer ? await ensureForumProfile(viewer.id) : null;
   const page = Math.max(1, sanitizeInt(query.page, 1));
@@ -86,6 +86,20 @@ export const listForumThreads = async (
   const includeHidden =
     Boolean(query.includeHidden) &&
     ["moderator", "admin"].includes(viewerProfile?.role || "");
+  const songId = sanitizeInt(query.songId, 0);
+  const difficultyType = sanitizeInt(query.difficultyType, 0);
+  const kind = ["strategy", "discussion", "achievement", "official", "guide"].includes(String(query.threadType))
+    ? String(query.threadType) : "";
+  const offset = (page - 1) * pageSize;
+  if (scope && !viewer) throw createError({ statusCode: 401, statusMessage: "请先登录" });
+  if (postgresMode()) {
+    const { rows, total } = await threadPage({
+      section: String(query.sectionSlug || ""), kind, keyword, song: songId, difficulty: difficultyType,
+      sort, viewer: viewer?.id, hidden: includeHidden, scope, limit: pageSize, offset
+    });
+    return threadCards(rows, total, page, pageSize, sort, viewer?.id);
+  }
+  const db = getAccountDb();
   const filters: string[] = [
     includeHidden ? "t.status IN ('published', 'hidden')" : "t.status = 'published'"
   ];
@@ -97,20 +111,18 @@ export const listForumThreads = async (
     filters.push("s.slug = ?");
     params.push(String(query.sectionSlug));
   }
-  if (query.threadType && ["strategy", "discussion", "achievement", "official", "guide"].includes(String(query.threadType))) {
+  if (kind) {
     filters.push("t.thread_type = ?");
-    params.push(String(query.threadType));
+    params.push(kind);
   }
   if (keyword) {
     filters.push("t.title LIKE ?");
     params.push(`%${keyword}%`);
   }
-  const songId = sanitizeInt(query.songId, 0);
   if (songId > 0) {
     filters.push("t.song_id = ?");
     params.push(songId);
   }
-  const difficultyType = sanitizeInt(query.difficultyType, 0);
   if (difficultyType > 0 && difficultyType <= 5) {
     filters.push("t.difficulty_type = ?");
     params.push(difficultyType);
@@ -146,7 +158,6 @@ export const listForumThreads = async (
   }
 
   const whereSql = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
-  const offset = (page - 1) * pageSize;
   let orderSql = "ORDER BY t.is_pinned DESC, t.latest_post_at DESC, t.id DESC";
   if (scopedOrderSql) {
     orderSql = scopedOrderSql;
@@ -157,7 +168,7 @@ export const listForumThreads = async (
       "ORDER BY t.is_pinned DESC, (t.reply_count * 4 + t.like_count * 2 + FLOOR(t.view_count / 20)) DESC, t.latest_post_at DESC, t.id DESC";
   }
 
-  const [countRows] = await db.execute<Array<{ total: number }>>(
+  const [countRows] = await db.execute<DbRow<{ total: number }>[]>(
     `SELECT COUNT(*) AS total
      FROM (
        SELECT t.id
@@ -179,11 +190,15 @@ export const listForumThreads = async (
      LIMIT ${pageSize} OFFSET ${offset}`,
     params
   );
+  return threadCards(rows, countRows[0]?.total, page, pageSize, sort, viewer?.id);
+};
+
+async function threadCards(rows: ThreadRow[], total: number, page: number, pageSize: number, sort: ForumThreadSort, viewerId?: number) {
   const badgeMap = await loadBadgeMap(rows.map((row) => row.author_user_id));
-  const likedThreadIds = await loadThreadLikeSet(rows.map((row) => row.id), viewer?.id);
-  const favoritedThreadIds = await loadThreadFavoriteSet(rows.map((row) => row.id), viewer?.id);
+  const likedThreadIds = await loadThreadLikeSet(rows.map((row) => row.id), viewerId);
+  const favoritedThreadIds = await loadThreadFavoriteSet(rows.map((row) => row.id), viewerId);
   return {
-    total: sanitizeInt(countRows[0]?.total),
+    total: sanitizeInt(total),
     page,
     pageSize,
     sort,
@@ -194,13 +209,19 @@ export const listForumThreads = async (
 };
 
 export const getForumThreadDetail = async (event: H3Event, threadIdInput: unknown) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const threadId = sanitizeInt(threadIdInput, 0);
   if (threadId <= 0) {
     throw createError({ statusCode: 400, statusMessage: "帖子 ID 无效" });
   }
-  const db = getAccountDb();
   const viewer = await getViewer(event);
+  if (postgresMode()) {
+    const detail = await discussion(threadId, viewer?.id);
+    if (!detail) throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
+    // The acceptance connection is read-only. A page view never schedules a delayed write.
+    return renderThread(detail.row, detail.posts, viewer?.id);
+  }
+  const db = getAccountDb();
   const viewerProfile = viewer ? await ensureForumProfile(viewer.id) : null;
   const row = await getThreadRowById(threadId);
   if (!row) {
@@ -224,11 +245,16 @@ export const getForumThreadDetail = async (event: H3Event, threadIdInput: unknow
     [threadId]
   );
 
+  return renderThread(row, postRows, viewer?.id);
+};
+
+async function renderThread(row: ThreadRow, postRows: PostRow[], viewerId?: number) {
+  const threadId = row.id;
   const badgeMap = await loadBadgeMap([row.author_user_id, ...postRows.map((post) => post.author_user_id)]);
-  const likedThreadIds = await loadThreadLikeSet([threadId], viewer?.id);
-  const favoritedThreadIds = await loadThreadFavoriteSet([threadId], viewer?.id);
-  const likedPostIds = await loadPostLikeSet(postRows.map((post) => post.id), viewer?.id);
-  const blockedUserIds = await loadBlockedUserSet(viewer?.id);
+  const likedThreadIds = await loadThreadLikeSet([threadId], viewerId);
+  const favoritedThreadIds = await loadThreadFavoriteSet([threadId], viewerId);
+  const likedPostIds = await loadPostLikeSet(postRows.map((post) => post.id), viewerId);
+  const blockedUserIds = await loadBlockedUserSet(viewerId);
   const thread = await sanitizeThreadCard(row, badgeMap, likedThreadIds, favoritedThreadIds);
   const repliesByRoot = new Map<number, ForumPostReply[]>();
   const floors: ForumPostFloor[] = [];
@@ -482,7 +508,7 @@ export const createForumReply = async (event: H3Event, threadIdInput: unknown, p
       }
       rootPostId = parentPost.root_post_id || parentPost.id;
     } else {
-      const [rows] = await db.execute<Array<{ maxFloor: number | null }>>(
+      const [rows] = await db.execute<DbRow<{ maxFloor: number | null }>[]>(
         "SELECT MAX(floor_no) AS maxFloor FROM forum_posts WHERE thread_id = ? AND parent_post_id IS NULL",
         [threadId]
       );
@@ -574,7 +600,7 @@ export const toggleForumThreadLike = async (event: H3Event, threadIdInput: unkno
     throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
   }
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ id: number }>>(
+  const [rows] = await db.execute<DbRow<{ id: number }>[]>(
     "SELECT id FROM forum_thread_likes WHERE thread_id = ? AND user_id = ? LIMIT 1",
     [threadId, user.id]
   );
@@ -602,7 +628,7 @@ export const toggleForumThreadLike = async (event: H3Event, threadIdInput: unkno
       });
     }
   }
-  const [countRows] = await db.execute<Array<{ like_count: number }>>(
+  const [countRows] = await db.execute<DbRow<{ like_count: number }>[]>(
     "SELECT like_count FROM forum_threads WHERE id = ?",
     [threadId]
   );
@@ -618,7 +644,7 @@ export const toggleForumPostLike = async (event: H3Event, postIdInput: unknown) 
   await ensureForumProfile(user.id);
   const postId = sanitizeInt(postIdInput, 0);
   const db = getAccountDb();
-  const [postRows] = await db.execute<Array<PostRow & { thread_title: string }>>(
+  const [postRows] = await db.execute<DbRow<PostRow & { thread_title: string }>[]>(
     `SELECT p.*, t.title AS thread_title
      FROM forum_posts p
      INNER JOIN forum_threads t ON t.id = p.thread_id
@@ -630,7 +656,7 @@ export const toggleForumPostLike = async (event: H3Event, postIdInput: unknown) 
   if (!post) {
     throw createError({ statusCode: 404, statusMessage: "回复不存在" });
   }
-  const [likeRows] = await db.execute<Array<{ id: number }>>(
+  const [likeRows] = await db.execute<DbRow<{ id: number }>[]>(
     "SELECT id FROM forum_post_likes WHERE post_id = ? AND user_id = ? LIMIT 1",
     [postId, user.id]
   );
@@ -659,7 +685,7 @@ export const toggleForumPostLike = async (event: H3Event, postIdInput: unknown) 
       });
     }
   }
-  const [countRows] = await db.execute<Array<{ like_count: number }>>(
+  const [countRows] = await db.execute<DbRow<{ like_count: number }>[]>(
     "SELECT like_count FROM forum_posts WHERE id = ?",
     [postId]
   );
@@ -683,7 +709,7 @@ export const toggleForumThreadFavorite = async (
     throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
   }
   const db = getAccountDb();
-  const [rows] = await db.execute<Array<{ id: number }>>(
+  const [rows] = await db.execute<DbRow<{ id: number }>[]>(
     "SELECT id FROM forum_thread_favorites WHERE thread_id = ? AND user_id = ? LIMIT 1",
     [threadId, user.id]
   );
@@ -697,7 +723,7 @@ export const toggleForumThreadFavorite = async (
     await db.execute("INSERT INTO forum_thread_favorites (thread_id, user_id) VALUES (?, ?)", [threadId, user.id]);
     favorited = true;
   }
-  const [countRows] = await db.execute<Array<{ total: number }>>(
+  const [countRows] = await db.execute<DbRow<{ total: number }>[]>(
     "SELECT COUNT(*) AS total FROM forum_thread_favorites WHERE thread_id = ?",
     [threadId]
   );
