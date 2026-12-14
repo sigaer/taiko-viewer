@@ -1,27 +1,19 @@
 import { randomBytes } from 'node:crypto';
-import type { Pool, RowDataPacket } from 'mysql2/promise';
-import { readLogBatch, type LogCursor } from './traffic-log';
-import { addRequest, emptyMinute, parseAccessLine, summarizeMinute, TRAFFIC_SOURCE, DAY, MINUTE, REASONS, type TrafficMinute, type Reason } from './traffic-rules';
-import { dashboardDayKey } from './dashboard-time';
+import {transaction} from '../../infrastructure/da2/connection.ts';
+import {readTrafficState,ingestTraffic,readMinute,saveMinute,checkpoint,minutePage} from '../../infrastructure/da2/traffic.ts';
+import { readLogBatch, type LogCursor } from './traffic-log.ts';
+import { addRequest, emptyMinute, parseAccessLine, summarizeMinute, TRAFFIC_SOURCE, DAY, MINUTE, REASONS, type TrafficMinute, type Reason } from './traffic-rules.ts';
+import { dashboardDayKey } from './dashboard-time.ts';
 
 type State = { salt: string; cursor?: LogCursor; checkedAt?: string; lastLogAt?: string; firstLogAt?: string; backlog?: number; gapAt?: string; malformed?: number };
 const sqlTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 const minuteStart = (ms: number) => Math.floor(ms / MINUTE) * MINUTE;
-type StoredMinute = RowDataPacket & { bucket: string; extra_json: string };
-
-export function createTrafficStore(db: Pool, logPath: string, routePatterns: string[]) {
+export function createTrafficStore(logPath: string, routePatterns: string[]) {
   const routes = routePatterns.map(pattern => new RegExp(pattern));
   if (!routes.length) throw new Error('traffic_page_routes_missing');
   async function ingest(now = Date.now()) {
-    const connection = await db.getConnection();
-    let locked = false;
-    try {
-      const [locks] = await connection.query<RowDataPacket[]>("SELECT GET_LOCK(CONCAT('traffic:', LEFT(SHA2(DATABASE(),256),48)), 0) acquired");
-      locked = Number(locks[0].acquired) === 1;
-      if (!locked) return false;
-      await connection.beginTransaction();
-      const [states] = await connection.query<RowDataPacket[]>('SELECT state_json FROM web_admin_ingest_state WHERE source_key=?', [TRAFFIC_SOURCE]);
-      const state: State = states.length ? JSON.parse(states[0].state_json) : { salt: randomBytes(32).toString('hex') };
+    return ingestTraffic(async(sql,run)=>{
+      const state: State = (await readTrafficState(sql,run)) ?? {salt:randomBytes(32).toString('hex')};
       const batch = await readLogBatch(logPath, state.cursor);
       const buckets = new Map<number, TrafficMinute>();
       const cutoff = minuteStart(now - 30 * DAY);
@@ -36,46 +28,30 @@ export function createTrafficStore(db: Pool, logPath: string, routePatterns: str
         const minute = minuteStart(request.time);
         let bucket = buckets.get(minute);
         if (!bucket) {
-          const [rows] = await connection.query<RowDataPacket[]>("SELECT extra_json FROM web_admin_access_rollups WHERE source_key=? AND granularity='minute' AND bucket_start=?", [TRAFFIC_SOURCE, sqlTime(minute)]);
-          bucket = rows.length ? JSON.parse(rows[0].extra_json) : emptyMinute();
+          bucket = await readMinute(sql,run,sqlTime(minute)) ?? emptyMinute();
           buckets.set(minute, bucket!);
         }
         addRequest(bucket!, request, state.salt, routes);
       }
       for (const [time, bucket] of buckets) {
-        const summary = summarizeMinute(bucket);
-        await connection.query(`INSERT INTO web_admin_access_rollups
-          (source_key,granularity,bucket_start,metric_count,pv_count,uv_count,home_pv_count,extra_json)
-          VALUES (?,'minute',?,?,?,?,?,?) ON DUPLICATE KEY UPDATE metric_count=VALUES(metric_count),
-          pv_count=VALUES(pv_count),uv_count=VALUES(uv_count),home_pv_count=VALUES(home_pv_count),extra_json=VALUES(extra_json)`,
-        [TRAFFIC_SOURCE, sqlTime(time), bucket.raw, summary.pv, summary.ips.size, summary.homePv, JSON.stringify(bucket)]);
+        await saveMinute(sql,run,sqlTime(time),bucket);
       }
       state.cursor = batch.cursor;
       state.checkedAt = new Date(now).toISOString();
       state.backlog = batch.backlog;
       if (batch.gap) state.gapAt = state.checkedAt;
-      await connection.query(`INSERT INTO web_admin_ingest_state (source_key,state_json) VALUES (?,?)
-        ON DUPLICATE KEY UPDATE state_json=VALUES(state_json)`, [TRAFFIC_SOURCE, JSON.stringify(state)]);
-      await connection.query("DELETE FROM web_admin_access_rollups WHERE source_key=? AND bucket_start<? LIMIT 2000", [TRAFFIC_SOURCE, sqlTime(cutoff)]);
-      await connection.commit();
+      await checkpoint(sql,run,state);
       return batch.backlog > 0 && !batch.partialLine;
-    } catch (error) { await connection.rollback(); throw error; }
-    finally {
-      if (locked) await connection.query("SELECT RELEASE_LOCK(CONCAT('traffic:', LEFT(SHA2(DATABASE(),256),48)))").catch(() => {});
-      connection.release();
-    }
+    });
   }
 
   async function snapshot(now = Date.now()) {
     // A complete-minute window is exact and reproducible, unlike dropping the
     // partial first hour of a rolling 24-hour range.
     const end = minuteStart(now), start = end - DAY;
-    const connection = await db.getConnection();
-    try {
-      await connection.query('SET TRANSACTION READ ONLY');
-      await connection.beginTransaction();
-      const [states] = await connection.query<RowDataPacket[]>('SELECT state_json FROM web_admin_ingest_state WHERE source_key=?', [TRAFFIC_SOURCE]);
-      const state: Partial<State> = states.length ? JSON.parse(states[0].state_json) : {};
+    return transaction('admin',async(sql,run)=>{
+      await sql`SELECT pg_advisory_xact_lock_shared(hashtextextended(${run+"/traffic/"+TRAFFIC_SOURCE},0))`;
+      const state: Partial<State> = await readTrafficState(sql,run) ?? {};
       const make = () => ({ pv: 0, homePv: 0, ips: new Set<string>() });
       const hourly = new Map<number, ReturnType<typeof make>>();
       const daily = new Map<string, ReturnType<typeof make>>();
@@ -86,9 +62,7 @@ export function createTrafficStore(db: Pool, logPath: string, routePatterns: str
       const reasons: Partial<Record<Reason, number>> = {};
       let cursor = sqlTime(end - 30 * DAY - MINUTE), visitorsRead = 0;
       for (let page = 0; page < 340; page++) {
-        const [rows] = await connection.query<StoredMinute[]>(`SELECT DATE_FORMAT(bucket_start,'%Y-%m-%d %H:%i:%s') bucket, extra_json
-          FROM web_admin_access_rollups WHERE source_key=? AND granularity='minute' AND bucket_start>? AND bucket_start<?
-          ORDER BY bucket_start LIMIT 128`, [TRAFFIC_SOURCE, cursor, sqlTime(end)]);
+        const rows=await minutePage(sql,run,cursor,sqlTime(end));
         if (!rows.length) break;
         for (const row of rows) {
           const bucket: TrafficMinute = JSON.parse(row.extra_json);
@@ -109,7 +83,6 @@ export function createTrafficStore(db: Pool, logPath: string, routePatterns: str
         }
         cursor = rows[rows.length - 1].bucket;
       }
-      await connection.commit();
       const checked = state.checkedAt ? Date.parse(state.checkedAt) : 0;
       const complete24h = !!state.firstLogAt && Date.parse(state.firstLogAt) <= start && !(state.gapAt && Date.parse(state.gapAt) >= start);
       return {
@@ -125,8 +98,7 @@ export function createTrafficStore(db: Pool, logPath: string, routePatterns: str
           reasons: Object.entries(REASONS).map(([key, label]) => ({ key, label, count: reasons[key as Reason] || 0 }))
         }
       };
-    } catch (error) { await connection.rollback(); throw error; }
-    finally { connection.release(); }
+    });
   }
   return { ingest, snapshot };
 }

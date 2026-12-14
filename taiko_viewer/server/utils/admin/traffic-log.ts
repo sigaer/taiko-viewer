@@ -9,7 +9,11 @@ export async function readLogBatch(path: string, saved?: LogCursor, maxBytes = 8
   const current = await stat(path);
   let gap = false;
   if (saved && (current.ino !== saved.ino || current.dev !== saved.dev)) {
-    const names = (await readdir(dirname(path))).filter(name => name.startsWith(basename(path))).slice(0, 100);
+    // A service may read the named log without permission to enumerate unrelated sites.
+    const names = (await readdir(dirname(path)).catch((error:NodeJS.ErrnoException)=>{
+      if(error.code==='EACCES') return [] as string[];
+      throw error;
+    })).filter(name => name.startsWith(basename(path))).slice(0, 100);
     let found = false;
     for (const name of names) {
       const candidate = join(dirname(path), name);
