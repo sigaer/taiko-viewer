@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { accountStore } from "../../utils/account-db.ts";
 export { formatLocalTimestamp, writeUserdataWithHistory } from "../../infrastructure/taiko-publication/writer.ts";
 import { getRuntimePaths } from "../../infrastructure/runtime-paths.ts";
 import { requiresBindingReverification } from "./legacy-binding.ts";
@@ -16,7 +18,7 @@ import OSS from "ali-oss";
 import sharp from "sharp";
 import type { H3Event, MultiPartData } from "h3";
 import { createError, getCookie, getHeader, readMultipartFormData } from "h3";
-import { getRatingEntries, getSongCatalog as loadSongCatalog } from "~/server/services/content";
+import { getRatingEntries, getSongCatalog as loadSongCatalog } from "~/server/services/content/songs";
 import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import type { DbRow } from "~/server/utils/account-db";
 import { getDomainScoreReader } from "../../services/taiko-domain/read.ts";
@@ -439,6 +441,7 @@ export const loadConfigJson = async () => {
 };
 
 export const loadWahlapCookie = async () => {
+  if (postgresMode()) throw Error("External credentials disabled in DA2");
   const runtimeConfig = useRuntimeConfig();
   const fromRuntime = String(runtimeConfig.wahlapCookie || process.env.TAIKO_WAHLAP_COOKIE || "").trim();
   if (fromRuntime) return fromRuntime;
@@ -545,7 +548,8 @@ export const setCurrentBindingById = async (userId: number, bindingId: number) =
 
 export const getCurrentBindingRow = async (userId: number) => {
   await ensureAccountSchema();
-  return readViewerCurrentBinding(getAccountDb(), userId);
+  const db = accountStore();
+  return "binding" in db ? db.binding(userId) : readViewerCurrentBinding(db,userId);
 };
 
 export const getSongCatalog = async () => {

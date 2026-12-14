@@ -1,8 +1,9 @@
+import { product } from "../../infrastructure/da2/product.ts";
 import { createAccountSession, setAccountSessionCookie } from "./session";
 import type { H3Event } from "h3";
 import { createError, deleteCookie } from "h3";
 import type { ResultSetHeader } from "mysql2/promise";
-import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
+import { accountStore, DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import { recordDailyActivity } from "~/server/services/user-activity/daily-activity";
 import {
   type AccountRow,
@@ -44,9 +45,9 @@ const consumeEmailCode = async (
   await db.execute(`UPDATE ${table} SET consumed_at = NOW() WHERE id = ?`, [rows[0].id]);
 };
 
-const createAndSetSession = async (event: H3Event, userId: number) => {
+const createAndSetSession = async (event: H3Event, user: AccountRow) => {
   await ensureAccountSchema();
-  const session = await createAccountSession(getAccountDb(), userId);
+  const session = await createAccountSession(accountStore(), user.id, user.password_hash);
   setAccountSessionCookie(event, session);
   return session;
 };
@@ -168,18 +169,16 @@ export const loginAccount = async (event: H3Event, payload: { identifier: unknow
   ensureNonEmpty(identifier, "请输入用户名或邮箱");
   ensureNonEmpty(password, "请输入密码");
 
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<AccountRow>[]>(
-    "SELECT * FROM web_user_accounts WHERE username = ? OR email = ? LIMIT 1",
-    [identifier, normalizeEmail(identifier)]
-  );
-  const user = rows[0];
+  const db = accountStore();
+  const user = "passwordAccount" in db ? await db.passwordAccount(identifier,normalizeEmail(identifier)) :
+    (await db.execute<DbRow<AccountRow>[]>("SELECT * FROM web_user_accounts WHERE username = ? OR email = ? LIMIT 1",
+      [identifier, normalizeEmail(identifier)]))[0][0];
   if (!user || !(await verifyPasswordHash(password, user.password_hash))) {
     throw createError({ statusCode: 401, statusMessage: "用户名或密码错误" });
   }
 
-  await db.execute("DELETE FROM web_user_sessions WHERE user_id = ? AND expires_at < NOW()", [user.id]);
-  const session = await createAndSetSession(event, user.id);
+  if ("execute" in db) await db.execute("DELETE FROM web_user_sessions WHERE user_id = ? AND expires_at < NOW()", [user.id]);
+  const session = await createAndSetSession(event, user);
   return {
     user: sanitizePublicUser(user),
     ...session
@@ -190,8 +189,9 @@ export const logoutAccount = async (event: H3Event) => {
   await ensureAccountSchema();
   const token = readSessionTokenFromEvent(event);
   if (token) {
-    const db = getAccountDb();
-    await db.execute("DELETE FROM web_user_sessions WHERE session_token = ?", [token]);
+    const db = accountStore();
+    if ("revoke" in db) await db.revoke(token);
+    else await db.execute("DELETE FROM web_user_sessions WHERE session_token = ?", [token]);
   }
   deleteCookie(event, SESSION_COOKIE_NAME, { path: "/" });
   return { ok: true };
@@ -233,7 +233,13 @@ export const getAccountUserFromEvent = async (event: H3Event) => {
     return null;
   }
   await ensureAccountSchema();
-  const db = getAccountDb();
+  const db = accountStore();
+  if ("session" in db) {
+    const row = await db.session(token);
+    if (!row) deleteCookie(event, SESSION_COOKIE_NAME, { path: "/" });
+    else await product.recordActivity(row.id).catch(() => false);
+    return row;
+  }
   const [rows] = await db.execute<DbRow<AccountRow & SessionRow>[]>(
     `SELECT a.*, s.session_token, s.user_id, s.expires_at
      FROM web_user_sessions s

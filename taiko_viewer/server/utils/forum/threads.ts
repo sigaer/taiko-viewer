@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { sections } from '../../infrastructure/da2/community.ts';
 import type { H3Event } from "h3";
 import { createError } from "h3";
 import { generateForumThreadTitle } from "./thread-title";
@@ -5,7 +7,7 @@ import { decideAuthorWrite, decideFloorDelete, FORUM_DELETED_STATUS, threadVisib
 import type { ResultSetHeader } from "mysql2/promise";
 import type { ForumContentBlock, ForumThreadDetail, ForumThreadSort, ForumThreadType } from "~/types/forum";
 import { DbRow, getAccountDb } from "~/server/utils/account-db";
-import { requireAccountUser } from "~/server/utils/account";
+import { requireAccountUser } from "~/server/utils/account/auth";
 import {
   type PostRow,
   type SectionRow,
@@ -42,6 +44,7 @@ import {
 } from "../../internal/forum/shared";
 
 export const listForumSections = async () => {
+  if (postgresMode()) return (await sections()).map(sanitizeSection);
   await ensureForumSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<SectionRow>[]>(

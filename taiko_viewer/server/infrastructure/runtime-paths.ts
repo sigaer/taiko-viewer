@@ -1,7 +1,13 @@
+import { postgresMode } from './da2/connection.ts';
+import { isolatedWorker } from './da2/worker-environment.ts';
 import { resolve } from "node:path";
 
 // Host configuration is shared by product adapters and storage composition.
 export function getRuntimePaths() {
+  if (postgresMode()) {
+    const {TAIKO_CENTER_ROOT:repoRoot,TAIKO_USERDATA_DIR:userdataDir}=isolatedWorker().env;
+    return {repoRoot,userdataDir,configPath:resolve(repoRoot,"disabled"),cacheDir:resolve(repoRoot,"cache")};
+  }
   const runtimeConfig = useRuntimeConfig();
   const repoRoot = String(runtimeConfig.repoRoot || process.env.TAIKO_REPO_ROOT || resolve(process.cwd(), ".."));
   const userdataDir = String(runtimeConfig.userdataDir || process.env.TAIKO_USERDATA_DIR || resolve(repoRoot, "userdata"));

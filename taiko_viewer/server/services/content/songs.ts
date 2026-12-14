@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import type {
   HomeContentPayload,
   RatingContentItem,
@@ -28,6 +30,7 @@ const normalizeShelfStatus = (value: SongCatalogItem["shelf_status"]) => {
 };
 
 export const getSongCatalog = async () => {
+  if (postgresMode()) return (await catalogDataset<SongCatalogItem>("song_data.json",8*1024*1024,10000)).rows;
   const { songDataPath } = getContentRuntimePaths();
   const result = await readCachedJsonFile<SongCatalogItem[]>(songCatalogCache, songDataPath);
   songCatalogCache = result.cache;
@@ -40,6 +43,11 @@ export const resolveCatalogSongId = async (id: number) => {
 };
 
 export const getRatingEntries = async () => {
+  if (postgresMode()) {
+    // Ordinal zero is the dataset metadata, followed by the ordered song records.
+    const data = await catalogDataset<RatingContentItem>("rating_structured_with_ids.json",64*1024*1024,100000);
+    return data.rows.slice(1);
+  }
   const { ratingStructPath } = getContentRuntimePaths();
   const result = await readCachedJsonFile<{ songs?: Record<string, RatingContentItem> | RatingContentItem[] }>(
     ratingEntriesCache ? { mtimeMs: ratingEntriesCache.mtimeMs, data: { songs: ratingEntriesCache.data } } : null,

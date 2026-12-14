@@ -193,3 +193,32 @@ def test_audited_sql_shapes():
                 with transaction(conn, domain, "loader") as cur:
                     cur.execute(f"SELECT count(*) FROM {domain}.{table} WHERE run_id=%s", (e.run,))
                     assert cur.fetchone() == (counts[table],)
+
+
+def test_joint_activation_preserves_revocation():
+    from da2.db import laboratory, transaction
+    from da2_identity import setup, ingest, PRODUCT
+    from da2_identity.activation import promote
+    from da2_identity.repository import IdentityRepository
+
+    with laboratory() as conn:
+        for d in ("identity", "product"):
+            setup(conn, d)
+        snap, target = str(uuid4()), str(uuid4())
+        src, _ = ingest(conn, "identity", snap, fixtures())
+        other, _ = ingest(conn, "product", str(uuid4()), {name: [] for name in PRODUCT})
+        with pytest.raises(ValueError, match="watermarks"):
+            promote(conn, src, other, target)
+        with transaction(conn, "identity", "loader") as cur:
+            cur.execute("SELECT count(*) FROM identity.migration_run WHERE run_id=%s", (target,))
+            assert cur.fetchone() == (0,)
+        product, _ = ingest(conn, "product", snap, {name: [] for name in PRODUCT})
+        assert promote(conn, src, product, target)
+        repo = IdentityRepository(conn, target)
+        assert repo.subject(TOKEN) == UID
+        assert repo.revoke(TOKEN)
+        assert not promote(conn, src, product, target)
+        assert repo.subject(TOKEN) is None
+        assert IdentityRepository(conn, src).revoke(TOKEN)
+        with pytest.raises(ValueError, match="advanced"):
+            promote(conn, src, product, str(uuid4()))

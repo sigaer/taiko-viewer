@@ -91,7 +91,7 @@ async function runScope<T>(options: SourceOptions, mode: "read" | "write", task:
       baseSequence = lease.view?.sequence || 0;
       const staged = new Map<string, PublicationReference | null>();
       scope = { root: options.root, repoRoot: options.repoRoot, identity: options.identity, lease, staged, rollback: [], replaceHistory: false, mode, active: true, reader: undefined as unknown as ScoreReadPort };
-      scope.reader = createPublicationScoreReader({ ...options, assertActive: () => assertScope(scope!), staged, view: () => lease.view, historyReplaced: () => scope!.replaceHistory });
+      scope.reader = createPublicationScoreReader({ ...options, readObject:lease.readObject, assertActive: () => assertScope(scope!), staged, view: () => lease.view, historyReplaced: () => scope!.replaceHistory });
       try {
         result = await scopes.run(scope, task);
         assertScope(scope);

@@ -1,3 +1,5 @@
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { product } from "../../infrastructure/da2/product.ts";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { H3Event, MultiPartData } from "h3";
@@ -306,6 +308,7 @@ export const sendDeveloperRejectedMail = async (payload: {
 };
 
 export const getActiveDeveloperTokenRow = async (userId: number) => {
+  if (postgresMode()) return product.token({userId});
   await ensureAccountSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<DeveloperTokenRow>[]>(
@@ -319,6 +322,7 @@ export const getDeveloperTokenRowByHash = async (tokenInput: string) => {
   await ensureAccountSchema();
   const token = String(tokenInput || "").trim();
   ensureNonEmpty(token, "缺少开发者 token");
+  if (postgresMode()) return product.token({hash:sha256(token)});
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<DeveloperTokenRow>[]>(
     "SELECT * FROM web_developer_tokens WHERE token_hash = ? AND status = 'active' LIMIT 1",
@@ -328,6 +332,7 @@ export const getDeveloperTokenRowByHash = async (tokenInput: string) => {
 };
 
 export const touchDeveloperToken = async (tokenId: number) => {
+  if (postgresMode()) return product.touch(tokenId);
   await ensureAccountSchema();
   const db = getAccountDb();
   await db.execute("UPDATE web_developer_tokens SET last_used_at = NOW() WHERE id = ?", [tokenId]);

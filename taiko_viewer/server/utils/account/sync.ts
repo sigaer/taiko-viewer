@@ -1,3 +1,4 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import type { H3Event } from "h3";
 import { createError } from "h3";
 import {
@@ -32,6 +33,18 @@ import { requiresBindingReverification } from '../../internal/account/legacy-bin
 
 export const getAccountSyncOverview = async (event: H3Event) => {
   const user = await requireAccountUser(event);
+  if (postgresMode()) {
+    const binding = await getCurrentBindingRow(user.id);
+    const [cooldown, log, hasUserdata] = await Promise.all([
+      getSyncCooldownState(user.id), getLastSyncLogRow(user.id),
+      binding && !requiresBindingReverification(binding) ? userdataFileExists(binding.taiko_id) : false
+    ]);
+    // Upstream acquisition is deliberately disabled in rehearsal.
+    return {currentBinding:binding ? sanitizeBinding(binding) : null,hasUserdata,
+      canSyncFromWahlap:false,scoreTokenAvailable:false,scoreToken:null,targets:toPublicSyncTargets(await loadSyncTargets()),
+      cooldownRemainingSeconds:cooldown.remainingSeconds,cooldownUntil:cooldown.availableAt,
+      lastSync:toPublicSyncLog(log)};
+  }
   return withViewerCurrentSource(user.id, "read", async (currentBinding, db) => {
     const [cooldown, lastLogRow, wahlapCookie] = await Promise.all([
       getSyncCooldownState(user.id, db),
@@ -66,13 +79,6 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
   const userId = user.id;
   const { db, binding: currentBinding } = await captureAccountSyncOwner(userId);
   if (payload.profileId !== undefined && payload.profileId !== String(currentBinding.id)) throw createError({ statusCode: 409, statusMessage: 'profile-changed' });
-  const wahlapCookie = await loadWahlapCookie().catch(() => "");
-  if (!String(wahlapCookie || "").trim()) {
-    throw createError({
-      statusCode: 503,
-      statusMessage: "服务端暂未配置鼓众广场访问凭据，暂时无法拉取成绩，请联系管理员"
-    });
-  }
   const requestedIds = Array.from(
     new Set(
       (Array.isArray(payload.targetIds) ? payload.targetIds : [])
@@ -82,6 +88,20 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
   );
   if (!requestedIds.length) {
     throw createError({ statusCode: 400, statusMessage: "请至少选择一个同步目标" });
+  }
+  if ("binding" in db) {
+    const log = await dispatchOwnedAccountSync(userId, db, currentBinding, requestedIds, payload.requestId);
+    if ((await requireAccountUser(event)).id !== userId) throw createError({ statusCode:401, statusMessage:"请重新登录" });
+    // Goal evaluation requires a migrated evidence reader. Never consult legacy userdata here.
+    return {ok:true, currentBinding:sanitizeBinding(currentBinding), log:toPublicSyncLog(log),
+      goalEvaluation:{profileId:String(currentBinding.id), outcome:'evaluation-error' as const, activeGoal:null, recentCompletedGoal:null}};
+  }
+  const wahlapCookie = await loadWahlapCookie().catch(() => "");
+  if (!String(wahlapCookie || "").trim()) {
+    throw createError({
+      statusCode: 503,
+      statusMessage: "服务端暂未配置鼓众广场访问凭据，暂时无法拉取成绩，请联系管理员"
+    });
   }
   const targets = await loadSyncTargets();
   const targetMap = new Map(targets.map((target) => [target.id, target]));

@@ -1,3 +1,6 @@
+import { postgresMode } from '../da2/connection.ts';
+import { isolatedWorker } from '../da2/worker-environment.ts';
+import { objectReader } from '../da2/publication.ts';
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { assertScoreIdentity } from "../../domain/file-score-reader.ts";
 import { getPublicationPython } from "./python.ts";
@@ -25,6 +28,7 @@ export class PublicationUnavailableError extends Error {
 
 export type PublicationLease = {
   view: PublicationManifest | null;
+  readObject?: ReturnType<typeof objectReader>;
   alive: () => boolean;
   fileTimes: (key:string) => Promise<{mtime:number;ctime:number}>;
   put: (key: string, body: string) => Promise<PublicationReference>;
@@ -49,10 +53,11 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
   let python: string;
   try { python = getPublicationPython(options.python); }
   catch { throw new PublicationUnavailableError(); }
+  const worker = postgresMode() ? isolatedWorker() : null;
   const child: ChildProcessWithoutNullStreams = spawn(python, [
-    "-I", "-m", "taiko_store.bridge", "--root", options.root, "--identity", options.identity,
+    "-I", "-m", "taiko_store.bridge", "--root", worker?.env.TAIKO_USERDATA_DIR ?? options.root, "--identity", options.identity,
     "--mode", options.mode, "--lifetime", String(lifetime)
-  ], { cwd: options.repoRoot, stdio: ["pipe", "pipe", "pipe"] });
+  ], { ...(worker ?? {cwd:options.repoRoot}), stdio: ["pipe", "pipe", "pipe"] });
   let pending: Deferred | undefined;
   let failed = false;
   let closing = false;
@@ -130,7 +135,11 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
   try {
     const ready = await expect();
     if (ready.ready !== true || ready.schema !== 1 || ready.view === undefined) throw new PublicationUnavailableError();
+    if (worker && (ready.storage !== 'postgres' || (ready.view && ready.view.identity !== options.identity))) {
+      throw new PublicationUnavailableError();
+    }
     const lease: PublicationLease = {
+      readObject: worker ? objectReader(send) : undefined,
       view: ready.view,
       alive: () => !failed && !closed && !closing,
       async fileTimes(key){

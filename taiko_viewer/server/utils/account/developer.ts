@@ -1,3 +1,5 @@
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { product } from "../../infrastructure/da2/product.ts";
 import {sanitizeDeveloperScores} from '../../infrastructure/account/developer-score-dto';
 import { readAuthorizedSourceUserdata } from "../../services/account/source-access.ts";
 import { privateSourceResponse } from "../../infrastructure/account/private-source-response.ts";
@@ -33,7 +35,6 @@ import {
   touchDeveloperToken,
   uploadDeveloperApplicationImages
 } from "~/server/internal/account/developer";
-import { enforceTaikoOpenQuota } from "~/server/utils/taiko-open";
 import { requireAccountUser } from "./auth";
 
 type DeveloperApplicationJoinedRow = DeveloperApplicationRow & {
@@ -105,6 +106,7 @@ export const requireDeveloperReviewer = async (event: H3Event) => {
 };
 
 const revokeActiveDeveloperTokens = async (userId: number) => {
+  if (postgresMode()) return product.revoke(userId);
   await ensureAccountSchema("source");
   const db = getAccountDb();
   await db.execute(
@@ -288,6 +290,7 @@ export const requireDeveloperToken = async (event: H3Event) => {
 
 export const getDeveloperUserdataByUserid = async (event: H3Event, useridInput: unknown) => {
   try {
+    const { enforceTaikoOpenQuota } = await import("~/server/utils/taiko-open");
     await enforceTaikoOpenQuota(event, "developer_userdata");
     const userid = String(useridInput || "").trim();
     ensureNonEmpty(userid, "缺少 userid");

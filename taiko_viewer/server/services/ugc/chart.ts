@@ -1,3 +1,6 @@
+import { createError } from 'h3';
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { lookupChart } from '../../infrastructure/da2/community.ts';
 import type { ChartDifficultyCode, ChartUgcStatus } from "../../../types/ugc";
 import { isChartDifficultyCode } from "./constants";
 import { ensureUgcSchema, getUgcDb, type UgcDbRow } from "../../utils/ugc-db";
@@ -38,18 +41,7 @@ export const resolveChart = async (
   options: { allowInactive?: boolean } = {}
 ): Promise<ResolvedUgcChart> => {
   const { songId, difficultyCode } = assertChartLookupInput(songIdInput, difficultyInput);
-  await ensureUgcSchema();
-  const db = getUgcDb();
-  const [rows] = await db.execute<UgcDbRow<ChartRow>[]>(
-    `SELECT chart_id AS chartId, song_id AS songId, difficulty_code AS difficultyCode,
-            source_key AS sourceKey, catalog_revision AS catalogRevision, status
-       FROM ugc_charts
-      WHERE song_id = ? AND difficulty_code = ?
-      ORDER BY chart_id ASC
-      LIMIT 1`,
-    [songId, difficultyCode]
-  );
-  const row = rows[0];
+  const row = postgresMode() ? await lookupChart(songId,difficultyCode) : await readChartRow(songId,difficultyCode);
   if (!row) throw createError({ statusCode: 404, statusMessage: "谱面不存在" });
   if (row.status !== "active" && !options.allowInactive) {
     throw createError({ statusCode: 410, statusMessage: "谱面当前不可用" });
@@ -63,3 +55,18 @@ export const resolveChart = async (
     status: row.status
   };
 };
+
+async function readChartRow(songId:number,difficultyCode:number) {
+  await ensureUgcSchema();
+  const db = getUgcDb();
+  const [rows] = await db.execute<UgcDbRow<ChartRow>[]>(
+    `SELECT chart_id AS chartId, song_id AS songId, difficulty_code AS difficultyCode,
+            source_key AS sourceKey, catalog_revision AS catalogRevision, status
+       FROM ugc_charts
+      WHERE song_id = ? AND difficulty_code = ?
+      ORDER BY chart_id ASC
+      LIMIT 1`,
+    [songId, difficultyCode]
+  );
+  return rows[0];
+}

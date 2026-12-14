@@ -1,7 +1,8 @@
+import { consent } from '../../infrastructure/da2/oidc.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { createError, getCookie, getHeader, send, sendRedirect, setHeader, type H3Event } from 'h3';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
-import { getAccountDb } from '../../utils/account-db';
+import { accountStore } from '../../utils/account-db';
 import { authorizationBinding } from './adapter';
 import { canonicalViewerSubject, findViewerOidcAccount } from './account';
 import { getViewerProvider } from './provider';
@@ -11,7 +12,9 @@ const escape = (value: unknown) => String(value).replace(/[&<>"']/g, c => ({'&':
 export async function browserAccount(event: H3Event) {
   const token = getCookie(event, 'stv_session');
   if (!token || token.length > 512) return null;
-  const [rows] = await getAccountDb().execute<RowDataPacket[]>(`SELECT CAST(a.id AS CHAR) subject,a.username
+  const db = accountStore();
+  if ("browser" in db) return db.browser(token);
+  const [rows] = await db.execute<RowDataPacket[]>(`SELECT CAST(a.id AS CHAR) subject,a.username
     FROM web_user_sessions s JOIN web_user_accounts a ON a.id=s.user_id
     WHERE s.session_token=? AND s.expires_at>NOW() LIMIT 1`, [token]);
   const subject = canonicalViewerSubject(rows[0]?.subject);
@@ -32,16 +35,20 @@ export async function handleViewerInteraction(event: H3Event, uid: string) {
     if (event.method !== 'GET') throw createError({statusCode:401,statusMessage:'Viewer session expired'});
     return sendRedirect(event, `/account/login?redirect=${encodeURIComponent(target)}`);
   }
-  const db = getAccountDb();
+  const db = accountStore();
   if (event.method === 'GET') {
     const csrf = randomBytes(32).toString('base64url');
-    await db.execute(`INSERT INTO web_oidc_provider_consent (interaction_id,csrf_hash,subject,session_hash,expires_at)
-      VALUES (?,?,?,?,UNIX_TIMESTAMP()+600) ON DUPLICATE KEY UPDATE
-      csrf_hash=IF(subject=VALUES(subject) AND session_hash=VALUES(session_hash),VALUES(csrf_hash),csrf_hash)`,
-    [uid,hash(csrf),account.subject,account.sessionHash]);
-    const [rows] = await db.execute<RowDataPacket[]>('SELECT csrf_hash,subject,session_hash FROM web_oidc_provider_consent WHERE interaction_id=? AND expires_at>UNIX_TIMESTAMP()', [uid]);
-    if (rows[0]?.csrf_hash !== hash(csrf) || rows[0]?.subject !== account.subject || rows[0]?.session_hash !== account.sessionHash)
-      throw createError({statusCode:409,statusMessage:'Viewer session changed; restart authorization'});
+    if ("oidcSubject" in db) {
+      if (!await consent.offer(uid,hash(csrf),account)) throw createError({statusCode:409,statusMessage:'Viewer session changed; restart authorization'});
+    } else {
+      await db.execute(`INSERT INTO web_oidc_provider_consent (interaction_id,csrf_hash,subject,session_hash,expires_at)
+        VALUES (?,?,?,?,UNIX_TIMESTAMP()+600) ON DUPLICATE KEY UPDATE
+        csrf_hash=IF(subject=VALUES(subject) AND session_hash=VALUES(session_hash),VALUES(csrf_hash),csrf_hash)`,
+      [uid,hash(csrf),account.subject,account.sessionHash]);
+      const [rows] = await db.execute<RowDataPacket[]>('SELECT csrf_hash,subject,session_hash FROM web_oidc_provider_consent WHERE interaction_id=? AND expires_at>UNIX_TIMESTAMP()', [uid]);
+      if (rows[0]?.csrf_hash !== hash(csrf) || rows[0]?.subject !== account.subject || rows[0]?.session_hash !== account.sessionHash)
+        throw createError({statusCode:409,statusMessage:'Viewer session changed; restart authorization'});
+    }
     const scope = String(details.params.scope || '');
     const oidcAccount = await findViewerOidcAccount(db, account.subject, 'OurTaiko');
     if (!oidcAccount) throw createError({statusCode:401});
@@ -76,9 +83,9 @@ export async function handleViewerInteraction(event: H3Event, uid: string) {
   if (params.getAll('csrf').length !== 1 || params.getAll('decision').length !== 1) throw createError({statusCode:400});
   const body = {csrf:params.get('csrf'),decision:params.get('decision')};
   if (typeof body?.csrf !== 'string' || body.csrf.length > 128 || !['allow','deny'].includes(body.decision)) throw createError({statusCode:400});
-  const [deleted] = await db.execute<ResultSetHeader>(`DELETE FROM web_oidc_provider_consent WHERE interaction_id=? AND csrf_hash=?
-    AND subject=? AND session_hash=? AND expires_at>UNIX_TIMESTAMP()`, [uid,hash(body.csrf),account.subject,account.sessionHash]);
-  if (deleted.affectedRows !== 1) throw createError({statusCode:409,statusMessage:'Authorization expired or Viewer session changed'});
+  const accepted = "oidcSubject" in db ? await consent.take(uid,hash(body.csrf),account) : (await db.execute<ResultSetHeader>(`DELETE FROM web_oidc_provider_consent WHERE interaction_id=? AND csrf_hash=?
+    AND subject=? AND session_hash=? AND expires_at>UNIX_TIMESTAMP()`, [uid,hash(body.csrf),account.subject,account.sessionHash]))[0].affectedRows === 1;
+  if (!accepted) throw createError({statusCode:409,statusMessage:'Authorization expired or Viewer session changed'});
   if (body.decision === 'deny') {
     await provider.interactionFinished(req,res,{error:'access_denied',error_description:'Authorization declined'},{mergeWithLastSubmission:false});
     return;

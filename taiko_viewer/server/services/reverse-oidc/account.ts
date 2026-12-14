@@ -1,3 +1,4 @@
+import type { identity } from '../../infrastructure/da2/identity.ts';
 /** Stable Viewer identity and scope-limited claims.
  * Protocol handling and session-bound consent live in provider.ts/interaction.ts.
  */
@@ -48,17 +49,16 @@ export function projectViewerOidcClaims(row: ViewerAccountClaimRow, scope: strin
   return result;
 }
 
-export async function findViewerOidcAccount(db: Pick<Pool, "execute">, candidate: unknown, clientId = "") {
+export async function findViewerOidcAccount(db: Pick<Pool, "execute"> | typeof identity, candidate: unknown, clientId = "") {
   const sub = canonicalViewerSubject(candidate);
   if (!sub || clientId !== "OurTaiko") return undefined;
-  const [rows] = await db.execute<DbRow<ViewerAccountClaimRow>[]>(
+  const row = "oidcSubject" in db ? (await db.oidcSubject(sub,OURTAIKO_IDENTITY_ISSUER)) as ViewerAccountClaimRow : (await db.execute<DbRow<ViewerAccountClaimRow>[]>(
     `SELECT CAST(a.id AS CHAR) id,a.username,a.email,a.email_verified,CAST(i.subject AS CHAR) ourtaiko_subject
       FROM web_user_accounts a LEFT JOIN web_external_identities i
         ON i.user_id=a.id AND i.issuer=?
       WHERE a.id=CAST(? AS UNSIGNED) LIMIT 1`,
     [OURTAIKO_IDENTITY_ISSUER, sub]
-  );
-  const row = rows[0];
+  ))[0][0];
   // CAST the DB integer to string and compare exactly; never let a rounded
   // JavaScript Number become a cross-service identity.
   if (!row || row.id !== sub) return undefined;

@@ -1,8 +1,9 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import mysql, { type Pool } from "mysql2/promise";
 import { dirname, resolve } from "node:path";
-import { getContentRuntimePaths } from "~/server/services/content";
+import { getContentRuntimePaths } from "~/server/services/content/runtime";
 import { getRuntimePaths } from "~/server/internal/account/shared";
 
 let botPool: Pool | null = null;
@@ -48,6 +49,7 @@ export const getAdminManagedPaths = () => {
 };
 
 export const getBotDb = () => {
+  if (postgresMode()) throw Error("Unmigrated MySQL path disabled in DA2");
   if (!botPool) {
     const config = getAdminRuntimeConfig();
     if (!config.botDbUser || !config.botDbPassword) {

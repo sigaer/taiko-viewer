@@ -1,3 +1,4 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {catalogSongsWithCharts} from '@sakura-taiko/contract/catalog';
 import {captureProjectionIntegrity} from '../../infrastructure/taiko-publication/projection-integrity';
 import type {H3Event} from 'h3';
@@ -5,7 +6,7 @@ import {getQuery} from 'h3';
 import {fromLegacyScore,type Score} from '@sakura-taiko/contract';
 import {getRuntimePaths} from '../../infrastructure/runtime-paths';
 import {withScoreRead,currentScoreScope} from '../../infrastructure/taiko-publication/scope';
-import {apiDb,apiClient,proveGrant,quota,publicIdentity} from './authority';
+import {publicApiDb,apiDb,apiClient,proveGrant,quota,publicIdentity} from './authority';
 import {catalog,versions,catalogVersions,SCHEMA_REVISION} from './catalog';
 import {ApiFailure,conditional,exactKeys,hash} from './common';
 import {contractRelease} from './lifecycle';
@@ -16,8 +17,10 @@ const observationSources=new Set(['wahlap','hiroba','manual','manual-score','coo
 const fields=['song_no','level','high_score','best_score_rank','good_cnt','ok_cnt','ng_cnt','pound_cnt','combo_cnt','stage_cnt','clear_cnt','full_combo_cnt','dondaful_combo_cnt','highscore_datetime','update_datetime'];
 export async function publicRead(event:H3Event,kind:'meta'|'songs'){
  exactKeys(getQuery(event),[]);
- const db=await apiDb();await publicIdentity(event,db);const c=await catalog();
- const payload=kind==='meta'?{apiVersion:'v1',contractVersion:'1.1',schemaRevision:SCHEMA_REVISION,catalogRevision:c.revision,capabilities:['catalog:read','profile:read','scores:read','account:read'],unavailableScopes:['history:read','growth:read'],...contractRelease,runtimeEnabled:true,catalogProfile:'source-catalog-explicit-v1',pagination:'none-bounded-complete-response'}:{versions:catalogVersions(c.revision),items:catalogSongsWithCharts(c)};
+ const db=await publicApiDb();await publicIdentity(event,db);const c=await catalog();
+ const capabilities=postgresMode()?['catalog:read']:['catalog:read','profile:read','scores:read','account:read'];
+ const unavailableScopes=postgresMode()?['profile:read','scores:read','account:read','history:read','growth:read']:['history:read','growth:read'];
+ const payload=kind==='meta'?{apiVersion:'v1',contractVersion:'1.1',schemaRevision:SCHEMA_REVISION,catalogRevision:c.revision,capabilities,unavailableScopes,...contractRelease,runtimeEnabled:true,catalogProfile:'source-catalog-explicit-v1',pagination:'none-bounded-complete-response'}:{versions:catalogVersions(c.revision),items:catalogSongsWithCharts(c)};
  return conditional(event,payload);
 }
 export async function privateRead(event:H3Event,kind:'profile'|'scores',playerId:string){

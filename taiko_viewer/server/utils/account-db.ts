@@ -1,5 +1,9 @@
+import { closePostgres,postgresMode,requireTarget,transaction } from "../infrastructure/da2/connection.ts";
+import { identity } from "../infrastructure/da2/identity.ts";
 import { validateAccountSchema, clearAccountSchemaValidation, type AccountSchemaScope } from "./account-schema-runtime";
 import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
+
+export const accountStore = () => postgresMode() ? identity : getAccountDb();
 
 let pool: Pool | null = null;
 const nativeConfigs = new WeakMap<Pool, Readonly<ReturnType<typeof getDbConfig>>>();
@@ -25,10 +29,12 @@ const getDbConfig = () => {
 };
 
 export const assertAccountDbConfiguration = () => {
+  if (postgresMode()) return requireTarget();
   getDbConfig();
 };
 
 export const getAccountDb = () => {
+  if (postgresMode()) throw Error("Unmigrated MySQL path disabled in DA2");
   if (!pool) {
     const config = getDbConfig();
     pool = mysql.createPool({
@@ -55,6 +61,7 @@ export const getAccountDbNativeConfig = (captured: Pool) => {
 };
 
 export const closeAccountDb = async () => {
+  await closePostgres();
   const currentPool = pool;
   pool = null;
   clearAccountSchemaValidation(currentPool);
@@ -62,5 +69,6 @@ export const closeAccountDb = async () => {
 };
 
 /** Runtime validation is read-only. Administrative schema changes are explicit. */
-export const ensureAccountSchema = (scope: AccountSchemaScope = "legacy") => validateAccountSchema(getAccountDb(), scope);
+export const ensureAccountSchema = (scope: AccountSchemaScope = "legacy") =>
+  postgresMode() ? transaction("identity", async () => {}) : validateAccountSchema(getAccountDb(), scope);
 export type DbRow<T> = T & RowDataPacket;

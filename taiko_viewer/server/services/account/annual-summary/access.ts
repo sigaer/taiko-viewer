@@ -1,12 +1,17 @@
+import { annual } from '../../../infrastructure/da2/annual.ts';
 import { readAnnualPolicy } from './policy';
 import type { H3Event } from "h3";
 import { createError } from "h3";
-import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
-import { requireAccountUser } from "~/server/utils/account";
+import { DbRow, ensureAccountSchema, accountStore } from "~/server/utils/account-db";
+import { requireAccountUser } from "~/server/utils/account/auth";
 
 export const hasAccountAnnualSummaryAccess = async (userId: number) => {
   await ensureAccountSchema("annual");
-  const db = getAccountDb();
+  const db = accountStore();
+  if ("exists" in db) {
+    if (!(await db.exists(userId))) return false;
+    return (await readAnnualPolicy()).mode === "public" || await annual.access(userId);
+  }
   const [rows] = await db.execute<DbRow<{ username: string; annual_summary_access: number }>[]>(
     `SELECT a.username, (w.user_id IS NOT NULL) AS annual_summary_access
      FROM web_user_accounts a

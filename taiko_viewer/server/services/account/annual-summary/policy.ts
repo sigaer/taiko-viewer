@@ -1,3 +1,5 @@
+import { postgresMode } from '../../../infrastructure/da2/connection.ts';
+import { annual } from '../../../infrastructure/da2/annual.ts';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createError } from 'h3';
@@ -15,6 +17,10 @@ export const parseAnnualPolicy = (input: unknown): AnnualPolicy => {
   return { mode: p.mode, pauseGeneration: p.pauseGeneration, pauseRendering: p.pauseRendering, refreshImports: p.refreshImports ?? false, archiveFallback: p.archiveFallback ?? false };
 };
 export const readAnnualPolicy = async (): Promise<AnnualPolicy> => {
+  if (postgresMode()) {
+    try { return parseAnnualPolicy(await annual.loadPolicy()); }
+    catch { throw createError({ statusCode:503, statusMessage:'年度服务配置暂不可用', data:{code:'ANNUAL_POLICY_UNAVAILABLE'} }); }
+  }
   const path = process.env.TAIKO_ANNUAL_POLICY_FILE || join(process.env.ANNUAL_E2E_ISOLATED_ROOT || '/var/lib/taiko', 'annual-policy.json');
   try { return parseAnnualPolicy(JSON.parse(await readFile(path, 'utf8'))); }
   catch (error) {

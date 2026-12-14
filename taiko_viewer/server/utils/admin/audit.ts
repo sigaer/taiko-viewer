@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { appendAudit,auditPage } from '../../infrastructure/da2/admin.ts';
 import type { ResultSetHeader } from "mysql2/promise";
 import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import { safeJsonStringify } from "./shared";
@@ -46,6 +48,7 @@ const toPublicLogRow = (row: AdminActionLogRecord) => ({
 });
 
 export const recordAdminAction = async (input: AdminActionLogInput) => {
+  if (postgresMode()) return appendAudit(input, safeJsonStringify);
   await ensureAccountSchema();
   const db = getAccountDb();
   const [result] = await db.execute<ResultSetHeader>(
@@ -77,8 +80,6 @@ export const listAdminActionLogs = async (query: {
   targetType?: unknown;
   excludeActions?: string[];
 }) => {
-  await ensureAccountSchema();
-  const db = getAccountDb();
   const page = Math.max(1, Math.floor(Number(query.page || 1) || 1));
   const pageSize = Math.min(100, Math.max(10, Math.floor(Number(query.pageSize || 20) || 20)));
   const offset = (page - 1) * pageSize;
@@ -86,6 +87,13 @@ export const listAdminActionLogs = async (query: {
   const source = String(query.source || "").trim();
   const action = String(query.action || "").trim();
   const targetType = String(query.targetType || "").trim();
+  const excludeActions = (query.excludeActions || []).map((item) => String(item).trim()).filter(Boolean);
+  if (postgresMode()) {
+    const {rows,total}=await auditPage({keyword,source,action,targetType,excludeActions,pageSize,offset});
+    return {total,page,pageSize,items:rows.map(toPublicLogRow)};
+  }
+  await ensureAccountSchema();
+  const db = getAccountDb();
   const whereParts: string[] = [];
   const params: Array<string | number> = [];
 
@@ -108,7 +116,6 @@ export const listAdminActionLogs = async (query: {
     whereParts.push("target_type = ?");
     params.push(targetType);
   }
-  const excludeActions = (query.excludeActions || []).map((item) => String(item).trim()).filter(Boolean);
   if (excludeActions.length) {
     whereParts.push(`action NOT IN (${excludeActions.map(() => "?").join(", ")})`);
     params.push(...excludeActions);

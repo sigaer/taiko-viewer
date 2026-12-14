@@ -1,3 +1,5 @@
+import type { identity } from '../../infrastructure/da2/identity.ts';
+import { postgresAdapter } from '../../infrastructure/da2/oidc.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Pool, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { errors } from 'oidc-provider';
@@ -31,7 +33,8 @@ export const PROVIDER_TABLES = [
 ];
 
 type Stored = RowDataPacket & { payload: any; consumed: number | null; subject: string | null; session_hash: string | null };
-export function databaseAdapter(db: Pool) {
+export function databaseAdapter(db: Pool | typeof identity) {
+  if ("oidcSubject" in db) return postgresAdapter(boundModels,()=>authorizationBinding.getStore());
   return class ViewerProviderAdapter {
     model: string;
     constructor(model: string) { this.model = model; }

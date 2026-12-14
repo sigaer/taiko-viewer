@@ -1,0 +1,18 @@
+import { transaction } from './connection.ts';
+
+type Dataset = 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
+
+/** Files are immutable import identifiers. Only metadata and ordered SQL rows are readable. */
+export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBytes: number, maxRows: number) {
+  return transaction('catalog', async (sql, run) => {
+    const [source] = await sql`SELECT row_count,digest,byte_size FROM catalog.dataset
+      WHERE run_id=${run} AND name=${name}`;
+    if (!source || Number(source.byte_size) > maxBytes || source.row_count > maxRows)
+      throw Error('Missing or oversized catalog dataset');
+    const rows = await sql`SELECT ordinal,attributes FROM catalog.item
+      WHERE run_id=${run} AND name=${name} ORDER BY ordinal LIMIT ${maxRows + 1}`;
+    if (rows.length !== source.row_count || rows.some((row, index) => row.ordinal !== index))
+      throw Error('Incomplete catalog dataset');
+    return { digest: String(source.digest), rows: rows.map((row) => row.attributes as T) };
+  });
+}

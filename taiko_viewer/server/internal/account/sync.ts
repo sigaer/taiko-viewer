@@ -1,3 +1,5 @@
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { lastSyncLog, insertLog, localTargets } from "../../infrastructure/da2/sync.ts";
 import { createError } from "h3";
 import type { ResultSetHeader } from "mysql2/promise";
 import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
@@ -92,6 +94,7 @@ const readResponseJson = async (response: Response) => {
 };
 
 export const loadSyncTargets = async () => {
+  if (postgresMode()) return localTargets();
   const endpoint = `${getLocalSyncReceiverBaseUrl()}/targets`;
   try {
     const response = await fetch(endpoint, {
@@ -115,6 +118,7 @@ export const loadSyncTargets = async () => {
 };
 
 export const requestSyncDispatch = async (taikoId: string, targetIds: string[]) => {
+  if (postgresMode()) throw createError({statusCode:410,statusMessage:"旧同步入口已停用"});
   const endpoint = `${getLocalSyncReceiverBaseUrl()}/dispatch`;
   let response: Response;
   try {
@@ -216,6 +220,7 @@ export const toPublicSyncLog = (row: SyncLogRow | null | undefined): PublicSyncL
 
 export const getLastSyncLogRow = async (userId: number, suppliedDb?: BindingReadDb) => {
   await ensureAccountSchema();
+  if (postgresMode()) return lastSyncLog(userId);
   const db = suppliedDb || getAccountDb();
   const [rows] = await db.execute<DbRow<SyncLogRow>[]>(
     "SELECT * FROM web_data_sync_logs WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
@@ -256,6 +261,7 @@ export const insertSyncLog = async (payload: {
   compressedBytes: number;
 }) => {
   await ensureAccountSchema();
+  if (postgresMode()) return insertLog(payload);
   const db = getAccountDb();
   const [result] = await db.execute<ResultSetHeader>(
     `INSERT INTO web_data_sync_logs

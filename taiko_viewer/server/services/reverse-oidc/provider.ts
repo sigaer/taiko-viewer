@@ -1,6 +1,5 @@
-import type { Pool } from 'mysql2/promise';
 import Provider, { interactionPolicy, errors } from 'oidc-provider';
-import { getAccountDb } from '../../utils/account-db';
+import { accountStore } from '../../utils/account-db';
 import { findViewerOidcAccount } from './account';
 import { databaseAdapter } from './adapter';
 import { readProviderConfig, VIEWER_ISSUER, OURTAIKO_CALLBACK } from './config';
@@ -10,12 +9,12 @@ export function getViewerProvider() {
   if (instance) return instance;
   const privateConfig = readProviderConfig();
   if (!privateConfig) return null;
-  try { instance = createViewerProvider(getAccountDb(), privateConfig); }
+  try { instance = createViewerProvider(accountStore(), privateConfig); }
   catch { throw Error('Viewer OIDC Provider configuration unavailable'); }
   return instance;
 }
 
-export function createViewerProvider(db: Pool, privateConfig: any) {
+export function createViewerProvider(db: ReturnType<typeof accountStore>, privateConfig: any) {
   const policy = interactionPolicy.base();
   // Every authorization explicitly reconfirms the current Viewer browser session.
   policy.get('login')!.checks.add(new interactionPolicy.Check('viewer_session', 'Viewer confirmation required',

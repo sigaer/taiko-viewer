@@ -31,7 +31,7 @@ PRODUCT = ("web_developer_tokens", "web_data_sync_logs", "web_data_sync_receipts
 
 
 def setup(conn, domain):
-    if domain not in ("identity", "product"):
+    if domain not in ("identity", "product", "annual", "community", "admin", "ugc"):
         raise ValueError("Viewer domain required")
     install(conn, domain, Path(__file__).with_name(domain + ".sql"))
 

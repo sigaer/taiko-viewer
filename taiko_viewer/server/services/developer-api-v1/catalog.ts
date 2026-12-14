@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import {open} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {constants} from 'node:fs';
@@ -26,7 +28,7 @@ async function readBoundedArray(path:string,maxBytes:number,maxRows:number,code:
 }
 
 /** One revision covers song metadata and aliases; no duplicate title field. */
-export async function catalog(){
+async function fileCatalog(){
  const runtime=useRuntimeConfig();
  const paths=getRuntimePaths();
  const songPath=String(runtime.songDataPath||process.env.TAIKO_SONG_DATA_PATH||resolve(paths.repoRoot,'songs/song_data.json'));
@@ -35,8 +37,13 @@ export async function catalog(){
   readBoundedArray(songPath,8*1024*1024,10000,'CATALOG_LIMIT_EXCEEDED'),
   readBoundedArray(aliasPath,4*1024*1024,20000,'CATALOG_LIMIT_EXCEEDED')
  ]);
- const songRevision=createHash('sha256').update(songSource.bytes).digest('hex');
- const aliasRevision=createHash('sha256').update(aliasSource.bytes).digest('hex');
+ return [{...songSource,digest:createHash("sha256").update(songSource.bytes).digest("hex")},{...aliasSource,digest:createHash("sha256").update(aliasSource.bytes).digest("hex")}] as const;
+}
+
+export async function catalog(){
+ const [songSource,aliasSource]=postgresMode()?await Promise.all([catalogDataset("song_data.json",8*1024*1024,10000),catalogDataset("song_alias.json",4*1024*1024,20000)]):await fileCatalog();
+ const songRevision=songSource.digest;
+ const aliasRevision=aliasSource.digest;
  const revision=hash(JSON.stringify({songDataSha256:songRevision,songAliasSha256:aliasRevision}));
  const projected=projectCatalog(songSource.rows,revision,aliasSource.rows);
  return {revision,songRevision,aliasRevision,songRowsHash:hash(JSON.stringify(songSource.rows)),songs:projected.songs,charts:projected.charts};

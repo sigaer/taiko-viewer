@@ -15,10 +15,8 @@ import type {
   ForumThreadType,
   ForumUserBadge
 } from "~/types/forum";
-import {
-  getSongCatalog as loadSongCatalog,
-  getSongCoverUrl
-} from "~/server/services/content";
+import { getSongCatalog as loadSongCatalog } from "~/server/services/content/songs";
+import { getSongCoverUrl } from "~/server/services/content/covers";
 import {
   FORUM_NOTIFICATION_TYPES,
   FORUM_ROLES,
@@ -27,11 +25,8 @@ import {
 } from "~/types/forum";
 import { DbRow, getAccountDb } from "~/server/utils/account-db";
 import { getAccountTitlesMap } from "~/server/utils/account-titles";
-import {
-  getAccountProfile,
-  getAccountUserFromEvent,
-  requireAccountUser
-} from "~/server/utils/account";
+import { getAccountProfile } from "~/server/utils/account/profile";
+import { getAccountUserFromEvent, requireAccountUser } from "~/server/utils/account/auth";
 import { ensureForumSchema } from "~/server/utils/forum-db";
 import { FORUM_IMAGE_MAX_BYTES } from "~/utils/forum";
 

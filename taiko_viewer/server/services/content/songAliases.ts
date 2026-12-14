@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 // Song aliases for public search. Source: the local song_alias.json next to the catalogue (the file the admin alias
 // pages write, `<repoRoot>/songs/song_alias.json`). Read like the catalogue: one stat per call, the parsed index is
 // reused while the file's mtime and size are unchanged. Fails open: a missing, oversized or malformed file gives an
@@ -16,6 +18,7 @@ let aliasCache: { path: string; mtimeMs: number; size: number; index: SongAliasI
 export const getSongAliasPath = () => resolve(getContentRuntimePaths().repoRoot, "songs", "song_alias.json");
 
 export const getSongAliasIndex = async (): Promise<SongAliasIndex> => {
+  if (postgresMode()) return buildSongAliasIndex((await catalogDataset("song_alias.json",MAX_ALIAS_FILE_BYTES,20000)).rows);
   let path = "";
   try {
     path = getSongAliasPath();

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createError } from "h3";
-import type { Pool, RowDataPacket } from "mysql2/promise";
-import { ensureAccountSchema, getAccountDb } from "../../utils/account-db";
+import type { RowDataPacket } from "mysql2/promise";
+import { ensureAccountSchema, accountStore } from "../../utils/account-db";
 import { readViewerCurrentBinding, requireViewerBindingOwner, type BindingRow } from "../../internal/account/binding-read.ts";
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity.ts";
 import { MANUAL_SOURCE_ID, sourceLifecycleFailure } from "../../internal/account/source-lifecycle.ts";
@@ -9,16 +9,17 @@ import { runAccountSyncWorker, type SyncWorkerRequest } from "../../infrastructu
 import { withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
 import { currentScoreScope } from "../taiko-domain/publication.ts";
-import type { SyncLogRow } from "../../internal/account/shared";
+import { syncOnce } from "../../infrastructure/da2/sync.ts";
+import { SYNC_COOLDOWN_MS, type SyncLogRow } from "../../internal/account/shared";
 import { requiresBindingReverification } from "../../internal/account/legacy-binding.ts";
 
 export async function captureAccountSyncOwner(userId: number) {
   try {
     await ensureAccountSchema("source");
     if (!Number.isSafeInteger(userId) || userId <= 0) throw createError({ statusCode: 403, statusMessage: "账号归属无效" });
-    const db = getAccountDb();
-    await requireViewerBindingOwner(db, userId);
-    const loadedBinding = await readViewerCurrentBinding(db, userId);
+    const db = accountStore();
+    if (!("binding" in db)) await requireViewerBindingOwner(db, userId);
+    const loadedBinding = "binding" in db ? await db.binding(userId) : await readViewerCurrentBinding(db, userId);
     const binding = loadedBinding && Object.freeze({ ...loadedBinding });
     if (!binding) throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID 后再同步" });
     if (requiresBindingReverification(binding)) throw createError({ statusCode: 409,
@@ -31,7 +32,7 @@ export async function captureAccountSyncOwner(userId: number) {
   } catch (error) { throw sourceLifecycleFailure(error); }
 }
 
-export async function dispatchOwnedAccountSync(userId: number, db: Pool, binding: BindingRow, targetIds: string[], suppliedRequestId?: unknown) {
+export async function dispatchOwnedAccountSync(userId: number, db: ReturnType<typeof accountStore>, binding: BindingRow, targetIds: string[], suppliedRequestId?: unknown) {
   try {
     const requestId = suppliedRequestId === undefined ? randomUUID().replaceAll("-", "") :
       typeof suppliedRequestId === "string" ? suppliedRequestId.trim().replaceAll("-", "") : "";
@@ -41,6 +42,12 @@ export async function dispatchOwnedAccountSync(userId: number, db: Pool, binding
       source: expected.source, manual_account_id: expected.manual_account_id || null }, targetIds };
     const request: SyncWorkerRequest = { requestId, requestHash: createHash("sha256").update(JSON.stringify(requestBody)).digest("hex"),
       userId, binding: requestBody.binding, targetIds };
+    if ("binding" in db) {
+      assertBindingIdentity(expected, await db.binding(userId));
+      const log = await syncOnce(request, SYNC_COOLDOWN_MS);
+      assertBindingIdentity(expected, await db.binding(userId));
+      return log;
+    }
     // The worker alone holds EX. A parent EX around this private IPC would
     // deadlock its child's acquisition; the final proof uses a fresh SH.
     const result = await runAccountSyncWorker(request, db);
