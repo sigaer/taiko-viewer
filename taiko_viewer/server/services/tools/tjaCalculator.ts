@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { ratingInputs } from '../../infrastructure/da2/rating.ts';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -9,7 +11,9 @@ let active = false;
 export const calculatorError = (code: string, statusCode = 422) => createError({ statusCode, statusMessage: 'TJA calculation failed', data: { code } });
 
 export async function calculateTja(bytes: Buffer, encoding: string): Promise<TjaResult> {
-  const key = createHash('sha256').update(encoding).update(bytes).digest('hex');
+  // The worker receives only public parameters. It has no database credentials.
+  const header = postgresMode() ? JSON.stringify(await ratingInputs()) + '\n' : '';
+  const key = createHash('sha256').update(header).update(encoding).update(bytes).digest('hex');
   const cached = cache.get(key);
   if (cached && cached.expires > Date.now()) return cached.result;
   if (active) throw calculatorError('busy', 503);
@@ -27,7 +31,8 @@ export async function calculateTja(bytes: Buffer, encoding: string): Promise<Tja
         '-p', 'PrivateNetwork=yes', '-p', 'ProtectSystem=strict', '-p', 'ProtectHome=read-only',
         '-p', 'NoNewPrivileges=yes', '-p', 'PrivateTmp=yes',
         '--setenv=PYTHONDONTWRITEBYTECODE=1',
-        '/usr/bin/python3', '-B', resolve(runtime, 'calculate.py'), process.execPath, encoding
+        '/usr/bin/python3', '-B', resolve(runtime, 'calculate.py'), process.execPath, encoding,
+        ...(header ? ['--sql-calibration'] : [])
       ], { timeout: 30_000, maxBuffer: 128 * 1024, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } }, (error, stdout) => {
         if (error) return reject(calculatorError(error.killed ? 'timeout' : 'unavailable', 503));
         try {
@@ -38,6 +43,7 @@ export async function calculateTja(bytes: Buffer, encoding: string): Promise<Tja
         } catch { reject(calculatorError('unavailable', 503)); }
       });
       child.stdin?.on('error', () => {});
+      if (header) child.stdin?.write(header);
       child.stdin?.end(bytes);
     });
     for (const [hash, entry] of cache) if (entry.expires <= Date.now()) cache.delete(hash);

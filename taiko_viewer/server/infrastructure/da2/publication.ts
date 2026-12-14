@@ -5,8 +5,17 @@ type Message = Record<string, unknown>;
 /** A bridge processes a single message at a time. Concurrent history reads share one lease. */
 export function objectReader(send: (message: Message) => Promise<Message>) {
   let tail = Promise.resolve();
-  return async (key: string, ref: PublicationReference, staged: boolean) => {
-    const read = tail.then(async () => {
+  function enqueue<T>(task: () => Promise<T>) {
+    const read = tail.then(task);
+    tail = read.then(
+      () => undefined,
+      () => undefined,
+    );
+    return read;
+  }
+  const daily = () => enqueue(() => send({ method: 'read-daily', namespace: 'v1-top20' }));
+  const object = (key: string, ref: PublicationReference, staged: boolean) =>
+    enqueue(async () => {
       if (!Number.isSafeInteger(ref.bytes) || ref.bytes < 0 || ref.bytes > 64 * 1024 * 1024)
         throw Error('Invalid publication size');
       const bytes = Buffer.alloc(ref.bytes);
@@ -30,10 +39,5 @@ export function objectReader(send: (message: Message) => Promise<Message>) {
       } while (offset < bytes.length);
       return bytes.toString('utf8');
     });
-    tail = read.then(
-      () => undefined,
-      () => undefined,
-    );
-    return read;
-  };
+  return { daily, object };
 }

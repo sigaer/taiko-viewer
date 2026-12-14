@@ -11,6 +11,8 @@ type Input = {
   root: string; identity: string; now: () => string; assertActive: () => void;
   view: () => PublicationManifest | null;
   readObject?: PublicationLease["readObject"];
+  readDaily?: PublicationLease["readDaily"];
+  currentOnly?: PublicationReference;
   staged: Map<string, PublicationReference | null>;
   historyReplaced?: () => boolean;
 };
@@ -29,6 +31,7 @@ export function createPublicationScoreReader(input: Input): ScoreReadPort {
     if (identity !== input.identity) throw new PublicationUnavailableError();
   };
   const referenceFor = (key: string) => input.staged.has(key) ? input.staged.get(key)
+    : key==="current" && input.currentOnly ? input.currentOnly
     : key.startsWith("history/") && input.historyReplaced?.() ? undefined : input.view()?.files[key];
   const rawObject = async (key:string,reference: PublicationReference) => {
     let file;
@@ -78,7 +81,16 @@ export function createPublicationScoreReader(input: Input): ScoreReadPort {
       if (!legacy || input.view() !== null || input.staged.has("current")) return Boolean(referenceFor("current"));
       return legacy.currentExists(identity);
     },
-    async readDailyAbility(identity) { check(identity); if(!legacy) throw new PublicationUnavailableError(); return legacy.readDailyAbility(identity); },
+    async readDailyAbility(identity) {
+      check(identity);
+      if (legacy) return legacy.readDailyAbility(identity);
+      if (!input.readDaily) throw new PublicationUnavailableError();
+      const payload=await input.readDaily();
+      check(identity);
+      if(payload.version!==1 || payload.namespace!=='v1-top20' || !payload.days || typeof payload.days!=='object' ||
+         Array.isArray(payload.days)) throw new PublicationUnavailableError();
+      return payload;
+    },
     async listHistory(identity) {
       check(identity);
       const view = input.view();

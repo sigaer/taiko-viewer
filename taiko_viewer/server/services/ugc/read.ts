@@ -1,3 +1,5 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {ugc} from '../../infrastructure/da2/ugc.ts';
 import type {
   ChartDifficultyVoteValue,
   ChartUgcSummary,
@@ -32,10 +34,10 @@ type TipRow = {
   createdAt: Date | string;
 };
 
-export const getPublicChartUgcSummary = async (chart: ResolvedUgcChart): Promise<ChartUgcSummary> => {
+const mysqlSummary = async (chart: ResolvedUgcChart) => {
   await ensureUgcSchema();
   const db = getUgcDb();
-  const [difficultyRows, tagRows, tagVoterRows, availableTagRows, tipRows] = await Promise.all([
+  return Promise.all([
     db.execute<UgcDbRow<DifficultyRow>[]>(
       "SELECT value, verified_play AS verifiedPlay FROM chart_difficulty_votes WHERE chart_id = ? ORDER BY user_id",
       [chart.chartId]
@@ -77,6 +79,12 @@ export const getPublicChartUgcSummary = async (chart: ResolvedUgcChart): Promise
     ).then(([rows]) => rows)
   ]);
 
+};
+
+export const getPublicChartUgcSummary = async (chart: ResolvedUgcChart): Promise<ChartUgcSummary> => {
+  const [difficultyRows, tagRows, tagVoterRows, availableTagRows, tipRows] = postgresMode()
+    ? await ugc.summary(chart, UGC_INITIAL_TIP_LIMIT)
+    : await mysqlSummary(chart);
   return {
     chart: { chartId: String(chart.chartId), songId: chart.songId, difficultyCode: chart.difficultyCode },
     difficulty: aggregateDifficultyVotes(
@@ -110,6 +118,7 @@ export const getPublicChartUgcSummary = async (chart: ResolvedUgcChart): Promise
 type ViewerTipRow = { tipId: number; body: string; status: "active" | "hidden" | "deleted" };
 
 export const getViewerChartUgcState = async (chart: ResolvedUgcChart, userId: number): Promise<ViewerChartUgcState> => {
+  if(postgresMode()) return ugc.state(userId,chart);
   await ensureUgcSchema();
   const db = getUgcDb();
   const [difficultyRows, tagRows, tipRows, helpfulRows] = await Promise.all([

@@ -48,6 +48,8 @@ export async function readBotPortfolio(
 ): Promise<unknown> {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(identity) || action &&
       (!/^[a-f0-9]{32}$/.test(action.batchId) || !/^[a-f0-9]{64}$/.test(action.actionId))) throw unavailable();
+  // An isolated migration run may never use the live Bot endpoint or its credentials.
+  if (process.env.TAIKO_DA2_RUN_ID !== undefined) throw unavailable();
   const { origin, token } = portfolioProviderConfig(options.env);
   const prefix = `${origin}/internal/v1/recommendation-portfolios/${encodeURIComponent(identity)}`;
   const path = action ? `${prefix}/batches/${action.batchId}/actions/${action.actionId}` : `${prefix}/current`;

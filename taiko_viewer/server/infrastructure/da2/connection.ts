@@ -4,7 +4,9 @@ import { realpathSync, statSync } from 'node:fs';
 
 type Domain = 'identity' | 'product' | 'annual' | 'catalog' | 'community' | 'ugc' | 'admin' | 'control';
 export type Tx = TransactionSql;
-let connection: ReturnType<typeof postgres> | undefined;
+// A Product transaction may consult the read-only Catalog and Identity repositories.
+// Dedicated pools prevent a queue of Product writers from starving those lookups.
+const connections = new Map<Domain, ReturnType<typeof postgres>>();
 let captured: string | undefined;
 
 export function postgresMode() {
@@ -41,30 +43,33 @@ export function requireTarget() {
 }
 
 export async function closePostgres() {
-  const current = connection;
-  connection = undefined;
-  if (current) await current.end();
+  const current = Array.from(connections.values());
+  connections.clear();
+  await Promise.all(current.map((connection) => connection.end()));
   captured = undefined;
 }
 
 export async function transaction<T>(domain: Domain, action: (sql: Tx, run: string) => Promise<T>): Promise<T> {
   const { host, port, database, run, key } = settings();
   captured = key;
-  connection ??= postgres({
-    host,
-    port,
-    database,
-    username: 'da2_admin',
-    password: async () => {
-      throw Error('Password authentication disabled in DA2 rehearsal');
-    },
-    ssl: false,
-    max: 4,
-    connect_timeout: 5,
-    idle_timeout: 15,
-    prepare: false,
-    onnotice: () => {},
-  });
+  const connection =
+    connections.get(domain) ??
+    postgres({
+      host,
+      port,
+      database,
+      username: 'da2_admin',
+      password: async () => {
+        throw Error('Password authentication disabled in DA2 rehearsal');
+      },
+      ssl: false,
+      max: 4,
+      connect_timeout: 5,
+      idle_timeout: 15,
+      prepare: false,
+      onnotice: () => {},
+    });
+  connections.set(domain, connection);
   return (await connection.begin(async (sql) => {
     const [server] = await sql`SELECT current_database() AS db, current_setting('data_directory') AS directory,
       current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login`;
@@ -87,6 +92,7 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
     else throw Error('Unsupported DA2 domain');
     await sql`SET LOCAL search_path = pg_catalog`;
     await sql`SET LOCAL TIME ZONE 'Asia/Shanghai'`;
+    await sql`SELECT set_config('taiko.run_id',${run},true)`;
     // The migration lead activates the private run explicitly. A partial/quarantined run cannot serve.
     const [state] = await sql`SELECT bool_and(status='verified') AS healthy,
         bool_or(partition_key='runtime') AS active FROM ${sql(domain + '.partition')} JOIN ${sql(domain + '.migration_run')} USING(run_id)

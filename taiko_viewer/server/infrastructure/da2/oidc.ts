@@ -62,7 +62,8 @@ export function postgresAdapter(bound: Set<string>, current: () => SessionBindin
           (run_id,partition_key,model,id,payload_document,expires_at,grant_id,uid,user_code,subject,session_hash)
           VALUES (${run},'runtime',${this.model},${id},${doc},floor(extract(epoch from now()))+${Math.ceil(expiresIn)},
             ${payload.grantId || null},${payload.uid || null},${payload.userCode || null},${binding?.subject || null},${binding?.sessionHash || null})
-          ON CONFLICT(run_id,model,id) DO UPDATE SET payload_document=excluded.payload_document,
+          ON CONFLICT(run_id,model,id) DO UPDATE SET partition_key=excluded.partition_key,
+          payload_document=excluded.payload_document,
           expires_at=excluded.expires_at,grant_id=excluded.grant_id,uid=excluded.uid,user_code=excluded.user_code,
           session_hash=coalesce(excluded.session_hash,o.session_hash),subject=coalesce(excluded.subject,o.subject)
           WHERE o.consumed IS NULL AND (o.session_hash IS NULL OR excluded.session_hash IS NULL OR

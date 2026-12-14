@@ -43,3 +43,50 @@ export function lookupChart(song: number, difficulty: number) {
       : null;
   });
 }
+
+async function serializeProfile(sql: import('./connection.ts').Tx, run: string, user: number) {
+  await sql`SELECT pg_advisory_xact_lock(hashtextextended(${run + '/forum/' + numericId(user)},0))`;
+}
+
+export const forum = {
+  preferences(user: number, value?: boolean) {
+    return transaction('community', async (sql, run) => {
+      await serializeProfile(sql, run, user);
+      if (value !== undefined) {
+        await sql`INSERT INTO community.forum_user_profiles(run_id,partition_key,user_id,record_history_enabled)
+          VALUES(${run},'runtime',${user},${value}) ON CONFLICT(run_id,user_id)
+          DO UPDATE SET record_history_enabled=excluded.record_history_enabled,updated_at=now()`;
+      }
+      const [row] = await sql`SELECT record_history_enabled FROM community.forum_user_profiles
+        WHERE run_id=${run} AND user_id=${user}`;
+      return { recordHistoryEnabled: row?.record_history_enabled ?? true };
+    });
+  },
+  clear(user: number) {
+    return transaction('community', async (sql, run) => {
+      await serializeProfile(sql, run, user);
+      await sql`DELETE FROM community.forum_thread_history WHERE run_id=${run} AND user_id=${user}`;
+    });
+  },
+  view(user: number, thread: number) {
+    return transaction('community', async (sql, run) => {
+      await serializeProfile(sql, run, user);
+      const result =
+        await sql`INSERT INTO community.forum_thread_history(run_id,partition_key,user_id,thread_id,viewed_at)
+        SELECT ${run},'runtime',${user},${numericId(thread)},clock_timestamp()
+        WHERE NOT EXISTS (SELECT FROM community.forum_user_profiles WHERE run_id=${run} AND user_id=${user}
+          AND NOT record_history_enabled)
+        ON CONFLICT(run_id,user_id,thread_id) DO UPDATE SET viewed_at=excluded.viewed_at`;
+      if (!result.count) return;
+      await sql`DELETE FROM community.forum_thread_history WHERE run_id=${run} AND user_id=${user}
+        AND id IN (SELECT id FROM community.forum_thread_history WHERE run_id=${run} AND user_id=${user}
+        ORDER BY viewed_at DESC,id DESC OFFSET 500)`;
+    });
+  },
+  feedback(user: number, content: string, contact: string, version: string, platform: string) {
+    return transaction('community', async (sql, run) => {
+      await sql`INSERT INTO community.forum_feedback(run_id,partition_key,user_id,content,contact,app_version,platform)
+        VALUES (${run},'runtime',${numericId(user)},${content},${contact || null},${version || null},${platform || null})`;
+    });
+  },
+};

@@ -12,11 +12,36 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / 'Constants/src'))
 from tja_analysis import Chart, ChartRatings, TJAChartAnalyzer
 from rating import RatingPipeline
-from computing_parameters import load_computing_parameters
+from computing_parameters import load_computing_parameters, REQUIRED_KEYS
 import algorithms
 
 
-def calculate(data, node, encoding='auto'):
+MODEL = 'ourtaiko-v2-62a3a597'
+
+
+def artifact_identity():
+    digest = hashlib.sha256()
+    files = [ROOT/'calculate.py', ROOT/'analyze.mjs', *sorted((ROOT/'Constants/src').rglob('*.py'))]
+    for path in files:
+        digest.update(path.relative_to(ROOT).as_posix().encode() + bytes(1))
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def verify_calibration(calibration):
+    params = calibration['values']
+    if (calibration['model'] != MODEL or calibration['artifact'] != artifact_identity()
+            or not re.fullmatch('[a-f0-9]{64}', calibration['digest']) or set(params) != set(REQUIRED_KEYS)):
+        raise ValueError('unregistered rating inputs')
+    for key, value in params.items():
+        if type(value) not in (float, int) or not math.isfinite(value):
+            raise ValueError('invalid rating value')
+        if key.startswith('min_') and value > params['max_' + key[4:]]:
+            raise ValueError('invalid rating range')
+    return params
+
+
+def calculate(data, node, encoding='auto', *, calibration=None):
     if not data or len(data) > 512 * 1024:
         raise ValueError('file_size')
     choices = ['utf-8-sig', 'cp932', 'gb18030'] if encoding == 'auto' else [encoding]
@@ -50,7 +75,13 @@ def calculate(data, node, encoding='auto'):
     if parsed.returncode or len(parsed.stdout) > 8 * 1024 * 1024:
         raise ValueError('invalid_tja')
     raw = json.loads(parsed.stdout)
-    pipeline = RatingPipeline(load_computing_parameters(ROOT / 'Constants/cached_computing_parameters.json'))
+    if calibration is None:
+        source = ROOT / 'Constants/cached_computing_parameters.json'
+        pipeline = RatingPipeline(load_computing_parameters(source))
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    else:
+        pipeline = RatingPipeline(verify_calibration(calibration))
+        digest = calibration['digest']
     charts = []
     for course, branches in raw.get('courses', {}).items():
         for branch, gaps in branches.items():
@@ -86,13 +117,23 @@ def calculate(data, node, encoding='auto'):
         raise ValueError('invalid_tja')
     title = re.search(r'^TITLE\s*:(.*)$', text, re.M | re.I)
     return {'title': title.group(1).strip()[:200] if title else '', 'encoding': codec, 'charts': charts,
-            'model': 'ourtaiko-v2-62a3a597',
-            'calibrationSha256': hashlib.sha256((ROOT / 'Constants/cached_computing_parameters.json').read_bytes()).hexdigest()}
+            'model': MODEL,
+            'calibrationSha256': digest}
 
 
 if __name__ == '__main__':
     try:
-        result = calculate(sys.stdin.buffer.read(512 * 1024 + 1), sys.argv[1], sys.argv[2])
+        calibration = None
+        if len(sys.argv) > 3:
+            if sys.argv[3:] != ['--sql-calibration']:
+                raise ValueError('invalid mode')
+            header = sys.stdin.buffer.readline(8192)
+            if not header.endswith(b'\n'):
+                raise ValueError('incomplete header')
+            calibration = json.loads(header)
+            verify_calibration(calibration)
+        result = calculate(sys.stdin.buffer.read(512 * 1024 + 1), sys.argv[1], sys.argv[2],
+                           calibration=calibration)
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))
     except subprocess.TimeoutExpired:
         print(json.dumps({'error': 'timeout'}))

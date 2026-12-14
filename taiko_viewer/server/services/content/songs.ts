@@ -30,7 +30,7 @@ const normalizeShelfStatus = (value: SongCatalogItem["shelf_status"]) => {
 };
 
 export const getSongCatalog = async () => {
-  if (postgresMode()) return (await catalogDataset<SongCatalogItem>("song_data.json",8*1024*1024,10000)).rows;
+  if (postgresMode()) return (await catalogDataset<SongCatalogItem>("song_data.json",16*1024*1024,10000)).rows;
   const { songDataPath } = getContentRuntimePaths();
   const result = await readCachedJsonFile<SongCatalogItem[]>(songCatalogCache, songDataPath);
   songCatalogCache = result.cache;

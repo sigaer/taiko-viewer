@@ -27,7 +27,7 @@ export async function importGrowthRequest(fixture, { baseline = false, migration
     shared: { getCurrentBindingRow: async () => binding ? binding() : defaultBinding,
       getRuntimePaths: () => ({ userdataDir: fixture.userdataDir, repoRoot: process.env.QA_RUN_TMPDIR }), getUserdataPath: () => currentPath },
     // Services pass this inert sentinel only to the explicitly replaced repositories.
-    safeDb: { getAccountDb: () => null },
+    safeDb: { getAccountDb: () => null, productStore: () => null },
     content: { getSongCatalog: async () => fixture.current.map(row => ({ id: row.song_no, song_name: `synthetic-${row.song_no}`, level_4: 10, level_5: 10 })) },
     personal: { runGrowthPythonJson: async () => {
       if (onPython) await onPython();
@@ -61,7 +61,7 @@ export async function importGrowthRequest(fixture, { baseline = false, migration
   globalThis[key] = state;
   const stub = name => url(Object.keys(state[name]).filter(exportName => exportName !== 'default').map(exportName => `export const ${exportName}=globalThis[${JSON.stringify(key)}][${JSON.stringify(name)}][${JSON.stringify(exportName)}];`).join('\n'));
   const overrideEntries = [
-    ['server/internal/account/shared.ts', 'shared'], ['server/infrastructure/runtime-paths.ts', 'shared'], ['server/utils/account-db.ts', 'safeDb'], ['server/services/content.ts', 'content'],
+    ['server/internal/account/shared.ts', 'shared'], ['server/infrastructure/runtime-paths.ts', 'shared'], ['server/utils/account-db.ts', 'safeDb'], ['server/services/content.ts', 'content'], ['server/services/content/songs.ts', 'content'],
     ['server/services/account/personal.ts', 'personal'], ['server/services/goals/store.ts', 'goalStore'],
     ['server/services/goals/evaluation-store.ts', 'goalEvaluation'], ['server/services/growth-history/goals.ts', 'goalFacts'],
     ['server/services/growth-history/model-revision.ts', 'model'], ['server/services/growth-history/measurements.ts', 'measurements'],
@@ -122,7 +122,7 @@ export async function importGrowthRequest(fixture, { baseline = false, migration
         let target = specifier.startsWith('~/') ? resolve(root, specifier.slice(2)) : resolve(dirname(path), specifier);
         if (!/\.(ts|mjs|js)$/.test(target)) target += '.ts';
         dependency = await load(target);
-      } else if (specifier === '@sakura-taiko/contract') dependency = import.meta.resolve(specifier);
+      } else if (specifier === '@sakura-taiko/contract' || specifier === 'postgres') dependency = import.meta.resolve(specifier);
       else if (!specifier.startsWith('node:')) throw new Error(`Unexpected offline dependency: ${specifier}`);
       code = code.replace(match[0], `from ${JSON.stringify(dependency)}`);
     }

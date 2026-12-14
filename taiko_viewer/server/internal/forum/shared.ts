@@ -1,3 +1,5 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {forum} from '../../infrastructure/da2/community.ts';
 import { readFileSync } from "node:fs";
 import type { H3Event } from "h3";
 import { createError, getHeader } from "h3";
@@ -683,6 +685,7 @@ export const countUnreadNotifications = async (userId: number) => {
 };
 
 export const recordThreadHistory = async (userId: number, threadId: number) => {
+  if (postgresMode()) return forum.view(userId,threadId);
   const profile = await ensureForumProfile(userId);
   if (!Boolean(profile.record_history_enabled ?? 1)) {
     return;

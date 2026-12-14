@@ -4,6 +4,7 @@ from hashlib import sha256, scrypt
 import os
 from da2.db import laboratory, transaction
 from da2.runtime import activate
+from da2.models import register_growth
 from da2.catalog import seed
 from da2.control import seed as seed_control
 from taiko_bot.services.sync_dispatch_targets import get_sync_targets
@@ -25,6 +26,7 @@ with laboratory() as conn:
             "rating_structured_with_ids.json": b'{"songs":{"key":{"id":1001,"level":3}}}',
         },
     )
+    register_growth(conn, run)
     from da2_identity import IDENTITY, PRODUCT, ingest
     from da2_identity.activation import promote
     import json
@@ -45,6 +47,12 @@ with laboratory() as conn:
         created_at=stamp,
         updated_at=stamp,
     )
+    for user in (43,44):
+        users["web_user_accounts"].extend(line(
+            id=user, username=f"qa{user}", email=f"qa{user}@example.invalid",
+            password_hash=password, avatar_url=None, avatar_key=None,email_verified=1,
+            created_at=stamp,updated_at=stamp,
+        ))
     users["web_taiko_bindings"] = line(
         id=88,
         user_id=42,
@@ -57,6 +65,11 @@ with laboratory() as conn:
         mydon_showcase_layout="nickname",
         created_at=stamp,
         updated_at=stamp,
+    )
+    users["web_oidc_provider_objects"] = line(
+        model="Interaction", id="promoted", payload={"x": [1, True, None]},
+        expires_at=4102444800, consumed=None, grant_id=None, uid="promoted",
+        user_code=None, subject=None, session_hash=None,
     )
     products = {name: [] for name in PRODUCT}
     products["web_developer_tokens"] = line(
@@ -119,3 +132,6 @@ with laboratory() as conn:
             (%s,'runtime',1,1001,3,'test','v1','active'),(%s,'runtime',2,1001,4,'test','v1','retired')""",
             (run, run),
         )
+        cur.execute("""INSERT INTO ugc.ugc_tags VALUES
+           (%s,1,'rapid','timing','rhythm',1,'active'),(%s,2,'disabled','unused','other',2,'deprecated')""",
+           (run,run))

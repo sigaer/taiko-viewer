@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { growthModel } from '../../infrastructure/da2/catalog.ts';
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { resolve } from "node:path";
@@ -13,6 +15,7 @@ let cache: { identity: string; revision: string } | null = null;
 // The wheel owns the algorithm identity and the verified legacy hash bridge.
 // Existing measurement rows are never rewritten by this read operation.
 export async function getGrowthModelRevision() {
+  if (postgresMode()) return (await growthModel()).modelRevision;
   const { repoRoot } = getRuntimePaths();
   const hash = createHash("sha256").update((await getTaikoArtifact()).identity);
   for (const name of ["rating_structured_with_ids.json", "song_data.json", "song_alias.json"]) {

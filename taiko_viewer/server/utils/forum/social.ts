@@ -1,3 +1,5 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {forum} from '../../infrastructure/da2/community.ts';
 import type { H3Event } from "h3";
 import { createError } from "h3";
 import type {
@@ -8,7 +10,8 @@ import type {
   ForumUserProfile
 } from "~/types/forum";
 import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
-import { getAccountProfile, requireAccountUser } from "~/server/utils/account";
+import {getAccountProfile} from "~/server/utils/account/profile";
+import {requireAccountUser} from "~/server/utils/account/auth";
 import { createServerMessageTranslator, translateServerMessage } from "~/server/utils/server-messages";
 import {
   type NotificationRow,
@@ -51,8 +54,9 @@ const renderNotificationText = (
 };
 
 export const getForumPreferences = async (event: H3Event): Promise<ForumPreferences> => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
+  if (postgresMode()) return forum.preferences(user.id);
   const profile = await ensureForumProfile(user.id);
   return {
     recordHistoryEnabled: Boolean(profile.record_history_enabled ?? 1)
@@ -60,11 +64,12 @@ export const getForumPreferences = async (event: H3Event): Promise<ForumPreferen
 };
 
 export const updateForumPreferences = async (event: H3Event, payload: Record<string, unknown>) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
   const recordHistoryEnabled =
     payload.recordHistoryEnabled === undefined ? true : Boolean(payload.recordHistoryEnabled);
+  if (postgresMode()) return {ok:true,preferences:await forum.preferences(user.id,recordHistoryEnabled)};
   const db = getAccountDb();
   await db.execute(
     "UPDATE forum_user_profiles SET record_history_enabled = ? WHERE user_id = ?",
@@ -79,18 +84,19 @@ export const updateForumPreferences = async (event: H3Event, payload: Record<str
 };
 
 export const clearForumHistory = async (event: H3Event) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
+  if (postgresMode()) {await forum.clear(user.id);return {ok:true};}
   const db = getAccountDb();
   await db.execute("DELETE FROM forum_thread_history WHERE user_id = ?", [user.id]);
   return { ok: true };
 };
 
 export const submitForumFeedback = async (event: H3Event, payload: Record<string, unknown>) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
   const content = clipText(String(payload.content || "").trim(), 4000);
   if (!content) {
     throw createError({ statusCode: 400, statusMessage: "请输入反馈内容" });
@@ -98,6 +104,7 @@ export const submitForumFeedback = async (event: H3Event, payload: Record<string
   const contact = clipText(String(payload.contact || "").trim(), 255);
   const appVersion = clipText(String(payload.appVersion || "").trim(), 64);
   const platform = clipText(String(payload.platform || "").trim(), 64);
+  if (postgresMode()) {await forum.feedback(user.id,content,contact,appVersion,platform);return {ok:true};}
   const db = getAccountDb();
   await db.execute(
     `INSERT INTO forum_feedback (user_id, content, contact, app_version, platform)

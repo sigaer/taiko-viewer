@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { normalizeCatalogScores } from "../../infrastructure/catalog-identity.ts";
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { normalizeScoreSongIds } from "../../domain/catalog-identity.ts";
+import { getSongIdentities, normalizeCatalogScores } from "../../infrastructure/catalog-identity.ts";
 import { getContentRuntimePaths } from "../content/runtime";
 import type { GrowthSnapshot } from "~/utils/dailyProgress";
 import { growthCalendarDay } from "~/utils/playerGrowth";
@@ -85,7 +87,7 @@ async function* readHistoryFiles(reader: ScoreReadPort, taikoId: string, names: 
         const raw = await reader.readHistory(taikoId, name);
         return { name, raw };
       } catch (error) {
-        if (error instanceof PublicationUnavailableError) throw error;
+        if (postgresMode() || error instanceof PublicationUnavailableError) throw error;
         return { name, raw: null };
       }
     }));
@@ -98,10 +100,13 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
     const calendarDayFor = memoizeGrowthString(growthCalendarDay);
     const reader = getDomainScoreReader();
     const allNames = (await reader.listHistory(taikoId).catch(error => {
-      if (error instanceof PublicationUnavailableError) throw error;
+      if (postgresMode() || error instanceof PublicationUnavailableError) throw error;
       return [] as string[];
     })).filter(name => name.startsWith("data_") && name.endsWith(".json")).sort((left, right) => fileOrder(left).localeCompare(fileOrder(right)));
     const names = allNames.slice(-GROWTH_HISTORY_FILE_LIMIT);
+    // Load the catalog once and outside malformed-history handling. A database
+    // failure must not turn an entire replay into an apparently empty history.
+    const aliases = postgresMode() && names.length ? await getSongIdentities("") : null;
     const snapshots: GrowthSnapshot[] = [];
     const observations: GrowthObservation[] = [];
     let state = new Map<string, UserdataSong>();
@@ -114,9 +119,12 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
     for await (const { name, raw } of readHistoryFiles(reader, taikoId, names)) {
       try {
         if (raw === null) { invalidFiles += 1; continue; }
-        const payload = await normalizeCatalogScores(JSON.parse(raw) as UserdataPayload, getContentRuntimePaths().repoRoot);
-        if (!Array.isArray(payload.songs)) { invalidFiles += 1; continue; }
-        const meta = payload._meta && typeof payload._meta === "object" ? payload._meta as Record<string, unknown> : {};
+        const payload = JSON.parse(raw) as UserdataPayload;
+        const normalized = aliases
+          ? normalizeScoreSongIds(payload, aliases)
+          : await normalizeCatalogScores(payload, getContentRuntimePaths().repoRoot);
+        if (!Array.isArray(normalized.songs)) { invalidFiles += 1; continue; }
+        const meta = normalized._meta && typeof normalized._meta === "object" ? normalized._meta as Record<string, unknown> : {};
         const timestamp = snapshotTimestamp(meta.observed_at || meta.observedAt || meta.synced_at || meta.ts || fileTimestamp(name));
         const observedAt = normalizedInstant(timestamp);
         const revision = createHash("sha256").update(raw).digest("hex");
@@ -124,7 +132,7 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
         const declaredWriter = normalizeSource(meta.writer_source);
         const source = declaredWriter !== "unknown" ? declaredWriter : filenameSource !== "unknown" ? filenameSource : normalizeSource(meta.source);
         const writerExclusion = exclusionFor(source, meta, filenameSource);
-        const full = isFullPayload(payload);
+        const full = isFullPayload(normalized);
         const previousIdentity = lastAuthoritativeIdentity ? JSON.parse(lastAuthoritativeIdentity) as [string, string, string[]] : null;
         const manual = writerExclusion === "manual";
         const hasTopology = ["merge_topology", "mergeTopology", "member_ids", "memberIds"].some(key => key in meta);
@@ -132,7 +140,7 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
         // the known authority, but explicit changed account/topology still breaks it.
         const identity = JSON.stringify([
           manual ? lastAuthoritativeSource || source : source,
-          meta.source_account || meta.sourceAccount || meta.account_id || payload.profile?.userid || (manual ? previousIdentity?.[1] : null) || taikoId,
+          meta.source_account || meta.sourceAccount || meta.account_id || normalized.profile?.userid || (manual ? previousIdentity?.[1] : null) || taikoId,
           manual && !hasTopology ? previousIdentity?.[2] || [] : topologyIdentity(meta)
         ]);
         const identityScope = JSON.stringify(JSON.parse(identity).slice(1));
@@ -156,7 +164,7 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
         // requiring a new full export here would suppress real progress forever.
         if (excludedReason && !["source-switch", "discontinuity-baseline"].includes(excludedReason)) {
           if (full) for (const songKey of state.keys()) pendingChartBaselines.set(songKey, excludedReason);
-          for (const song of payload.songs) pendingChartBaselines.set(chartKey(song), excludedReason);
+          for (const song of normalized.songs) pendingChartBaselines.set(chartKey(song), excludedReason);
         }
         const chartExclusions: Record<string, GrowthObservationExclusion> = {};
         const ignoredChartKeys: string[] = [];
@@ -164,7 +172,7 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
         const eventDaySet = new Set<string>();
         const next = full ? new Map<string, UserdataSong>() : new Map(state);
         const nextObservations = full ? new Map<string, { at: string; scope: string }>() : new Map(chartObservations);
-        for (const song of payload.songs) {
+        for (const song of normalized.songs) {
           const songKey = chartKey(song);
           const previous = state.get(songKey);
           const changed = !previous || transitionChanged(previous, song);
@@ -208,7 +216,7 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
         }
         const eventDays = [...eventDaySet].sort();
         const observationExclusion = excludedReason || writerExclusion || Object.values(chartExclusions)[0] || null;
-        const removed = (payload as UserdataPayload & { songs_removed?: unknown[] }).songs_removed;
+        const removed = (normalized as UserdataPayload & { songs_removed?: unknown[] }).songs_removed;
         if (Array.isArray(removed)) {
           for (const item of removed) {
             const removedKey = Array.isArray(item) ? `${item[0]}:${item[1]}` : String(item);
@@ -223,7 +231,7 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
           freshChartBaselines,
           full,
           timestamp,
-          songs: payload.songs,
+          songs: normalized.songs,
           revision,
           source,
           removed: Array.isArray(removed) ? removed.map(item => Array.isArray(item) ? `${item[0]}:${item[1]}` : String(item)) : [],
@@ -295,7 +303,7 @@ async function historyVersion(taikoId: string): Promise<string | null> {
     if (directoryBefore !== directoryAfter) return null;
     return createHash("sha256").update(`${directoryAfter}\n${allNames.length}\n${versions.join("\n")}`).digest("hex");
   } catch (error) {
-    if (error instanceof PublicationUnavailableError) throw error;
+    if (postgresMode() || error instanceof PublicationUnavailableError) throw error;
     // Unreadable/missing history may become available later in this request.
     return null;
   }

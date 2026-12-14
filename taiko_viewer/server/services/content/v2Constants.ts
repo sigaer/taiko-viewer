@@ -12,7 +12,8 @@ import { getSongAliasIndex } from "./songAliases";
 import { findMatchedAlias, normalizeSearchText, songAliases } from "./songSearch";
 import { filterByConstantRange, normalizeConstantRange } from "~/utils/rework/constantQuery";
 
-import consoleSupplement from "~/assets/data/v2_console_constants.json";
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { publishedConstants } from "../../infrastructure/da2/constants.ts";
 import { buildV2ConstantsRows, DIFFICULTY_ORDER, isRecord, type RemoteConstantsPayload } from "./v2ConstantsModel";
 export { buildV2ConstantsRows } from "./v2ConstantsModel";
 
@@ -160,6 +161,8 @@ const parsePositiveInteger = (value: unknown, fallback: number) => {
 
 let lastRows: { payload?: RemoteConstantsPayload; songs: SongCatalogItem[]; supplement: Awaited<ReturnType<typeof getCatalogConstants>>; rows: V2ConstantsItem[] } | undefined;
 export const getV2ConstantsRowsSnapshot = async () => {
+  if (postgresMode()) return publishedConstants();
+  const { default: consoleSupplement } = await import("~/assets/data/v2_console_constants.json");
   const [source, localSongs, catalogSupplement] = await Promise.all([
     getSourceSnapshot().catch(() => null),
     getSongCatalog(),

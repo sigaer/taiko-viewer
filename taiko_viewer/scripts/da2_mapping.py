@@ -25,7 +25,7 @@ COLUMNS = {
     "bind_restore": "qq id",
 }
 REQUIRED = {"bind", "web_taiko_bindings", "web_user_qq_bindings"}
-TOKEN = re.compile(rb"(NULL|-?[0-9]+|'(?:[^'\\]|\\.|'')*')([,)])")
+TOKEN = re.compile(rb"(NULL|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|'(?:[^'\\]|\\.|'')*')([,)])")
 QQ = re.compile(r"(?:onebot_v11:)?([1-9][0-9]{4,14})")
 
 
@@ -63,8 +63,9 @@ def _values(line, fields, allowed):
         pos += 1
 
 
-def archived_tables(path):
+def archived_tables(path, columns=None):
     """Read the allowlisted columns in memory. Never restore an archive to a database."""
+    columns = COLUMNS if columns is None else columns
     tables, fields = {}, {}
     completed = False
     with (gzip.open if path.suffix == ".gz" else open)(path, "rb") as stream:
@@ -78,9 +79,9 @@ def archived_tables(path):
             if not statement:
                 continue
             name = statement[2].decode("ascii")
-            if name not in COLUMNS:
+            if name not in columns:
                 continue
-            allowed = COLUMNS[name].split()
+            allowed = columns[name].split()
             if statement[1] == b"CREATE TABLE":
                 if name in tables:
                     raise ValueError("duplicate source table")
@@ -95,9 +96,20 @@ def archived_tables(path):
                     raise ValueError("missing join fields in " + name)
                 continue
             prefix = b"INSERT INTO `" + statement[2] + b"` VALUES "
-            if not line.startswith(prefix) or name not in fields:
-                raise ValueError("unexpected dump format")
-            tables[name].extend(_values(line[len(prefix) :].rstrip(), fields[name], allowed))
+            inserted = fields.get(name)
+            if not line.startswith(prefix):
+                # mysqldump omits generated columns via an explicit column list.
+                header = re.match(rb"INSERT INTO `\w+` \((`\w+`(?:, *`\w+`)*)\) VALUES ", line)
+                if not header or not inserted:
+                    raise ValueError("unexpected dump format")
+                prefix = header[0]
+                names = [k.decode("ascii") for k in re.findall(rb"`(\w+)`", header[1])]
+                if len(set(names)) != len(names) or not set(allowed) <= set(names) <= set(inserted):
+                    raise ValueError("invalid explicit columns")
+                inserted = names
+            if not inserted:
+                raise ValueError("missing source schema")
+            tables[name].extend(_values(line[len(prefix) :].rstrip(), inserted, allowed))
     if not completed:
         raise ValueError("missing dump completion marker")
     return tables
@@ -185,9 +197,9 @@ def _receipts(tables, tag):
     return revoked, confirmations, manual, invalid_sync
 
 
-def inspect(tables, historical_bindings=()):
+def inspect(tables, historical_bindings=(), *, taggers=None):
     """Classify source evidence only. Never use these results as an access grant."""
-    tag, qq = _taggers()
+    tag, qq = taggers or _taggers()
     _validate(tables, tag)
     bot, web, active, owners, legacy_names = _principals(tables, tag, qq)
     revoked, confirmations, manual, invalid_sync = _receipts(tables, tag)

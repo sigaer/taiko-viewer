@@ -20,7 +20,7 @@ function http(headers = {}) {
 }
 
 test(
-  'Viewer account, session, OIDC and token routes use a single isolated PostgreSQL run',
+  'Viewer accounts, sync, goals, growth, community and annual features use one isolated PostgreSQL run',
   { skip: !process.env.DA2_TEST_SOCKET },
   async (t) => {
     const compat = registerHooks({
@@ -35,6 +35,17 @@ test(
       },
       load(url, ctx, next) {
         if (
+          /\/(?:package|locales\/(?:zh|ja))\.json$/.test(url) &&
+          url.startsWith(new URL('../', import.meta.url).href) &&
+          !url.includes('/node_modules/')
+        ) {
+          return {
+            format: 'module',
+            shortCircuit: true,
+            source: 'export default ' + fs.readFileSync(new URL(url), 'utf8'),
+          };
+        }
+        if (
           url.endsWith('.json') &&
           url.startsWith(new URL('../', import.meta.url).href) &&
           !url.includes('/node_modules/')
@@ -47,7 +58,22 @@ test(
     const loader = installSchemaModuleLoader();
     const run = randomUUID();
     process.env.TAIKO_DA2_RUN_ID = run;
-    execFileSync('python3', ['-B', 'tests/da2_viewer_fixture.py']);
+    const bot = new URL('../../../taiko-bot/', import.meta.url).pathname;
+    const spawn = cp.spawn;
+    const PYTHONPATH = [
+      bot,
+      process.env.PYTHONPATH,
+      ...[
+        'python-memory-runtime',
+        'taiko-application/src',
+        'taiko-application',
+        'sakura-taiko-core',
+        'sakura-taiko-contract',
+      ].map((pkg) => bot + 'packages/' + pkg),
+    ].join(':');
+    execFileSync('python3', ['-B', 'tests/da2_viewer_fixture.py'], {
+      env: { ...process.env, PYTHONPATH, TAIKO_RUNTIME_ENV_FILE: '/nonexistent' },
+    });
     const createPool = mysql.createPool;
     let mysqlCalls = 0;
     mysql.createPool = () => {
@@ -65,7 +91,7 @@ test(
           if (
             /(?:\.json(?:l)?$|\.sqlite|\.taiko-publications|\/userdata(?:\/|$))/.test(String(path)) &&
             !String(path).includes('/node_modules/') &&
-            !/package\.json$|contract-v1\.json$/.test(String(path))
+            !/package\.json$|contract-v1\.json$|\/locales\/(?:zh|ja)\.json$/.test(String(path))
           ) {
             legacyReads++;
             throw Error('Business storage disabled');
@@ -154,6 +180,8 @@ test(
     assert.equal(await consent.take('example', csrf, actor), true);
     assert.equal(await consent.take('example', csrf, actor), false);
     const Adapter = databaseAdapter(db.accountStore());
+    const { verifyDocuments } = await import('./da2Documents.mjs');
+    await verifyDocuments(transaction, Adapter);
     const grant = new Adapter('Grant'),
       code = new Adapter('AuthorizationCode');
     await authorizationBinding.run(actor, () => grant.upsert('g1', { scope: 'openid' }, 600));
@@ -168,19 +196,6 @@ test(
     let invocations = 0;
     let dropResponse = false;
     const exec = cp.execFile;
-    const bot = new URL('../../../taiko-bot/', import.meta.url).pathname;
-    const spawn = cp.spawn;
-    const PYTHONPATH = [
-      bot,
-      process.env.PYTHONPATH,
-      ...[
-        'python-memory-runtime',
-        'taiko-application/src',
-        'taiko-application',
-        'sakura-taiko-core',
-        'sakura-taiko-contract',
-      ].map((pkg) => bot + 'packages/' + pkg),
-    ].join(':');
     t.mock.method(cp, 'spawn', (program, args, options) => {
       assert.deepEqual(args.slice(0, 3), ['-I', '-m', 'taiko_store.bridge']);
       return spawn('python3', ['-B', ...args.slice(1)], { ...options, env: { ...options.env, PYTHONPATH } });
@@ -210,6 +225,7 @@ test(
     );
     const result = await sync.submitAccountSync(event, request);
     assert.equal(result.log.status, 'success');
+    assert.equal(result.goalEvaluation.outcome, 'no-active-goal');
     assert.ok(result.log.originalBytes > 0 && result.log.compressedBytes > 0);
     assert.deepEqual((await sync.submitAccountSync(event, request)).log, result.log);
     assert.deepEqual(logs.toPublicSyncLog(await logs.getLastSyncLogRow(42)), result.log);
@@ -262,12 +278,32 @@ test(
       transaction('product', (sql) => sql`SELECT id FROM identity.web_user_accounts LIMIT 1`),
       (e) => e.code === '42501',
     );
-    const developer = http({ authorization: 'Bearer synthetic-developer-key' });
-    assert.equal((await requireDeveloperToken(developer)).id, 123);
     globalThis.useRuntimeConfig = () => ({ developerApiClientDailyLimit: 2, developerApiV1: true });
     t.after(() => {
       delete globalThis.useRuntimeConfig;
     });
+    const { verifyProduct } = await import('./da2Product.mjs');
+    await verifyProduct(db, source, shared);
+    const { verifyCommunity } = await import('./da2Community.mjs');
+    await verifyCommunity({ http, event, transaction });
+    if (process.env.DA2_TEST_DB === 'da2_wave1_test') {
+      const sealed = '10000009';
+      execFileSync('python3', ['-B', bot + 'tests/da2/runtime_current_fixture.py', run, sealed], {
+        env: { ...process.env, PYTHONPATH, TAIKO_RUNTIME_ENV_FILE: '/nonexistent' },
+      });
+      await withDomainScoreRead(sealed, async () => {
+        const [data, days] = await Promise.all([
+          shared.readUserdata(sealed),
+          getDomainScoreReader().readDailyAbility(sealed),
+        ]);
+        assert.equal(data.songs[0].high_score, 345678);
+        assert.deepEqual(days.days, {});
+        assert.deepEqual(await getDomainScoreReader().listHistory(sealed), []);
+      });
+      await assert.rejects(shared.writeUserdataWithHistory(sealed, initial, 'manual-score'));
+    }
+    const developer = http({ authorization: 'Bearer synthetic-developer-key' });
+    assert.equal((await requireDeveloperToken(developer)).id, 123);
     const authority = await import('../server/services/developer-api-v1/authority.ts');
     const { publicRead } = await import('../server/services/developer-api-v1/read.ts');
     const { getSongCatalog, getRatingEntries } = await import('../server/services/content/songs.ts');

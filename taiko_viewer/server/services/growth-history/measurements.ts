@@ -1,3 +1,5 @@
+import type {PlayerDb} from '../goals/store.ts';
+import {coverage,points,insertPoint} from '../../infrastructure/da2/measurements.ts';
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import type { GrowthMeasurement, GrowthMeasurementDimensions, PlayerGrowthState } from "~/types/player-growth";
 import type { PlayerRatingDimension } from "~/types/recommendation-intelligence";
@@ -18,7 +20,7 @@ export const measurementDimensions = (state: PlayerGrowthState, rawDimensions: P
   GROWTH_DIMENSION_ORDER.map(key => [key, finite(rawDimensions.find(item => item.key === key)?.value)])
 ) as GrowthMeasurementDimensions;
 
-export async function upsertGrowthMeasurement(db: Pick<Pool, "execute">, input: {
+export async function upsertGrowthMeasurement(db: PlayerDb, input: {
   userId: number;
   bindingId: number;
   scoreRevision: string;
@@ -28,6 +30,13 @@ export async function upsertGrowthMeasurement(db: Pick<Pool, "execute">, input: 
   rawDimensions?: PlayerRatingDimension[];
 }) {
   const dimensions = measurementDimensions(input.playerState, input.rawDimensions);
+  if (!('execute' in db)) return insertPoint(input.userId,input.bindingId,{
+    scoreRevision:input.scoreRevision,measurementVersion:GROWTH_MEASUREMENT_VERSION,
+    algorithmVersion:GROWTH_ALGORITHM_VERSION,modelRevision:input.modelRevision,
+    rating:finite(input.playerState.overallRating),dimensions,focus:measurementFocus(input.playerState),
+    sampleCount:Math.max(0,Math.floor(Number(input.playerState.sampleCount)||0)),
+    availabilityState:input.playerState.dataSufficiency,capturedAt:input.capturedAt
+  });
   const [result] = await db.execute<any>(`INSERT IGNORE INTO web_growth_measurements
     (user_id,binding_id,score_revision,measurement_version,algorithm_version,model_revision,rating,dimensions_json,focus,sample_count,availability_state,captured_at)
     SELECT ?,b.id,?,?,?,?,?,?,?,?,?,?
@@ -65,7 +74,8 @@ const parseDimensions = (value: unknown): GrowthMeasurementDimensions => {
   return Object.fromEntries(GROWTH_DIMENSION_ORDER.map(key => [key, finite(source[key])])) as GrowthMeasurementDimensions;
 };
 
-export async function readGrowthMeasurements(db: Pick<Pool, "execute">, userId: number, bindingId: number, fromUtc: string, toExclusiveUtc: string): Promise<GrowthMeasurement[]> {
+export async function readGrowthMeasurements(db: PlayerDb, userId: number, bindingId: number, fromUtc: string, toExclusiveUtc: string): Promise<GrowthMeasurement[]> {
+  if (!('execute' in db)) return points(userId,bindingId,fromUtc,toExclusiveUtc,false);
   const [rows] = await db.execute<RowDataPacket[]>(`SELECT m.*,DATE_FORMAT(m.captured_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS captured_at_iso FROM web_growth_measurements m
     JOIN web_taiko_bindings b ON b.id=m.binding_id AND b.user_id=m.user_id
     JOIN web_user_accounts u ON u.id=m.user_id
@@ -77,7 +87,8 @@ export async function readGrowthMeasurements(db: Pick<Pool, "execute">, userId: 
 // Passport's shared corpus needs one representative per Shanghai day. Sample
 // in SQL so a busy account does not materialize every measurement in Node.
 // The existing History reader and its public contract remain unchanged.
-export async function readDailyGrowthMeasurements(db: Pick<Pool, "execute">, userId: number, bindingId: number, fromUtc: string, toExclusiveUtc: string): Promise<GrowthMeasurement[]> {
+export async function readDailyGrowthMeasurements(db: PlayerDb, userId: number, bindingId: number, fromUtc: string, toExclusiveUtc: string): Promise<GrowthMeasurement[]> {
+  if (!('execute' in db)) return points(userId,bindingId,fromUtc,toExclusiveUtc,true);
   const [rows] = await db.execute<RowDataPacket[]>(`SELECT daily.* FROM (
     SELECT m.*,DATE_FORMAT(m.captured_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS captured_at_iso,
       ROW_NUMBER() OVER (PARTITION BY DATE(DATE_ADD(m.captured_at, INTERVAL 8 HOUR)) ORDER BY m.captured_at DESC,m.id DESC) AS daily_rank
@@ -105,7 +116,8 @@ const measurementFromRow = (row: RowDataPacket): GrowthMeasurement => ({
     availabilityState: String(row.availability_state) as GrowthMeasurement["availabilityState"]
   });
 
-export async function readGrowthMeasurementCoverage(db: Pick<Pool, "execute">, userId: number, bindingId: number) {
+export async function readGrowthMeasurementCoverage(db: PlayerDb, userId: number, bindingId: number) {
+  if (!('execute' in db)) return coverage(userId,bindingId);
   const [rows] = await db.execute<RowDataPacket[]>(`SELECT
       DATE_FORMAT(MIN(m.captured_at),'%Y-%m-%dT%H:%i:%s.%fZ') AS measurement_from,
       DATE_FORMAT(MAX(m.captured_at),'%Y-%m-%dT%H:%i:%s.%fZ') AS measurement_to,

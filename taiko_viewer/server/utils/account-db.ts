@@ -1,8 +1,10 @@
+import { product } from '../infrastructure/da2/product.ts';
 import { closePostgres,postgresMode,requireTarget,transaction } from "../infrastructure/da2/connection.ts";
 import { identity } from "../infrastructure/da2/identity.ts";
 import { validateAccountSchema, clearAccountSchemaValidation, type AccountSchemaScope } from "./account-schema-runtime";
 import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
 
+export const productStore = () => postgresMode() ? product : getAccountDb();
 export const accountStore = () => postgresMode() ? identity : getAccountDb();
 
 let pool: Pool | null = null;

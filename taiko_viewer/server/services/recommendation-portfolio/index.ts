@@ -1,6 +1,6 @@
 import { getCurrentBindingRow } from '../../internal/account/shared';
 import { withDomainScoreRead, scorePublication } from '../taiko-domain/publication.ts';
-import { getSongCatalog } from '../content';
+import { getSongCatalog } from '../content/songs';
 import type { BindingIdentity } from '../../internal/account/binding-identity.ts';
 import { createPortfolioReader, createPortfolioService } from './service.ts';
 import { readBotPortfolio } from './provider.ts';

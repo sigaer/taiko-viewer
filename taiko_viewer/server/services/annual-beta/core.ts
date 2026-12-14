@@ -1,3 +1,4 @@
+import type {beta} from '../../infrastructure/da2/beta.ts';
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Pool } from "mysql2/promise";
 
@@ -14,13 +15,13 @@ export const normalizeInvite = (input: unknown) => {
   if (!/^(?:[A-HJ-NP-Z2-9]{8}|[0-9A-F]{32})$/.test(value)) throw new BetaError("invalid_invite");
   return value;
 };
-const checkInvite = (row: any) => {
+export const checkInvite = (row: any) => {
   if (!row) throw new BetaError("invalid_invite");
   if (row.disabled_at) throw new BetaError("disabled_invite");
   if (new Date(row.expires_at).getTime() <= Date.now()) throw new BetaError("expired_invite");
   if (row.used_count >= 1 || row.used_count >= row.max_uses) throw new BetaError("used_invite", 409);
 };
-export const createBetaInvite = async (db: Pool, cohort: string, expiresAt: Date, source = "other") => {
+export const createBetaInvite = async (db: Pool|typeof beta, cohort: string, expiresAt: Date, source = "other") => {
   if (!["wave1", "wave2"].includes(cohort) || !["qq", "friend", "community", "other"].includes(source)
     || !Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) throw new BetaError("invalid_invite_options");
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -29,24 +30,27 @@ export const createBetaInvite = async (db: Pool, cohort: string, expiresAt: Date
     const code = Array.from(randomBytes(8), byte => INVITE_ALPHABET[byte & 31]).join("");
     const id = randomUUID();
     try {
-      await db.execute("INSERT INTO web_beta_invites (id,code_hash,cohort,recruitment_source,expires_at) VALUES (?,?,?,?,?)", [id,hashBetaToken(code),cohort,source,expiresAt]);
+      if("create" in db) await db.create(id,hashBetaToken(code),cohort,source,expiresAt);
+      else await db.execute("INSERT INTO web_beta_invites (id,code_hash,cohort,recruitment_source,expires_at) VALUES (?,?,?,?,?)", [id,hashBetaToken(code),cohort,source,expiresAt]);
       return { id, code, cohort, expires_at: expiresAt.toISOString() };
     } catch (error: any) {
-      if (error.code !== "ER_DUP_ENTRY") throw error;
+      if (error.code !== "ER_DUP_ENTRY" && error.code !== "23505") throw error;
     }
   }
   throw new BetaError("invite_generation_failed", 503);
 };
 // Validation never reserves or consumes a use. Pending is browser-session bound.
-export const validateBetaInvite = async (db: Pool, input: unknown, sessionId: string) => {
+export const validateBetaInvite = async (db: Pool|typeof beta, input: unknown, sessionId: string) => {
   const code = normalizeInvite(input);
+  if("validate" in db) return db.validate(code,sessionId);
   const [rows]: any = await db.execute("SELECT * FROM web_beta_invites WHERE code_hash=?", [hashBetaToken(code)]);
   const invite = rows[0]; checkInvite(invite);
   const token = newBetaToken(); const expires = new Date(Date.now() + 30 * 60_000);
   await db.execute("INSERT INTO web_beta_pending (token_hash,session_id,invite_id,expires_at) VALUES (?,?,?,?)", [hashBetaToken(token),sessionId,invite.id,expires]);
   return { token, inviteId: invite.id, expiresAt: expires };
 };
-export const redeemBetaInvite = async (db: Pool, token: string, sessionId: string, userId: number) => {
+export const redeemBetaInvite = async (db: Pool|typeof beta, token: string, sessionId: string, userId: number) => {
+  if("redeem" in db) return db.redeem(token,sessionId,userId);
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();

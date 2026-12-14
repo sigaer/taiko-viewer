@@ -28,7 +28,9 @@ export class PublicationUnavailableError extends Error {
 
 export type PublicationLease = {
   view: PublicationManifest | null;
-  readObject?: ReturnType<typeof objectReader>;
+  readObject?: ReturnType<typeof objectReader>['object'];
+  readDaily?: ReturnType<typeof objectReader>['daily'];
+  currentOnly?: PublicationReference;
   alive: () => boolean;
   fileTimes: (key:string) => Promise<{mtime:number;ctime:number}>;
   put: (key: string, body: string) => Promise<PublicationReference>;
@@ -138,8 +140,13 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
     if (worker && (ready.storage !== 'postgres' || (ready.view && ready.view.identity !== options.identity))) {
       throw new PublicationUnavailableError();
     }
+    const reads=worker ? objectReader(send) : undefined;
+    const currentOnly=ready.currentOnly as PublicationReference|undefined;
+    if(currentOnly !== undefined && (!worker || options.mode!=='read' || ready.view!==null ||
+      !/^[a-f0-9]{64}$/.test(currentOnly?.sha256) || !Number.isSafeInteger(currentOnly.bytes) ||
+      currentOnly.bytes<0 || currentOnly.bytes>64*1024*1024)) throw new PublicationUnavailableError();
     const lease: PublicationLease = {
-      readObject: worker ? objectReader(send) : undefined,
+      readObject: reads?.object, readDaily: reads?.daily, currentOnly,
       view: ready.view,
       alive: () => !failed && !closed && !closing,
       async fileTimes(key){

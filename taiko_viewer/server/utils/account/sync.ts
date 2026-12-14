@@ -89,19 +89,14 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
   if (!requestedIds.length) {
     throw createError({ statusCode: 400, statusMessage: "请至少选择一个同步目标" });
   }
-  if ("binding" in db) {
-    const log = await dispatchOwnedAccountSync(userId, db, currentBinding, requestedIds, payload.requestId);
-    if ((await requireAccountUser(event)).id !== userId) throw createError({ statusCode:401, statusMessage:"请重新登录" });
-    // Goal evaluation requires a migrated evidence reader. Never consult legacy userdata here.
-    return {ok:true, currentBinding:sanitizeBinding(currentBinding), log:toPublicSyncLog(log),
-      goalEvaluation:{profileId:String(currentBinding.id), outcome:'evaluation-error' as const, activeGoal:null, recentCompletedGoal:null}};
-  }
-  const wahlapCookie = await loadWahlapCookie().catch(() => "");
-  if (!String(wahlapCookie || "").trim()) {
-    throw createError({
-      statusCode: 503,
-      statusMessage: "服务端暂未配置鼓众广场访问凭据，暂时无法拉取成绩，请联系管理员"
-    });
+  if (!("binding" in db)) {
+    const wahlapCookie = await loadWahlapCookie().catch(() => "");
+    if (!String(wahlapCookie || "").trim()) {
+      throw createError({
+        statusCode: 503,
+        statusMessage: "服务端暂未配置鼓众广场访问凭据，暂时无法拉取成绩，请联系管理员"
+      });
+    }
   }
   const targets = await loadSyncTargets();
   const targetMap = new Map(targets.map((target) => [target.id, target]));
@@ -116,6 +111,8 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
     return { revision, provenance };
   }).catch(() => null);
   const logRow = await dispatchOwnedAccountSync(userId, db, currentBinding, requestedIds, payload.requestId);
+  if ("binding" in db && (await requireAccountUser(event)).id !== userId)
+    throw createError({statusCode:401,statusMessage:"请重新登录"});
   // The owned worker receipt proves acquisition preceded downstream dispatch;
   // even partial/failed delivery can have published local scores. Check the
   // actual observation under the evaluator's SH lease, never log.status/mtime.

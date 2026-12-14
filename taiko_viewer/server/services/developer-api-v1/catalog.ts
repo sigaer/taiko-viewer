@@ -41,7 +41,7 @@ async function fileCatalog(){
 }
 
 export async function catalog(){
- const [songSource,aliasSource]=postgresMode()?await Promise.all([catalogDataset("song_data.json",8*1024*1024,10000),catalogDataset("song_alias.json",4*1024*1024,20000)]):await fileCatalog();
+ const [songSource,aliasSource]=postgresMode()?await Promise.all([catalogDataset("song_data.json",16*1024*1024,10000),catalogDataset("song_alias.json",4*1024*1024,20000)]):await fileCatalog();
  const songRevision=songSource.digest;
  const aliasRevision=aliasSource.digest;
  const revision=hash(JSON.stringify({songDataSha256:songRevision,songAliasSha256:aliasRevision}));

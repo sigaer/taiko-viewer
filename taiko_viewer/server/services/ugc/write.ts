@@ -1,3 +1,6 @@
+import {createError} from 'h3';
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {ugc} from '../../infrastructure/da2/ugc.ts';
 import type { PoolConnection, ResultSetHeader } from "mysql2/promise";
 import type { ViewerChartUgcState } from "../../../types/ugc";
 import type { ResolvedUgcChart } from "./chart";
@@ -15,6 +18,7 @@ export const setChartDifficultyVote = async (
   valueInput: unknown
 ): Promise<ViewerChartUgcState> => {
   const value = normalizeDifficultyVoteValue(valueInput);
+  if(postgresMode()) { await ugc.vote(userId,chart,value,value!==null && await hasVerifiedPlayForChart(userId,chart)); return getViewerChartUgcState(chart,userId); }
   await ensureUgcSchema();
   const db = getUgcDb();
   if (value === null) {
@@ -53,6 +57,7 @@ export const replaceChartTags = async (
   slugsInput: unknown
 ): Promise<ViewerChartUgcState> => {
   const slugs = normalizeUgcTagSlugs(slugsInput);
+  if(postgresMode()) { await ugc.tags(userId,chart,slugs,await hasVerifiedPlayForChart(userId,chart)); return getViewerChartUgcState(chart,userId); }
   await ensureUgcSchema();
   const verifiedPlay = await hasVerifiedPlayForChart(userId, chart);
   const connection = await getUgcDb().getConnection();
@@ -105,6 +110,7 @@ const lockTip = async (connection: PoolConnection, tipId: number) => {
 
 export const upsertChartTip = async (userId: number, chart: ResolvedUgcChart, bodyInput: unknown) => {
   const body = normalizeTipBody(bodyInput);
+  if(postgresMode()) return ugc.tip(userId,chart,body,await hasVerifiedPlayForChart(userId,chart));
   await ensureUgcSchema();
   const verifiedPlay = await hasVerifiedPlayForChart(userId, chart);
   const connection = await getUgcDb().getConnection();
@@ -139,6 +145,7 @@ export const upsertChartTip = async (userId: number, chart: ResolvedUgcChart, bo
 };
 
 export const deleteChartTip = async (userId: number, chart: ResolvedUgcChart) => {
+  if(postgresMode()) return ugc.deleteTip(userId,chart);
   await ensureUgcSchema();
   const connection = await getUgcDb().getConnection();
   try {
@@ -165,6 +172,7 @@ export const setTipHelpful = async (userId: number, tipIdInput: unknown, enabled
   if (!Number.isSafeInteger(tipId) || tipId <= 0 || typeof enabledInput !== "boolean") {
     throw createError({ statusCode: 400, statusMessage: "有帮助操作无效" });
   }
+  if(postgresMode()) return ugc.helpful(userId,tipId,enabledInput);
   await ensureUgcSchema();
   const db = getUgcDb();
   const [rows] = await db.execute<UgcDbRow<{ chartId: number; authorUserId: number | null; status: ViewerTipStatus }>[]>(

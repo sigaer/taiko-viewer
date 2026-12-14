@@ -1,12 +1,12 @@
+import {betaStore} from '~/server/services/annual-beta/store';
 import { getCookie,deleteCookie,createError } from 'h3';
 import { requireAccountUser } from '~/server/utils/account/auth';
-import { getAccountDb } from '~/server/utils/account-db';
 import { redeemBetaInvite,BetaError } from '~/server/services/annual-beta/core';
 import { assertBetaOrigin,betaRate,betaContext,recordBetaEventSafely } from '~/server/services/annual-beta/events';
 export default defineEventHandler(async event=>{
  assertBetaOrigin(event);betaRate(event,'invite');const user=await requireAccountUser(event);const ctx=await betaContext(event,user.id);
  try{
-  const result=await redeemBetaInvite(getAccountDb(),getCookie(event,'annual_beta_pending')||'',ctx.sessionId,user.id);
+  const result=await redeemBetaInvite(betaStore(),getCookie(event,'annual_beta_pending')||'',ctx.sessionId,user.id);
   deleteCookie(event,'annual_beta_pending',{path:'/'});
   if(result.reused)await recordBetaEventSafely({...ctx,inviteId:result.inviteId},'beta_invite_redeem_skipped',{reason:'already_entitled'},'redeem-skipped:'+user.id);
   else await recordBetaEventSafely({...ctx,inviteId:result.inviteId},'beta_invite_redeemed',{},'redeemed:'+user.id);

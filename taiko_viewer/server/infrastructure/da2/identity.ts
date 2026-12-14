@@ -25,6 +25,16 @@ function account(row: Record<string, any> | undefined): AccountRow | null {
 }
 
 export const identity = {
+  async publicProfiles(ids: string[]) {
+    const profiles=new Map<string,{displayName:string,avatarUrl:string|null}>();
+    if (!ids.length) return profiles;
+    return transaction('identity',async(sql,run)=>{
+      const rows=await sql`SELECT id::text,username,avatar_url FROM identity.web_user_accounts
+        WHERE run_id=${run} AND id IN ${sql(ids)}`;
+      for(const row of rows) profiles.set(row.id,{displayName:row.username,avatarUrl:row.avatar_url});
+      return profiles;
+    });
+  },
   exists(userId: number, verified = false) {
     return transaction('identity', async (sql, run) => {
       const [account] = await sql`SELECT FROM identity.web_user_accounts WHERE run_id=${run}

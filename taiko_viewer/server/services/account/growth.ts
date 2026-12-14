@@ -3,7 +3,7 @@ import { withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { readRecentCompletedGoal } from '../goals/evaluation-store';
 import { readGoalSnapshot } from "../goals/snapshot";
 import { readActiveGoal } from "../goals/store";
-import { getAccountDb } from "~/server/utils/account-db";
+import { productStore } from "~/server/utils/account-db";
 import { goalBaseline, goalOptions, goalChartAvailable } from "~/utils/playerGoal";
 import { getDomainScoreReader } from "../taiko-domain/read.ts";
 import { createError } from "h3";
@@ -11,7 +11,7 @@ import type { GrowthDailyProgress, GrowthDataMode, GrowthPlanItem, PlayerGrowthO
 import { buildPlayerGrowthState, growthCalendarDay } from "~/utils/playerGrowth";
 import { deriveDailyProgress } from "~/utils/dailyProgress";
 import { resolveDifficultyPresentation } from "~/utils/difficulty";
-import { getSongCatalog } from "~/server/services/content";
+import { getSongCatalog } from "~/server/services/content/songs";
 import { getCurrentBindingRow, getRuntimePaths } from "~/server/internal/account/shared";
 import type { LegacyScorePayload as UserdataPayload, LegacyScoreRecord as UserdataSong } from "../../domain/score-read-contract.ts";
 import { runGrowthPythonJson } from "./personal";
@@ -56,7 +56,7 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     const measurementPromise = readDailyAbilityArchive(getRuntimePaths().userdataDir, binding.taiko_id, userId, Number(binding.id), measurementDay, measurementDay)
       // A read-time calculation must not replace a value already frozen by the
       // snapshot writer/backfill, including accounts visiting Viewer first today.
-      .then(async archived => archived.length ? { created: false } : upsertGrowthMeasurement(getAccountDb(), { userId, bindingId: Number(binding.id), scoreRevision: snapshot.revision, capturedAt: snapshot.capturedAt, modelRevision: await getGrowthModelRevision(), playerState, rawDimensions: computed.playerState.dimensions }))
+      .then(async archived => archived.length ? { created: false } : upsertGrowthMeasurement(productStore(), { userId, bindingId: Number(binding.id), scoreRevision: snapshot.revision, capturedAt: snapshot.capturedAt, modelRevision: await getGrowthModelRevision(), playerState, rawDimensions: computed.playerState.dimensions }))
       .then(result => console.info("[growth-history] measurement upsert", { userId, bindingId: Number(binding.id), result: result.created ? "create" : "hit" }))
       .catch(error => console.error("[growth-history] measurement persistence failed", { userId, bindingId: Number(binding.id), error: error instanceof Error ? error.message : String(error) }));
     const stateAggregationDurationMs = performance.now() - stateAggregationStartedAt;
@@ -96,9 +96,9 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
       dataMode: mode,
       recommendationFallback: usedFallback
     });
-    const activeGoal = await readActiveGoal(getAccountDb(), userId, binding.id);
+    const activeGoal = await readActiveGoal(productStore(), userId, binding.id);
     if (activeGoal) activeGoal.unavailable = !goalChartAvailable(catalog.find(s => Number(s.id) === activeGoal.songId), activeGoal.difficultyType);
-    const recentCompletedGoal = activeGoal ? null : await readRecentCompletedGoal(getAccountDb(),userId,Number(binding.id));
+    const recentCompletedGoal = activeGoal ? null : await readRecentCompletedGoal(productStore(),userId,Number(binding.id));
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
     return { recentCompletedGoal, profileId: String(binding.id), scoreRevision: snapshot.revision, sourceGeneratedAt: snapshot.capturedAt, activeGoal, playerState, todayPlan: { targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null, items, usedFallback }, dailyProgress, dataStatus: { mode, timezone: TIMEZONE } };
   });

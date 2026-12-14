@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { isolatedWorker } from '../../infrastructure/da2/worker-environment.ts';
 import { createError } from "h3";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -10,9 +12,9 @@ const compute = async (module: string, args: string[], failure: string) => {
   const { repoRoot, userdataDir } = getRuntimePaths();
   try {
     const result = await execFileAsync(getTaikoPython(), ["-I", "-m", module, ...args], {
-      cwd: repoRoot, encoding: "utf8", maxBuffer: 12 * 1024 * 1024,
+      cwd: postgresMode()?isolatedWorker().cwd:repoRoot, encoding: "utf8", maxBuffer: 12 * 1024 * 1024,
       timeout: 120_000, killSignal: "SIGKILL",
-      env: { ...getTaikoPythonEnv(repoRoot), TAIKO_COMPUTE_ONLY: "1", TAIKO_USERDATA_DIR: userdataDir }
+      env: { ...(postgresMode()?isolatedWorker().env:getTaikoPythonEnv(repoRoot)), TAIKO_COMPUTE_ONLY: "1", TAIKO_USERDATA_DIR: userdataDir }
     });
     return JSON.parse(String(result.stdout || ""));
   } catch (error) {

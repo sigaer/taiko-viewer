@@ -3,7 +3,7 @@ import { PublicationUnavailableError } from "../../infrastructure/taiko-publicat
 import { withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { performance } from "node:perf_hooks";
 import { createError } from "h3";
-import { getAccountDb } from "../../utils/account-db.ts";
+import { productStore } from "../../utils/account-db.ts";
 import { getCurrentBindingRow, getRuntimePaths } from "../../internal/account/shared.ts";
 import { getPlayerGrowthOverview } from "../account/growth.ts";
 import { getGrowthHistory } from "../growth-history/service.ts";
@@ -35,7 +35,7 @@ export async function getSkillPassport(userId: number, range: SkillPassportRange
     const overviewDurationMs = performance.now() - overviewStartedAt;
     if (overview?.profileId && String(overview.profileId) !== profileId) throw createError({ statusCode: 409, statusMessage: "profile-changed" });
 
-    const db = getAccountDb();
+    const db = productStore();
     const sharedRange = resolveSkillPassportRange({ range: 365 }, new Date(`${range.to}T12:00:00+08:00`));
     let measurementQueryMs = 0;
     let recentHistoryMs = 0;

@@ -1,3 +1,4 @@
+import {betaStore} from './store.ts';
 import { readAnnualPolicy } from '~/server/services/account/annual-summary/policy';
 import { randomUUID } from "node:crypto";
 import type { H3Event } from "h3";
@@ -44,7 +45,12 @@ const routeName=(input:string)=> {
  return /^\/(?:ja\/)?(?:account\/(?:profile|sync|login|register|version-summary)|annual|)$/.test(path)?path:'/annual';
 };
 export const betaContext = async(event:H3Event,userId:number|null=null):Promise<BetaContext>=> {
- await ensureAccountSchema("annual");const db=getAccountDb();let token=getCookie(event,'annual_beta_session')||'';
+ await ensureAccountSchema("annual");const db=betaStore();let token=getCookie(event,'annual_beta_session')||'';
+ if('session' in db){
+  const {fresh,...session}=await db.session(token,userId);
+  if(fresh)setCookie(event,'annual_beta_session',fresh,{httpOnly:true,secure:getSecureCookieFlag(event),sameSite:'lax',path:'/',maxAge:12*60*60});
+  return {...session,userId,locale:(getHeader(event,'x-viewer-locale')||getCookie(event,'viewer_locale'))==='ja'?'ja':'zh',device:/Mobile|Android|iPhone/i.test(getHeader(event,'user-agent')||'')?'mobile':'desktop',route:routeName(getHeader(event,'x-beta-route')||'/annual')};
+ }
  let sid=/^[A-Za-z0-9_-]{43}$/.test(token)?hashBetaToken(token):'';
  let [sessions]:any=sid?await db.execute('SELECT s.*,p.user_id AS previous_user FROM web_beta_sessions s JOIN web_beta_participants p ON p.id=s.participant_id WHERE s.id=? AND s.expires_at>NOW()',[sid]):[[]];
  if(sessions[0]?.previous_user && Number(sessions[0].previous_user)!==userId)sessions=[];
@@ -71,7 +77,9 @@ export const betaContext = async(event:H3Event,userId:number|null=null):Promise<
 };
 export const recordBetaEvent = async(ctx:BetaContext,name:string,metadata:unknown={},dedup?:string)=> {
  const meta=safeBetaMetadata(metadata);const key=dedup || (name==='annual_slide_view'?`${name}:${String(meta.slide_key||'unknown')}`:ONCE.has(name)?name:null);
- await getAccountDb().execute(`INSERT IGNORE INTO web_beta_events
+ const store=betaStore();
+ if("event" in store) return store.event(ctx,name,meta,key,pkg.version,ANNUAL_ALGORITHM_VERSION);
+ await store.execute(`INSERT IGNORE INTO web_beta_events
  (event_id,participant_id,user_id,invite_id,session_id,event_name,app_version,algorithm_version,locale,device_class,route,metadata_json,dedup_key)
  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,[randomUUID(),ctx.participantId,ctx.userId,ctx.inviteId,ctx.sessionId,name,pkg.version,ANNUAL_ALGORITHM_VERSION,ctx.locale,ctx.device,ctx.route,JSON.stringify(meta),key]);
 };
@@ -83,6 +91,12 @@ export const trackBetaServer = async(event:H3Event,userId:number|null,name:strin
 export const trackBetaUser = async(userId:number,name:string,meta:unknown={},dedup?:string)=> {
  try{
   if((await readAnnualPolicy()).mode==='public')return;
+  const store=betaStore();
+  if('latestContext' in store){
+    const ctx=await store.latestContext(userId);
+    if(ctx) await recordBetaEvent(ctx,name,meta,dedup);
+    return;
+  }
   await ensureAccountSchema("annual");const [rows]:any=await getAccountDb().execute(`SELECT p.id,p.invite_id,s.id AS session_id FROM web_beta_participants p JOIN web_beta_sessions s ON s.participant_id=p.id WHERE p.user_id=? ORDER BY s.created_at DESC LIMIT 1`,[userId]);
   if(!rows.length)return;const r=rows[0];
   const [context]:any=await getAccountDb().execute('SELECT locale,device_class,route FROM web_beta_events WHERE session_id=? ORDER BY occurred_at DESC LIMIT 1',[r.session_id]);

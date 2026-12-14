@@ -1,11 +1,15 @@
 import {readBody,createError} from 'h3';
 import {requireBetaAdmin} from '~/server/services/annual-beta/admin';
-import {getAccountDb} from '~/server/utils/account-db';
+import {betaStore} from '~/server/services/annual-beta/store';
 import {assertBetaOrigin} from '~/server/services/annual-beta/events';
 import {recordAdminAction} from '~/server/utils/admin/audit';
 export default defineEventHandler(async event=>{
- assertBetaOrigin(event);const session=await requireBetaAdmin(event);const body=await readBody(event);const db=getAccountDb();
- if(body.action==='hint'&&/^[a-f0-9-]{36}$/.test(body.id)&&[1,2,3].includes(body.level))await db.execute('UPDATE web_beta_participants SET hint_level=GREATEST(hint_level,?),hint_recorded_at=NOW() WHERE id=?',[body.level,body.id]);
+ assertBetaOrigin(event);const session=await requireBetaAdmin(event);const body=await readBody(event);const db=betaStore();
+ if('manage' in db){
+   if(!/^[a-f0-9-]{36}$/.test(body.id)||!(body.action==='hint'&&[1,2,3].includes(body.level)||body.action==='disable_invite'||body.action==='exclude_analysis'&&typeof body.excluded==='boolean'))throw createError({statusCode:400,statusMessage:'Invalid action'});
+   await db.manage(body.action,body.id,body.level,body.excluded);
+ }
+ else if(body.action==='hint'&&/^[a-f0-9-]{36}$/.test(body.id)&&[1,2,3].includes(body.level))await db.execute('UPDATE web_beta_participants SET hint_level=GREATEST(hint_level,?),hint_recorded_at=NOW() WHERE id=?',[body.level,body.id]);
  else if(body.action==='disable_invite'&&/^[a-f0-9-]{36}$/.test(body.id))await db.execute('UPDATE web_beta_invites SET disabled_at=NOW() WHERE id=?',[body.id]);
  else if(body.action==='exclude_analysis'&&/^[a-f0-9-]{36}$/.test(body.id)&&typeof body.excluded==='boolean'){
   const connection=await db.getConnection();

@@ -16,3 +16,12 @@ export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBy
     return { digest: String(source.digest), rows: rows.map((row) => row.attributes as T) };
   });
 }
+
+export function growthModel() {
+  return transaction('catalog', async (sql, run) => {
+    const [row] = await sql`SELECT m.model_revision,r.revision FROM catalog.growth_model m
+      JOIN catalog.release r USING(run_id) WHERE run_id=${run}`;
+    if (!row) throw Error('Missing growth model registration');
+    return { modelRevision: String(row.model_revision), catalogRevision: String(row.revision) };
+  });
+}
