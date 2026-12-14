@@ -1,3 +1,4 @@
+import {moderate} from '../../infrastructure/da2/community-write.ts';
 import {createError} from 'h3';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {ugc} from '../../infrastructure/da2/ugc.ts';
@@ -214,11 +215,16 @@ export const reportChartTip = async (userId: number, tipIdInput: unknown, reason
   }
 };
 
-export const moderateChartTip = async (operatorUserId: number | null, tipIdInput: unknown, actionInput: unknown, reasonInput: unknown) => {
+export const moderateChartTip = async (operatorUserId: number | null, tipIdInput: unknown, actionInput: unknown, reasonInput: unknown, request?: unknown) => {
   const tipId = Number(tipIdInput);
   const action = actionInput === "hide" || actionInput === "restore" ? actionInput : null;
   if (!Number.isSafeInteger(tipId) || tipId <= 0 || !action) throw createError({ statusCode: 400, statusMessage: "管理操作无效" });
   const reason = normalizeModerationReason(reasonInput);
+  if(postgresMode()){
+    if(!operatorUserId) throw createError({statusCode:403});
+    await moderate(operatorUserId,request,'ugc',tipId,action,true,reason);
+    return {tipId:String(tipId),status:(action==='hide'?'hidden':'active') as ViewerTipStatus,action};
+  }
   await ensureUgcSchema();
   const connection = await getUgcDb().getConnection();
   try {

@@ -1,3 +1,4 @@
+import {command} from './commands.ts';
 import type { SectionRow } from '../../internal/forum/shared.ts';
 import type { ResolvedUgcChart } from '../../services/ugc/chart.ts';
 import { numericId, transaction } from './connection.ts';
@@ -83,11 +84,14 @@ export const forum = {
         ORDER BY viewed_at DESC,id DESC OFFSET 500)`;
     });
   },
-  feedback(user: number, content: string, contact: string, version: string, platform: string) {
-    return transaction('community', async (sql, run) => {
+  feedback(user: number, content: string, contact: string, version: string, platform: string, request?:unknown) {
+    const insert = async (sql: import('./connection.ts').Tx, run:string) => {
       const inserted = await sql`INSERT INTO community.forum_feedback(run_id,partition_key,user_id,content,contact,app_version,platform)
         VALUES (${run},'runtime',${numericId(user)},${content},${contact || null},${version || null},${platform || null})`;
       if (inserted.count !== 1) throw Error('Feedback was not recorded');
-    });
+      return 1;
+    };
+    if(request===undefined)return transaction('community',insert);
+    return command('community',user,request,'feedback',[content,contact,version,platform],insert);
   },
 };

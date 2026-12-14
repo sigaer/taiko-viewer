@@ -111,7 +111,9 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
   connections.set(domain, connection);
   return (await connection.begin(async (sql) => {
     if (acceptance) {
+      const writable = rollbackOnly || (pin && database === 'taiko_da2_wave4');
       if (rollbackOnly) await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE`;
+      else if (writable) await sql`SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE`;
       else await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`;
       const [server] = await sql`SELECT current_database() AS db, current_setting('cluster_name') AS cluster,
         current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login,
@@ -122,7 +124,7 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
         server.listeners !== '' ||
         server.addr !== null ||
         server.login !== 'taiko_viewer' ||
-        server.ro !== (rollbackOnly ? 'off' : 'on')
+        server.ro !== (writable ? 'off' : 'on')
       )
         throw Error('Unexpected DA2 acceptance cluster');
     } else {

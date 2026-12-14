@@ -1,3 +1,4 @@
+import { writeTrialRequest } from './sync-channel.ts';
 import { execFile } from 'node:child_process';
 import { createError } from 'h3';
 import type { SyncWorkerRequest } from '../account/sync-worker-runner.ts';
@@ -34,6 +35,8 @@ function decode(output: string, request: SyncWorkerRequest): SyncOutcome {
 
 /** No legacy credentials, Python search paths, receiver service or inherited runtime roots. */
 export function invokeWorker(request: SyncWorkerRequest) {
+  if (process.env.TAIKO_DA2_WRITE_TRIAL !== undefined)
+    return writeTrialRequest(request).then(output=>decode(output,request)).catch(()=>{throw unknownSync()});
   return new Promise<SyncOutcome>((resolve, reject) => {
     const child = execFile(
       getTaikoPython(),

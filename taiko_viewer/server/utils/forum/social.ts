@@ -105,7 +105,7 @@ export const submitForumFeedback = async (event: H3Event, payload: Record<string
   const contact = clipText(String(payload.contact || "").trim(), 255);
   const appVersion = clipText(String(payload.appVersion || "").trim(), 64);
   const platform = clipText(String(payload.platform || "").trim(), 64);
-  if (postgresMode()) {await forum.feedback(user.id,content,contact,appVersion,platform);return {ok:true};}
+  if (postgresMode()) {await forum.feedback(user.id,content,contact,appVersion,platform,payload.requestId);return {ok:true};}
   const db = getAccountDb();
   await db.execute(
     `INSERT INTO forum_feedback (user_id, content, contact, app_version, platform)

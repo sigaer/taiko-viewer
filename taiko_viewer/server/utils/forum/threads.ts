@@ -1,3 +1,4 @@
+import { moderate,publish } from '../../infrastructure/da2/community-write.ts';
 import { threadPage, discussion } from '../../infrastructure/da2/discussion.ts';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { sections } from '../../infrastructure/da2/community.ts';
@@ -374,7 +375,7 @@ export const createForumThreadCore = async (options: {
   // Trusted public-entry option, never taken from the request payload.
   autoTitleLocale?: "zh" | "ja";
 }) => {
-  await ensureForumSchema();
+  if(!postgresMode()) await ensureForumSchema();
   const { actorUserId, actorUsername, payload } = options;
   const titleMinLength = FORUM_THREAD_TITLE_MIN_LENGTH[options.titlePolicy || "normal"];
   const profile = await ensureForumProfile(actorUserId);
@@ -393,7 +394,7 @@ export const createForumThreadCore = async (options: {
   if (!sectionSlug) {
     throw createError({ statusCode: 400, statusMessage: "请选择版块" });
   }
-  const section = await getSectionBySlug(sectionSlug);
+  const section = postgresMode() ? (await sections()).find(s=>s.slug===sectionSlug) : await getSectionBySlug(sectionSlug);
   if (!section) {
     throw createError({ statusCode: 404, statusMessage: "版块不存在" });
   }
@@ -410,6 +411,12 @@ export const createForumThreadCore = async (options: {
   const derivedCover = contentBlocks.find((block) => block.type === "image")?.imageUrl || "";
   const coverImageUrl = clipText(String(payload.coverImageUrl || derivedCover || "").trim(), 1024);
   const songBinding = await validateSongBinding(payload);
+  if(postgresMode()){
+    const threadId=await publish(actorUserId,payload.requestId,{section:section.id,kind:threadType,title,summary,
+      blocks:JSON.stringify(contentBlocks),cover:coverImageUrl,tags:JSON.stringify(tags),
+      song:songBinding.songId,difficulty:songBinding.difficultyType,level:songBinding.level});
+    return {threadId,title,sectionSlug,threadType};
+  }
 
   const db = getAccountDb();
   const [result] = await db.execute<ResultSetHeader>(
@@ -734,12 +741,16 @@ export const toggleForumThreadFavorite = async (
 };
 
 export const moderateForumThread = async (event: H3Event, payload: Record<string, unknown>) => {
-  await ensureForumSchema();
+  if(!postgresMode()) await ensureForumSchema();
   const { user } = await requireModerator(event);
   const threadId = sanitizeInt(payload.threadId, 0);
   const action = String(payload.action || "").trim();
   const enabled = payload.enabled === undefined ? true : Boolean(payload.enabled);
   const reason = clipText(String(payload.reason || "").trim(), 255);
+  if(postgresMode()) {
+    await moderate(user.id,payload.requestId,'community',threadId,action,enabled,reason);
+    return {ok:true};
+  }
   const thread = await getThreadRowById(threadId);
   // An author-deleted thread is gone; moderation never brings it back.
   if (!thread || thread.status === FORUM_DELETED_STATUS) {
