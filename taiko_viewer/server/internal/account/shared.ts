@@ -1,3 +1,4 @@
+import { readSongLocks } from "../../infrastructure/da2/song-locks.ts";
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { accountStore } from "../../utils/account-db.ts";
 export { formatLocalTimestamp, writeUserdataWithHistory } from "../../infrastructure/taiko-publication/writer.ts";
@@ -623,6 +624,7 @@ export const rebuildUserdataAchievement = (payload: UserdataPayload) => {
 };
 
 export const getLockMap = async (userId: number, taikoId: string) => {
+  if (postgresMode()) return readSongLocks(userId,taikoId);
   await ensureAccountSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<LockRow>[]>(

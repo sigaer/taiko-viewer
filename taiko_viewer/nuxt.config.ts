@@ -305,7 +305,8 @@ export default defineNuxtConfig({
     prerender: {
       crawlLinks: false,
       failOnError: false,
-      routes: ["/grade", "/grade/2023", "/grade/2024", "/settings", "/about", "/ja", "/ja/settings", "/ja/about"]
+      // A DA2 grade page resolves the active catalog at request time.
+      routes: [...(process.env.TAIKO_DA2_BUILD === "1" ? [] : ["/grade", "/grade/2023", "/grade/2024"]), "/settings", "/about", "/ja", "/ja/settings", "/ja/about"]
     }
   },
   elementPlus: {

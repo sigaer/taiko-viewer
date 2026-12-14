@@ -1,3 +1,4 @@
+import * as tickets from '../infrastructure/da2/tickets.ts';
 import { postgresMode } from '../infrastructure/da2/connection.ts';
 import { supportList } from '../infrastructure/da2/account-reads.ts';
 import type { H3Event } from "h3";
@@ -27,7 +28,7 @@ import {
   toIso
 } from "../internal/account/shared";
 
-type SupportTicketRow = {
+export type SupportTicketRow = {
   id: number;
   user_id: number;
   title: string;
@@ -45,7 +46,7 @@ type SupportTicketRow = {
   email?: string;
 };
 
-type SupportTicketMessageRow = {
+export type SupportTicketMessageRow = {
   id: number;
   ticket_id: number;
   author_role: SupportMessageAuthorRole;
@@ -197,6 +198,17 @@ const buildInitialMessage = (row: SupportTicketRow, username?: string): SupportT
   createdAt: toIso(row.created_at),
   isInitial: true
 });
+
+async function pgDetail(id: number, user: number, staff: boolean, mark = true): Promise<SupportTicketDetail> {
+  const {row, messages} = await tickets.detail(id, user, staff, mark);
+  const hasUnread = messages.some(m => m.author_role === 'staff' &&
+    (!row.user_last_read_at || toIso(m.created_at) > toIso(row.user_last_read_at)));
+  return {
+    ...toSupportTicket(row, {hasUnread, messageCount: messages.length}),
+    messages: [buildInitialMessage(row, row.username), ...messages.map(m => toSupportMessage(m))],
+    user: staff ? toSupportTicketUser(row) : undefined
+  };
+}
 
 const sendSupportTicketNotification = async (payload: {
   ticketId: number;
@@ -490,6 +502,7 @@ export const getSupportTicketDetail = async (event: H3Event, ticketIdInput: unkn
     throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
   }
 
+  if (postgresMode()) return pgDetail(ticketId, user.id, false);
   const row = await loadTicketRowById(ticketId);
   if (!row || row.user_id !== user.id) {
     throw createError({ statusCode: 404, statusMessage: "工单不存在" });
@@ -510,6 +523,10 @@ export const addSupportTicketMessage = async (
     throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
   }
 
+  if (postgresMode()) {
+    await tickets.postMessage(user.id,ticketId,false,normalizeMessageInput(payload),false,payload.requestId);
+    return {ok:true,ticket:await pgDetail(ticketId,user.id,false,false),mailDelivered:false};
+  }
   const row = await loadTicketRowById(ticketId, true);
   if (!row || row.user_id !== user.id) {
     throw createError({ statusCode: 404, statusMessage: "工单不存在" });
@@ -570,6 +587,11 @@ export const createSupportTicket = async (
   await ensureAccountSchema();
   const user = await requireAccountUser(event);
   const normalized = normalizeSupportTicketInput(payload);
+  if (postgresMode()) {
+    const id = await tickets.createTicket(user.id,normalized,payload.requestId);
+    const {row} = await tickets.detail(id,user.id,false,false);
+    return {ok:true,ticket:toSupportTicket(row,{messageCount:0,hasUnread:false}),mailDelivered:false};
+  }
   const db = getAccountDb();
   const [result] = await db.execute<ResultSetHeader>(
     `INSERT INTO web_support_tickets (user_id, title, category, content, contact, status, mail_status)
@@ -625,6 +647,10 @@ const toReviewSummary = (row: SupportTicketRow): SupportReviewTicketSummary => (
 export const getSupportReviewDashboard = async (event: H3Event): Promise<SupportReviewDashboard> => {
   await ensureAccountSchema();
   await requireSiteOperator(event);
+  if (postgresMode()) return {
+    pending:(await tickets.review('open')).map(toReviewSummary),
+    history:(await tickets.review('closed')).map(toReviewSummary)
+  };
   const db = getAccountDb();
 
   const [pendingRows] = await db.execute<DbRow<SupportTicketRow>[]>(
@@ -658,12 +684,13 @@ export const getSupportReviewTicketDetail = async (
   ticketIdInput: unknown
 ): Promise<SupportTicketDetail> => {
   await ensureAccountSchema();
-  await requireSiteOperator(event);
+  const operator = await requireSiteOperator(event);
   const ticketId = Number(ticketIdInput);
   if (!Number.isFinite(ticketId) || ticketId <= 0) {
     throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
   }
 
+  if (postgresMode()) return pgDetail(ticketId, operator.id, true);
   const row = await loadTicketRowById(ticketId, true);
   if (!row) {
     throw createError({ statusCode: 404, statusMessage: "工单不存在" });
@@ -684,6 +711,10 @@ export const replySupportTicketAsStaff = async (
     throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
   }
 
+  if (postgresMode()) {
+    await tickets.postMessage(staff.id,ticketId,true,normalizeMessageInput(payload),Boolean(payload.close),payload.requestId);
+    return {ok:true,ticket:await pgDetail(ticketId,staff.id,true),mailDelivered:false};
+  }
   const row = await loadTicketRowById(ticketId, true);
   if (!row) {
     throw createError({ statusCode: 404, statusMessage: "工单不存在" });
@@ -746,12 +777,16 @@ export const closeSupportTicketAsStaff = async (
   ticketIdInput: unknown
 ): Promise<{ ok: true; ticket: SupportTicketDetail }> => {
   await ensureAccountSchema();
-  await requireSiteOperator(event);
+  const operator = await requireSiteOperator(event);
   const ticketId = Number(ticketIdInput);
   if (!Number.isFinite(ticketId) || ticketId <= 0) {
     throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
   }
 
+  if (postgresMode()) {
+    await tickets.postMessage(operator.id,ticketId,true,'',true,undefined);
+    return {ok:true,ticket:await pgDetail(ticketId,operator.id,true)};
+  }
   const row = await loadTicketRowById(ticketId, true);
   if (!row) {
     throw createError({ statusCode: 404, statusMessage: "工单不存在" });

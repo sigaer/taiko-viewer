@@ -7,7 +7,7 @@ import { buildSongIdentityMap, normalizeScoreSongIds, type SongIdentityMap } fro
 let cache: { path: string; revision: string; identities: SongIdentityMap } | null = null;
 export async function getSongIdentities(repoRoot: string): Promise<SongIdentityMap> {
   if (postgresMode()) {
-    const data=await catalogDataset<{id:number;legacy_ids?:number[]}>("song_data.json",8*1024*1024,10000);
+    const data=await catalogDataset<{id:number;legacy_ids?:number[]}>("song_data.json",16*1024*1024,10000);
     return buildSongIdentityMap(data.rows);
   }
   const path = process.env.TAIKO_SONG_DATA_PATH || resolve(repoRoot, "songs/song_data.json");

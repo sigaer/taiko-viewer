@@ -1,3 +1,4 @@
+import { changeRelationship } from '../../infrastructure/da2/relationships.ts';
 import { authorThreads } from '../../infrastructure/da2/discussion.ts';
 import { notifications, unread, relationshipPage } from '../../infrastructure/da2/social.ts';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
@@ -245,13 +246,14 @@ export const toggleForumFollow = async (
   targetUserIdInput: unknown,
   payload: Record<string, unknown>
 ) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
   const targetUserId = sanitizeInt(targetUserIdInput, 0);
   if (targetUserId <= 0 || targetUserId === user.id) {
     throw createError({ statusCode: 400, statusMessage: "关注目标无效" });
   }
+  if (postgresMode()) return changeRelationship(user.id, targetUserId, 'follow', payload.enabled === undefined || Boolean(payload.enabled));
   const db = getAccountDb();
   const [userRows] = await db.execute<Array<{ id: number }>>(
     "SELECT id FROM web_user_accounts WHERE id = ? LIMIT 1",
@@ -292,13 +294,14 @@ export const toggleForumBlock = async (
   targetUserIdInput: unknown,
   payload: Record<string, unknown>
 ) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
   const targetUserId = sanitizeInt(targetUserIdInput, 0);
   if (targetUserId <= 0 || targetUserId === user.id) {
     throw createError({ statusCode: 400, statusMessage: "拉黑目标无效" });
   }
+  if (postgresMode()) return changeRelationship(user.id, targetUserId, 'block', payload.enabled === undefined || Boolean(payload.enabled));
   const db = getAccountDb();
   const [userRows] = await db.execute<Array<{ id: number }>>(
     "SELECT id FROM web_user_accounts WHERE id = ? LIMIT 1",

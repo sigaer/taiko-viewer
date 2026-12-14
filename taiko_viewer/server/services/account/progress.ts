@@ -1,3 +1,5 @@
+import {computeChannel} from '../../infrastructure/da2/compute-channel.ts';
+import {assertBindingIdentity,captureBindingIdentity} from '../../internal/account/binding-identity';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { getTaikoPython, getTaikoPythonEnv } from "~/server/utils/taiko-python";
@@ -61,6 +63,7 @@ const ensureBindingWithUserdata = async (userId: number) => {
   if (!binding) {
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
+  if(postgresMode()) return binding;
   try {
     await access(getUserdataPath(binding.taiko_id), fsConstants.R_OK);
   } catch {
@@ -206,8 +209,10 @@ export const getProgressImageBuffer = async (userId: number, request: ProgressIm
     ...rendererCode.split("\n").map((line) => `    ${line}`),
     "sys.stdout.buffer.write(buf.getvalue() if hasattr(buf, 'getvalue') else buf)"
   ].join("\n");
-  const result = await runPython(code, args, "buffer", `render-${kind}`);
-  const buffer = result.stdout as Buffer;
+  const buffer = process.env.TAIKO_DA2_MODE !== undefined
+    ? await computeChannel('progress',args)
+    : (await runPython(code, args, "buffer", `render-${kind}`)).stdout as Buffer;
+  if(postgresMode()) assertBindingIdentity(captureBindingIdentity(binding),await getCurrentBindingRow(userId));
   if (!Buffer.isBuffer(buffer) || buffer.length < 8 || !buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
     failProgressOutput(`render-${kind}`);
   }

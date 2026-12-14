@@ -6,7 +6,7 @@ import {getQuery} from 'h3';
 import {fromLegacyScore,type Score} from '@sakura-taiko/contract';
 import {getRuntimePaths} from '../../infrastructure/runtime-paths';
 import {withScoreRead,currentScoreScope} from '../../infrastructure/taiko-publication/scope';
-import {publicApiDb,apiDb,apiClient,proveGrant,quota,publicIdentity} from './authority';
+import {publicApiDb,apiClient,proveGrant,quota,publicIdentity} from './authority';
 import {catalog,versions,catalogVersions,SCHEMA_REVISION} from './catalog';
 import {ApiFailure,conditional,exactKeys,hash} from './common';
 import {contractRelease} from './lifecycle';
@@ -24,21 +24,21 @@ export async function publicRead(event:H3Event,kind:'meta'|'songs'){
  return conditional(event,payload);
 }
 export async function privateRead(event:H3Event,kind:'profile'|'scores',playerId:string){
- const db=await apiDb();const client=await apiClient(event,db);const grant=await proveGrant(db,client,playerId,kind==='scores'?'scores:read':'profile:read');
+ const db=await publicApiDb();const client=await apiClient(event,db);const grant=await proveGrant(db,client,playerId,kind==='scores'?'scores:read':'profile:read');
  exactKeys(getQuery(event),[]);await quota(event,db,client);
  const paths=getRuntimePaths();const c=await catalog();
  const body=await withScoreRead({root:paths.userdataDir,repoRoot:paths.repoRoot,identity:grant.taikoId,now:()=>new Date().toISOString()},async()=>{
   // Recheck after waiting for the Publication lease, before reading any score.
   const before=await proveGrant(db,client,playerId,kind==='scores'?'scores:read':'profile:read');if(before.revision!==grant.revision||before.grantId!==grant.grantId)throw new ApiFailure(403,'GRANT_REQUIRED');
   const scope=currentScoreScope(grant.taikoId)!;if(!scope.lease.view)throw new ApiFailure(503,'PUBLICATION_REQUIRED');
-  const projectionIntegrity=await captureProjectionIntegrity(paths.userdataDir,scope.lease.view);
+  const projectionIntegrity=postgresMode()?null:await captureProjectionIntegrity(paths.userdataDir,scope.lease.view);
   const snapshot=await scope.reader.readCurrent(grant.taikoId);const data=snapshot.current;
   if(!data||typeof data!=='object'||!Array.isArray(data.songs))throw new ApiFailure(503,'UNAVAILABLE');
   if(data.songs.length>20000)throw new ApiFailure(503,'SCORES_LIMIT_EXCEEDED');
   const source=typeof data._meta?.source==='string'&&observationSources.has(data._meta.source)?data._meta.source:null;
   const ts=data._meta?.ts;const capturedAt=typeof ts==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(ts)&&Number.isFinite(Date.parse(ts))?ts:null;
   const revision=`publication-v1:${scope.lease.view.sequence}:${scope.lease.view.commitId}`;const v=versions(c.revision,revision,source,capturedAt);
-  if(await captureProjectionIntegrity(paths.userdataDir,scope.lease.view)!==projectionIntegrity)throw new ApiFailure(503,'UNAVAILABLE');
+  if(!postgresMode()&&await captureProjectionIntegrity(paths.userdataDir,scope.lease.view)!==projectionIntegrity)throw new ApiFailure(503,'UNAVAILABLE');
   if(kind==='profile'){
    const profile=data.profile, costume=profile?.gameCostume, dan=costume?.dan_name;
    const text=(value:unknown)=>typeof value==='string'?value.slice(0,80):null;

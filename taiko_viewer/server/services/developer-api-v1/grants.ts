@@ -1,16 +1,31 @@
+import * as pg from '../../infrastructure/da2/grants.ts';
+import {postgresMode,type Tx} from '../../infrastructure/da2/connection.ts';
+import {product} from '../../infrastructure/da2/product.ts';
+import {identity,lockSession} from '../../infrastructure/da2/identity.ts';
+import {getCookie} from 'h3';
+
+async function principal(event:H3Event,mutation=false){
+ const owner=await sessionOwner(event,product,mutation);
+ const check=async(sql:Tx)=>{
+   const token=getCookie(event,'stv_session')!;
+   await lockSession(sql,hash(token));
+   if((await identity.browser(token))?.subject!==owner || !await identity.exists(Number(owner),true)) throw deny();
+ };
+ return {owner,check};
+}
 import {developerClientAdmitted} from './admission';
 import {randomUUID} from 'node:crypto';
 import {readBody,getRouterParam,getQuery,type H3Event} from 'h3';
 import type {PoolConnection,RowDataPacket} from 'mysql2/promise';
 import type {ResourceGrant} from '@sakura-taiko/contract';
 import {apiDb,sessionOwner} from './authority';
-import {ApiFailure,exactKeys,AUDIENCE,CONSENT_VERSION,LEGACY_CONSENT_VERSION,deny} from './common';
+import {hash,ApiFailure,exactKeys,AUDIENCE,CONSENT_VERSION,LEGACY_CONSENT_VERSION,deny} from './common';
 const id=(prefix='')=>prefix+randomUUID().replaceAll('-','');
 const bindingKey=(value:unknown)=>{if(typeof value!=='string'||!/^[1-9][0-9]{0,18}$/.test(value)||value==='0')throw new ApiFailure(400,'INVALID_REQUEST');return value;};
 const GRANT_FIELDS=`g.*,CAST(g.owner_user_id AS CHAR) owner_id,CAST(g.binding_id AS CHAR) binding_key,
  DATE_FORMAT(g.consented_at,'%Y-%m-%dT%H:%i:%s.%fZ') consent_time,DATE_FORMAT(g.issued_at,'%Y-%m-%dT%H:%i:%s.%fZ') issue_time,
  DATE_FORMAT(g.expires_at,'%Y-%m-%dT%H:%i:%s.%fZ') expiry,DATE_FORMAT(g.revoked_at,'%Y-%m-%dT%H:%i:%s.%fZ') revocation`;
-const dto=(row:RowDataPacket):ResourceGrant=>({grantId:row.grant_id,ownerUserId:row.owner_id,bindingId:row.binding_key,playerId:row.player_id,clientId:row.client_id,audience:row.audience,scopes:JSON.parse(row.scopes_json),consentVersion:row.consent_version,consentedAt:row.consent_time,issuedAt:row.issue_time,expiresAt:row.expiry,revokedAt:row.revocation,revision:row.revision});
+const dto=(row:Record<string,any>):ResourceGrant=>({grantId:row.grant_id,ownerUserId:row.owner_id,bindingId:row.binding_key,playerId:row.player_id,clientId:row.client_id,audience:row.audience,scopes:JSON.parse(row.scopes_json),consentVersion:row.consent_version,consentedAt:row.consent_time,issuedAt:row.issue_time,expiresAt:row.expiry,revokedAt:row.revocation,revision:row.revision});
 async function transaction<T>(event:H3Event,task:(connection:PoolConnection,ownerId:string)=>Promise<T>){
  const db=await apiDb();await sessionOwner(event,db,true);const connection=await db.getConnection();
  try{
@@ -27,6 +42,12 @@ function beforeCursor(event:H3Event,pattern:RegExp){
  return query.before;
 }
 export async function listGrants(event:H3Event){
+ if(postgresMode()){
+   const {owner}=await principal(event);
+   const {rows,...data}=await pg.list(owner,beforeCursor(event,/^[a-f0-9]{32}$/));
+   if(owner!==await sessionOwner(event,product)) throw deny();
+   return {...data,grants:rows.map(dto)};
+ }
  const db=await apiDb();const owner=await sessionOwner(event,db);
  const before=beforeCursor(event,/^[a-f0-9]{32}$/);let cursorTime:string|null=null;
  if(before){
@@ -61,6 +82,11 @@ export async function issueGrant(event:H3Event){
  ||!Array.isArray(body.scopes)||!body.scopes.length||body.scopes.length>2||body.scopes.some((s:unknown)=>s!=='profile:read'&&s!=='scores:read')||new Set(body.scopes).size!==body.scopes.length
  ||!Number.isInteger(body.expiresInDays)||body.expiresInDays<1||body.expiresInDays>90)throw new ApiFailure(400,'INVALID_REQUEST');
  if(!await developerClientAdmitted(clientId))throw deny();
+ if(postgresMode()){
+   const {owner,check}=await principal(event,true);
+   return {grant:dto(await pg.issue(owner,bindingId,clientId,unified?['account:read']:[...body.scopes].sort(),
+     unified?null:body.expiresInDays,check))};
+ }
  return transaction(event,async(db,owner)=>{
   const [bindings]=await db.execute<RowDataPacket[]>('SELECT id,taiko_id,source,manual_account_id,verified_title FROM web_taiko_bindings WHERE id=? AND user_id=? FOR UPDATE',[bindingId,owner]);
   const binding=bindings[0];if(!binding)throw deny();
@@ -82,6 +108,7 @@ export async function issueGrant(event:H3Event){
 }
 export async function revokeGrant(event:H3Event){
  const grantId=getRouterParam(event,'grantId')||'';if(!/^[a-f0-9]{32}$/.test(grantId))throw deny();
+ if(postgresMode()){const {owner,check}=await principal(event,true);return pg.revoke(owner,grantId,check);}
  return transaction(event,async(db,owner)=>{
   const [[row]]=await db.execute<RowDataPacket[]>(`SELECT ${GRANT_FIELDS} FROM web_developer_resource_grants g WHERE grant_id=? AND owner_user_id=? FOR UPDATE`,[grantId,owner]);if(!row)throw deny();
   if(!row.revoked_at){
@@ -94,6 +121,7 @@ export async function revokeGrant(event:H3Event){
 export async function registerClient(event:H3Event){
  const body=await readBody(event);if(!body||typeof body!=='object'||Array.isArray(body))throw new ApiFailure(400,'INVALID_REQUEST');exactKeys(body,['displayName']);
  const name=body.displayName;if(typeof name!=='string'||!name.trim()||name.length>80)throw new ApiFailure(400,'INVALID_REQUEST');
+ if(postgresMode()){const {owner,check}=await principal(event,true);return pg.register(owner,name.trim(),check);}
  return transaction(event,async(db,owner)=>{
   const [[app]]=await db.execute<RowDataPacket[]>('SELECT CAST(id AS CHAR) id FROM web_developer_applications WHERE user_id=? AND status=\'approved\' ORDER BY id DESC LIMIT 1 FOR UPDATE',[owner]);if(!app)throw deny();
   await db.execute(`INSERT INTO web_developer_api_clients(client_id,application_id,owner_user_id,display_name) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE application_id=VALUES(application_id)`,[id('clt_'),app.id,owner,name.trim()]);
@@ -101,6 +129,12 @@ export async function registerClient(event:H3Event){
  });
 }
 export async function listOwnClients(event:H3Event){
+ if(postgresMode()){
+   const {owner}=await principal(event);
+   const data=await pg.clients(owner,beforeCursor(event,/^clt_[a-f0-9]{32}$/));
+   if(owner!==await sessionOwner(event,product)) throw deny();
+   return data;
+ }
  const db=await apiDb(),owner=await sessionOwner(event,db);
  const before=beforeCursor(event,/^clt_[a-f0-9]{32}$/);let cursorTime:string|null=null;
  if(before){
@@ -114,4 +148,6 @@ export async function listOwnClients(event:H3Event){
  if(owner!==await sessionOwner(event,db))throw deny();
  return {clients:clients.slice(0,100),hasMore:clients.length>100,nextCursor:clients.length>100?clients[99]!.clientId:null};
 }
-export async function disableClient(event:H3Event){const clientId=getRouterParam(event,'clientId')||'';return transaction(event,async(db,owner)=>{const [result]=await db.execute<any>('UPDATE web_developer_api_clients SET status=\'disabled\' WHERE client_id=? AND owner_user_id=?',[clientId,owner]);if(!result.affectedRows)throw deny();return {ok:true};});}
+export async function disableClient(event:H3Event){const clientId=getRouterParam(event,'clientId')||'';
+ if(postgresMode()){const {owner,check}=await principal(event,true);return pg.disable(owner,clientId,check);}
+ return transaction(event,async(db,owner)=>{const [result]=await db.execute<any>('UPDATE web_developer_api_clients SET status=\'disabled\' WHERE client_id=? AND owner_user_id=?',[clientId,owner]);if(!result.affectedRows)throw deny();return {ok:true};});}

@@ -1,3 +1,5 @@
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { setSongLock } from "../../infrastructure/da2/song-locks.ts";
 import { createError } from "h3";
 import { hasLegacyScoreEvidence } from "@sakura-taiko/contract";
 import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
@@ -396,6 +398,7 @@ export const setAccountSongLock = async (
     throw createError({ statusCode: 400, statusMessage: "手动账号不会被外部同步覆盖，无需设置谱面锁" });
   }
   const locked = Boolean(payload.locked);
+  if (postgresMode()) return setSongLock(userId,binding,songNo,level,locked);
 
   return withUserdataWriteLock(binding.taiko_id, async () => {
     const liveBinding = await getCurrentBindingRow(userId);

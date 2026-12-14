@@ -100,6 +100,10 @@ async function reserve(request: SyncWorkerRequest, cooldownMs: number) {
       if (!log || log.taiko_id !== binding.taiko_id || logHash(log) !== receipt.log_hash) throw unknownSync();
       return log;
     }
+    // Read previously committed receipts even when real acquisition is disabled.
+    // Refuse before creating a pending operation that cannot be dispatched.
+    if (process.env.TAIKO_DA2_MODE && !process.env.TAIKO_DA2_WRITE_TRIAL)
+      throw createError({statusCode:503,statusMessage:'同步服务暂不可用'});
     const [pending] = await sql`SELECT FROM product.web_data_sync_receipts
       WHERE run_id=${run} AND user_id=${userId} AND log_id IS NULL LIMIT 1`;
     if (pending) throw unknownSync();

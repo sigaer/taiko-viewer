@@ -1,3 +1,4 @@
+import {proof} from '../../infrastructure/da2/grants.ts';
 import {identity} from '../../infrastructure/da2/identity.ts';
 import {product} from '../../infrastructure/da2/product.ts';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
@@ -69,9 +70,9 @@ export async function publicIdentity(event:H3Event,db:Pool|typeof product){
  const client=getHeader(event,'authorization')===undefined?undefined:await apiClient(event,db);await quota(event,db,client);
 }
 export type GrantProof={grantId:string;revision:string;ownerId:string;bindingId:string;playerId:string;taikoId:string;source:string;manualId:string|null;scopes:string[];expiresAt:string|null};
-export async function proveGrant(db:Pick<Pool,'execute'>,client:ClientProof,playerId:string,scope:string):Promise<GrantProof>{
+export async function proveGrant(db:Pick<Pool,'execute'>|typeof product,client:ClientProof,playerId:string,scope:string):Promise<GrantProof>{
  if(!/^plr_[a-f0-9]{32}$/.test(playerId)||!await developerClientAdmitted(client.clientId))throw deny();
- const [rows]=await db.execute<RowDataPacket[]>(`SELECT g.*,CAST(g.owner_user_id AS CHAR) owner_id,CAST(g.binding_id AS CHAR) binding_key,
+ const [rows]='developerClient' in db ? [[await proof(client,playerId)]] : await db.execute<RowDataPacket[]>(`SELECT g.*,CAST(g.owner_user_id AS CHAR) owner_id,CAST(g.binding_id AS CHAR) binding_key,
  DATE_FORMAT(g.expires_at,'%Y-%m-%dT%H:%i:%s.%fZ') expiry
  FROM web_developer_resource_grants g JOIN web_taiko_bindings b ON b.id=g.binding_id AND b.user_id=g.owner_user_id
  JOIN web_user_accounts owner ON owner.id=g.owner_user_id

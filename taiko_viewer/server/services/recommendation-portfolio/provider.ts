@@ -48,6 +48,19 @@ export async function readBotPortfolio(
 ): Promise<unknown> {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(identity) || action &&
       (!/^[a-f0-9]{32}$/.test(action.batchId) || !/^[a-f0-9]{64}$/.test(action.actionId))) throw unavailable();
+  if (process.env.TAIKO_DA2_MODE === 'production') {
+    try {
+      const { computeChannel } = await import('../../infrastructure/da2/compute-channel.ts');
+      const body = await computeChannel('portfolio', action ? [identity,action.batchId,action.actionId] : [identity]);
+      if (body.length > MAX_BYTES) throw unavailable();
+      const response = JSON.parse(body.toString('utf8'));
+      if (response.status === 200 && response.result) return response.result;
+      throw new PortfolioProviderError(response.status === 409 ? 'waiting' : response.status === 404 ? 'missing' : 'unavailable');
+    } catch (error) {
+      if (error instanceof PortfolioProviderError) throw error;
+      throw unavailable();
+    }
+  }
   // An isolated migration run may never use the live Bot endpoint or its credentials.
   if (process.env.TAIKO_DA2_RUN_ID !== undefined) throw unavailable();
   const { origin, token } = portfolioProviderConfig(options.env);
