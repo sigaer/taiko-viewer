@@ -42,7 +42,7 @@ function settings() {
   }
   const key = JSON.stringify([host, port, database, run]);
   if (captured && captured !== key) throw Error('Cannot switch the DA2 target in flight');
-  return { host, database, port, run, key, acceptance: false };
+  return { host, database, port, run, key, pin: undefined, acceptance: false };
 }
 
 export function requireTarget() {
@@ -57,7 +57,7 @@ export async function closePostgres() {
 }
 
 export async function transaction<T>(domain: Domain, action: (sql: Tx, run: string) => Promise<T>): Promise<T> {
-  const { host, port, database, run, key, acceptance } = settings();
+  const { host, port, database, run, key, pin, acceptance } = settings();
   captured = key;
   const connection =
     connections.get(domain) ??
@@ -115,6 +115,10 @@ export async function transaction<T>(domain: Domain, action: (sql: Tx, run: stri
     else if (domain === 'control') await sql`SET LOCAL ROLE da2_control_app`;
     else if (domain === 'admin') await sql`SET LOCAL ROLE da2_admin_app`;
     else throw Error('Unsupported DA2 domain');
+    if (pin) {
+      const [identity] = await sql`SELECT da2_endpoint.system_id() AS id`;
+      if (identity?.id !== pin) throw Error('DA2 production system identifier mismatch');
+    }
     await sql`SET LOCAL search_path = pg_catalog`;
     await sql`SET LOCAL TIME ZONE 'Asia/Shanghai'`;
     await sql`SELECT set_config('taiko.run_id',${run},true)`;

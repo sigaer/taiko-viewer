@@ -5,9 +5,12 @@ export function acceptanceTarget() {
   const host = '/run/taiko-da2-pg';
   const port = 55432;
   const database = 'taiko_da2';
+  const pin = env.TAIKO_DA2_SYSTEM_ID;
   const run = env.TAIKO_DA2_RUN_ID || '';
   if (
-    env.TAIKO_DA2_MODE !== 'acceptance' ||
+    (env.TAIKO_DA2_MODE === 'production'
+      ? !pin || !/^[0-9]{1,20}$/.test(pin)
+      : env.TAIKO_DA2_MODE !== 'acceptance' || pin !== undefined) ||
     env.TAIKO_DA2_SERVICE !== 'viewer' ||
     env.NODE_ENV !== 'production' ||
     Object.keys(env).some((k) => /^(DA2_TEST_|TAIKO_DB_|PG|TAIKO_ALLOW_TEST_DB_MUTATION$)/.test(k)) ||
@@ -17,7 +20,7 @@ export function acceptanceTarget() {
     !statSync(host + '/.s.PGSQL.' + port).isSocket()
   )
     throw Error('Invalid DA2 acceptance environment');
-  return { host, port, database, run, key: JSON.stringify([host, port, database, run]), acceptance: true };
+  return { host, port, database, run, pin, key: JSON.stringify([host, port, database, run, pin]), acceptance: true };
 }
 
 export async function viewerCredential() {

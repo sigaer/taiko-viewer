@@ -1,3 +1,4 @@
+import { badges, marks, unread, interactionStats, relationship } from '../../infrastructure/da2/social.ts';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {forum} from '../../infrastructure/da2/community.ts';
 import { readFileSync } from "node:fs";
@@ -479,6 +480,7 @@ export const loadBlockedUserSet = async (userId?: number | null) => {
 export const loadThreadFavoriteSet = async (threadIds: number[], viewerUserId?: number | null) => {
   const result = new Set<number>();
   if (!viewerUserId || !threadIds.length) return result;
+  if (postgresMode()) return marks('favorite', viewerUserId, threadIds);
   const placeholders = threadIds.map(() => "?").join(", ");
   const db = getAccountDb();
   const [rows] = await db.execute<Array<{ thread_id: number }>>(
@@ -492,13 +494,12 @@ export const loadThreadFavoriteSet = async (threadIds: number[], viewerUserId?: 
 };
 
 export const loadBadgeMap = async (userIds: number[]) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const deduped = Array.from(new Set(userIds.filter((id) => Number.isFinite(id) && id > 0)));
   const fallback = new Map<number, ForumUserBadge>();
   if (!deduped.length) return fallback;
   const placeholders = deduped.map(() => "?").join(", ");
-  const db = getAccountDb();
-  const [rows] = await db.execute<
+  const rows = postgresMode() ? await badges(deduped) : (await getAccountDb().execute<
     Array<{
       id: number;
       username: string;
@@ -515,7 +516,7 @@ export const loadBadgeMap = async (userIds: number[]) => {
      LEFT JOIN web_taiko_bindings b ON b.user_id = a.id AND b.is_current = 1
      WHERE a.id IN (${placeholders})`,
     deduped
-  );
+  ))[0];
   const titles = await getAccountTitlesMap(deduped);
   for (const row of rows) {
     const role = FORUM_ROLES.includes((row.role || "user") as ForumRole)
@@ -618,6 +619,7 @@ export const sanitizeThreadCard = async (
 export const loadThreadLikeSet = async (threadIds: number[], viewerUserId?: number | null) => {
   const result = new Set<number>();
   if (!viewerUserId || !threadIds.length) return result;
+  if (postgresMode()) return marks('thread', viewerUserId, threadIds);
   const placeholders = threadIds.map(() => "?").join(", ");
   const db = getAccountDb();
   const [rows] = await db.execute<Array<{ thread_id: number }>>(
@@ -633,6 +635,7 @@ export const loadThreadLikeSet = async (threadIds: number[], viewerUserId?: numb
 export const loadPostLikeSet = async (postIds: number[], viewerUserId?: number | null) => {
   const result = new Set<number>();
   if (!viewerUserId || !postIds.length) return result;
+  if (postgresMode()) return marks('post', viewerUserId, postIds);
   const placeholders = postIds.map(() => "?").join(", ");
   const db = getAccountDb();
   const [rows] = await db.execute<Array<{ post_id: number }>>(
@@ -670,6 +673,7 @@ export const getThreadRowById = async (threadId: number) => {
 };
 
 export const countUnreadNotifications = async (userId: number) => {
+  if (postgresMode()) return unread(userId);
   const db = getAccountDb();
   const [rows] = await db.execute<Array<{ total: number }>>(
     `SELECT COUNT(*) AS total
@@ -714,6 +718,7 @@ export const recordThreadHistory = async (userId: number, threadId: number) => {
 };
 
 export const getUserInteractionStats = async (userId: number) => {
+  if (postgresMode()) return interactionStats(userId);
   const db = getAccountDb();
   const [rows] = await db.execute<
     Array<{
@@ -766,6 +771,7 @@ export const getRelationshipState = async (viewerUserId: number | null | undefin
       isBlockedBy: false
     };
   }
+  if (postgresMode()) return relationship(viewerUserId, targetUserId);
   const db = getAccountDb();
   const [rows] = await db.execute<
     Array<{

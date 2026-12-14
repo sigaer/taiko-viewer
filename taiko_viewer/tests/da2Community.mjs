@@ -91,6 +91,6 @@ export async function verifyCommunity({ http, event, transaction }) {
     FROM annual.web_beta_participants p WHERE p.run_id=${run} AND p.id=${ctx.participantId}`,
   );
   assert.equal(summary.hint_level, 2);
-  assert.equal(summary.n, 1);
+  assert.equal(summary.n, 0, "retired annual must not record events");
   assert.equal(summary.answers.resembles, 4);
 }

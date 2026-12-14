@@ -12,11 +12,16 @@ export async function readAccountTitles(db: Pick<Pool, "execute">, userIds: numb
   const ids = [...new Set(userIds.filter(id => Number.isSafeInteger(id) && id > 0))];
   const result = new Map<number, AccountTitle[]>();
   if (!ids.length) return result;
-  const [rows] = await db.execute<RowDataPacket[]>(
+  const [rows] = await db.execute<(RowDataPacket & { user_id: number; title_key: string })[]>(
     `SELECT user_id, title_key FROM web_account_titles
      WHERE user_id IN (${ids.map(() => "?").join(",")}) AND revoked_at IS NULL
      ORDER BY title_key`, ids
   );
+  return groupAccountTitles(rows);
+}
+
+export function groupAccountTitles(rows: { user_id: number | string; title_key: string }[]) {
+  const result = new Map<number, AccountTitle[]>();
   for (const row of rows) {
     if (row.title_key !== ANNUAL_BETA_TITLE.key) continue;
     const titles = result.get(Number(row.user_id)) || [];

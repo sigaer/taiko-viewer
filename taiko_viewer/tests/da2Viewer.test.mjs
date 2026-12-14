@@ -144,8 +144,8 @@ test(
     const policy = await import('../server/services/account/annual-summary/policy.ts');
     assert.equal((await annual.requireAccountAnnualSummaryUser(event)).id, 42);
     assert.equal(await annual.hasAccountAnnualSummaryAccess(999), false);
-    await assert.rejects(policy.assertAnnualTaskAllowed('rendering'), (e) => e.statusCode === 503);
-    await policy.assertAnnualTaskAllowed('generation');
+    await assert.rejects(policy.assertAnnualTaskAllowed('rendering'), (e) => e.statusCode === 410);
+    await assert.rejects(policy.assertAnnualTaskAllowed('generation'), (e) => e.statusCode === 410);
     const { listForumSections } = await import('../server/utils/forum/threads.ts');
     const [section] = await listForumSections();
     assert.deepEqual([section.threadCount, section.featuredThreadCount, section.postCount], [1, 1, 1]);
@@ -286,6 +286,11 @@ test(
     await verifyProduct(db, source, shared);
     const { verifyCommunity } = await import('./da2Community.mjs');
     await verifyCommunity({ http, event, transaction });
+    const social = await import("../server/utils/forum/social.ts");
+    const me = await social.getForumMeSummary(event);
+    assert.equal(me.user.id, 42);
+    assert.equal(me.currentBinding.taikoId, "10000001");
+    assert.equal(me.unreadNotificationCount, 0);
     if (process.env.DA2_TEST_DB === 'da2_wave1_test') {
       const sealed = '10000009';
       execFileSync('python3', ['-B', bot + 'tests/da2/runtime_current_fixture.py', run, sealed], {

@@ -18,11 +18,48 @@ import {
   readAvatarMultipart,
   requireConfiguredOss,
   sanitizePublicUser,
+  toIso,
   type BindingSummary
 } from "../../internal/account/shared";
 import sharp from "sharp";
 
-export const getAccountProfile = (userId: number) => withViewerCurrentSource(userId, "read", async (binding, db) => {
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { profileSnapshot } from '../../infrastructure/da2/profile.ts';
+import { identity } from '../../infrastructure/da2/identity.ts';
+import { withDomainScoreRead } from '../../services/taiko-domain/publication.ts';
+
+async function postgresProfile(userId: number) {
+  const snapshot = await profileSnapshot(userId);
+  if (!snapshot) throw createError({ statusCode: 404, statusMessage: "用户不存在" });
+  const { account, bindings: rows, pending, qq } = snapshot;
+  const expected = rows[0] && captureBindingIdentity(rows[0]);
+  const bindings = rows.map(sanitizeBinding);
+  const current = bindings[0] || null;
+  const prove = async () => {
+    const fresh = await identity.binding(userId);
+    if (expected) assertBindingIdentity(expected, fresh);
+    else if (fresh || !await identity.exists(userId)) throw createError({ statusCode: 409, statusMessage: "profile-changed" });
+  };
+  const assemble = async () => {
+    await prove();
+    const currentBinding = current && !current.requiresReverification ? await enrichAuthorizedCurrentTitle(current) : current;
+    const titles = await getAccountTitlesMap([userId]);
+    await prove();
+    return {
+      user: { ...sanitizePublicUser(account), titles: titles.get(userId) || [] },
+      bindings, currentBinding,
+      pendingBinding: pending ? { taikoId: pending.taiko_id, originalTitle: pending.original_title,
+        originalTitleplateId: pending.original_titleplate_id, expiresAt: toIso(pending.expires_at) } : null,
+      qqBinding: qq ? { qqNumber: qq.qq_number, status: qq.status,
+        verifiedAt: qq.verified_at ? toIso(qq.verified_at) : null, createdAt: toIso(qq.created_at) } : null,
+      verificationStatus: { emailVerified: Boolean(account.email_verified),
+        taikoVerified: Boolean(current && !current.requiresReverification) }
+    };
+  };
+  return current && !current.requiresReverification ? withDomainScoreRead(current.taikoId, assemble) : assemble();
+}
+
+export const getAccountProfile = (userId: number) => postgresMode() ? postgresProfile(userId) : withViewerCurrentSource(userId, "read", async (binding, db) => {
   const [userRows] = await db.execute<DbRow<AccountRow>[]>(
     "SELECT * FROM web_user_accounts WHERE id = ? LIMIT 1",
     [userId]

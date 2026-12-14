@@ -1,7 +1,8 @@
-import { postgresMode } from '../da2/connection.ts';
+import { createConnection } from 'node:net';
+import { postgresMode, requireTarget } from '../da2/connection.ts';
 import { isolatedWorker } from '../da2/worker-environment.ts';
 import { objectReader } from '../da2/publication.ts';
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn } from "node:child_process";
 import { assertScoreIdentity } from "../../domain/file-score-reader.ts";
 import { getPublicationPython } from "./python.ts";
 
@@ -52,14 +53,27 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
   assertScoreIdentity(options.identity);
   const lifetime = options.lifetimeSeconds ?? 180;
   if (!Number.isInteger(lifetime) || lifetime < 1 || lifetime > 900) throw new PublicationUnavailableError();
-  let python: string;
-  try { python = getPublicationPython(options.python); }
-  catch { throw new PublicationUnavailableError(); }
-  const worker = postgresMode() ? isolatedWorker() : null;
-  const child: ChildProcessWithoutNullStreams = spawn(python, [
-    "-I", "-m", "taiko_store.bridge", "--root", worker?.env.TAIKO_USERDATA_DIR ?? options.root, "--identity", options.identity,
-    "--mode", options.mode, "--lifetime", String(lifetime)
-  ], { ...(worker ?? {cwd:options.repoRoot}), stdio: ["pipe", "pipe", "pipe"] });
+  const worker = postgresMode();
+  const child = (() => {
+    if (process.env.TAIKO_DA2_MODE !== undefined) {
+      requireTarget();
+      if (options.mode !== 'read' || process.env.TAIKO_DA2_MODE !== 'production')
+        throw new PublicationUnavailableError();
+      const socket = createConnection('/run/taiko-da2-read.sock');
+      socket.write(JSON.stringify({ run: process.env.TAIKO_DA2_RUN_ID, pin: process.env.TAIKO_DA2_SYSTEM_ID,
+        identity: options.identity, lifetime }) + '\n');
+      return { stdin: socket, stdout: socket, stderr: null, events: socket, kill: (_signal: NodeJS.Signals) => socket.destroy() };
+    }
+    let python: string;
+    try { python = getPublicationPython(options.python); }
+    catch { throw new PublicationUnavailableError(); }
+    const isolated = worker ? isolatedWorker() : null;
+    const proc = spawn(python, [
+      "-I", "-m", "taiko_store.bridge", "--root", isolated?.env.TAIKO_USERDATA_DIR ?? options.root, "--identity", options.identity,
+      "--mode", options.mode, "--lifetime", String(lifetime)
+    ], { ...(isolated ?? {cwd:options.repoRoot}), stdio: ["pipe", "pipe", "pipe"] });
+    return { stdin: proc.stdin, stdout: proc.stdout, stderr: proc.stderr, events: proc, kill: proc.kill.bind(proc) };
+  })();
   let pending: Deferred | undefined;
   let failed = false;
   let closing = false;
@@ -67,7 +81,7 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
   let chunks: Buffer[] = [];
   let bytes = 0;
   let stderrBytes = 0;
-  const exit = new Promise<void>(resolve => child.once("close", () => { closed = true; resolve(); }));
+  const exit = new Promise<void>(resolve => child.events.once("close", () => { closed = true; resolve(); }));
 
   const fail = () => {
     failed = true;
@@ -81,13 +95,13 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
       pending = { resolve, reject, timer: setTimeout(fail, 45_000) };
     });
   };
-  child.on("error", fail);
+  child.events.on("error", fail);
   child.stdin.on("error", fail);
   child.stdout.on("error", fail);
-  child.stderr.on("error", fail);
-  child.once("close", () => { if (pending || !closing) fail(); });
+  child.stderr?.on("error", fail);
+  child.events.once("close", () => { if (pending || !closing) fail(); });
   // Drain but never retain or print subprocess diagnostics.
-  child.stderr.on("data", (chunk: Buffer) => { stderrBytes += chunk.length; if (stderrBytes > 8192) fail(); });
+  child.stderr?.on("data", (chunk: Buffer) => { stderrBytes += chunk.length; if (stderrBytes > 8192) fail(); });
   child.stdout.on("data", (chunk: Buffer) => {
     if (failed) return;
     let offset = 0;

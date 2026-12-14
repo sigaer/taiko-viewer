@@ -1,3 +1,4 @@
+import { notifications, unread } from '../../infrastructure/da2/social.ts';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {forum} from '../../infrastructure/da2/community.ts';
 import type { H3Event } from "h3";
@@ -115,7 +116,7 @@ export const submitForumFeedback = async (event: H3Event, payload: Record<string
 };
 
 export const getForumMeSummary = async (event: H3Event): Promise<ForumMeSummary> => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   const [accountProfile, stats, badgeMap, unreadCount, preferences] = await Promise.all([
     getAccountProfile(user.id),
@@ -388,7 +389,7 @@ export const getForumUserProfile = async (event: H3Event, targetUserIdInput: unk
 };
 
 export const getForumUnreadNotificationCount = async (event: H3Event) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   return { unreadCount: await countUnreadNotifications(user.id) };
 };
@@ -397,39 +398,42 @@ export const getForumNotifications = async (
   event: H3Event,
   query: { page?: unknown; pageSize?: unknown }
 ) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const { locale } = createServerMessageTranslator(event);
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
   const page = Math.max(1, sanitizeInt(query.page, 1));
   const pageSize = Math.min(50, Math.max(1, sanitizeInt(query.pageSize, 20)));
   const offset = (page - 1) * pageSize;
-  const db = getAccountDb();
-  const [countRows] = await db.execute<Array<{ total: number }>>(
-    `SELECT COUNT(*) AS total
-     FROM forum_notifications n
-     WHERE n.user_id = ?
-       AND NOT EXISTS (
-         SELECT 1 FROM forum_user_blocks b
-         WHERE b.user_id = ? AND b.blocked_user_id = n.actor_user_id
-       )`,
-    [user.id, user.id]
-  );
-  const [rows] = await db.execute<DbRow<NotificationRow>[]>(
-    `SELECT *
-     FROM forum_notifications n
-     WHERE n.user_id = ?
-       AND NOT EXISTS (
-         SELECT 1 FROM forum_user_blocks b
-         WHERE b.user_id = ? AND b.blocked_user_id = n.actor_user_id
-       )
-     ORDER BY is_read ASC, id DESC
-     LIMIT ${pageSize} OFFSET ${offset}`,
-    [user.id, user.id]
-  );
+  const { total, rows } = postgresMode() ? await notifications(user.id, pageSize, offset) : await (async () => {
+    const db = getAccountDb();
+    const [countRows] = await db.execute<Array<{ total: number }>>(
+      `SELECT COUNT(*) AS total
+       FROM forum_notifications n
+       WHERE n.user_id = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM forum_user_blocks b
+           WHERE b.user_id = ? AND b.blocked_user_id = n.actor_user_id
+         )`,
+      [user.id, user.id]
+    );
+    const [rows] = await db.execute<DbRow<NotificationRow>[]>(
+      `SELECT *
+       FROM forum_notifications n
+       WHERE n.user_id = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM forum_user_blocks b
+           WHERE b.user_id = ? AND b.blocked_user_id = n.actor_user_id
+         )
+       ORDER BY is_read ASC, id DESC
+       LIMIT ${pageSize} OFFSET ${offset}`,
+      [user.id, user.id]
+    );
+    return { total: sanitizeInt(countRows[0]?.total), rows };
+  })();
   const badgeMap = await loadBadgeMap(rows.map((row) => row.actor_user_id || 0));
   return {
-    total: sanitizeInt(countRows[0]?.total),
+    total,
     unreadCount: await countUnreadNotifications(user.id),
     page,
     pageSize,
@@ -453,9 +457,9 @@ export const getForumNotifications = async (
 };
 
 export const markForumNotificationsRead = async (event: H3Event, payload: Record<string, unknown>) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
-  await ensureForumProfile(user.id);
+  if (!postgresMode()) await ensureForumProfile(user.id);
   const ids = Array.isArray(payload.ids)
     ? Array.from(
         new Set(
@@ -465,6 +469,7 @@ export const markForumNotificationsRead = async (event: H3Event, payload: Record
         )
       )
     : [];
+  if (postgresMode()) return { ok: true, unreadCount: await unread(user.id, ids) };
   const db = getAccountDb();
   if (ids.length) {
     const placeholders = ids.map(() => "?").join(", ");
