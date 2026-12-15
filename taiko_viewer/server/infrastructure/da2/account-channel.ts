@@ -6,7 +6,13 @@ import type { ScoreTokenResult } from '../account/score-token.ts';
 import { acceptanceTarget } from './acceptance.ts';
 
 type Owner = { userId: number; binding: { id: string; taiko_id: string; source: string }; credential: string };
-const writes = new AsyncLocalStorage<Owner>();
+export type ManualActor = ({kind:"viewer"; userId:number} | {kind:"bot"; identityKey:string}) & {credential:string};
+type ManualWrite = { manual: ManualActor; operation: 'edit' | 'rename'; args: { nickname?: string }; binding: { taiko_id: string; source: 'manual' } };
+const writes = new AsyncLocalStorage<Owner | ManualWrite>();
+export function withManualWrite<T>(manual: ManualActor, taikoId: string, task: () => Promise<T>, nickname?: string) {
+  return writes.run({ manual, operation: nickname ? 'rename' : 'edit', args: { nickname },
+    binding: { taiko_id: taikoId, source: 'manual' } }, task);
+}
 export function owner(binding: BindingRow, credential: string): Owner {
   return { userId: binding.user_id, binding: { id: String(binding.id), taiko_id: binding.taiko_id, source: binding.source }, credential };
 }

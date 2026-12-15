@@ -1,3 +1,4 @@
+import { readSessionTokenFromEvent } from "~/server/internal/account/shared";
 import { readBody } from "h3";
 import {
   claimManualAccount,
@@ -16,7 +17,7 @@ import {
 export default defineEventHandler(async (event) => {
   const user = await requireAccountUser(event);
   const body = await readBody(event);
-  const owner = { kind: "viewer" as const, userId: user.id };
+  const owner = { kind: "viewer" as const, userId: user.id, credential: readSessionTokenFromEvent(event) };
   const action = String(body?.action || "").trim();
   if (action === "create") return createManualAccount(owner, body?.nickname, body?.requestId);
   if (action === "claim") return claimManualAccount(owner, body?.code);

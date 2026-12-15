@@ -15,10 +15,11 @@ import {
 } from "~/server/utils/account";
 
 export default defineEventHandler(async (event) => {
-  requireBotService(event);
+  const credential = requireBotService(event);
   const body = await readBody(event);
   const owner = {
     kind: "bot" as const,
+    credential,
     identityKey: String(body?.identityKey || "").trim()
   };
   const action = String(body?.action || "").trim();

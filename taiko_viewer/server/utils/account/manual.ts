@@ -1,19 +1,15 @@
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { H3Event } from "h3";
 import { createError, getHeader } from "h3";
-import { getAccountDb, type DbRow } from "~/server/utils/account-db";
-import { getManualAccount, assertManualOwner as assertOwner, normalizeManualIdentityKey as normalizeIdentityKey, type ManualOwner } from "../../internal/account/manual-ownership";
-import { normalizeManualNickname as normalizeNickname } from "../../internal/account/manual-creation-data";
-import { createManualSource } from "../../services/account/manual-creation";
-import { issueManualGrantCode, consumeManualGrantCode, detachManualGrant } from "../../services/account/manual-grants";
-import { permanentlyDeleteManualSource } from "../../services/account/manual-lifecycle";
-import { onScoreRollback, withDomainScoreRead } from "../../services/taiko-domain/publication";
+import { accountRequest, withManualWrite, type ManualActor as ManualOwner } from "../../infrastructure/da2/account-channel";
+import { blankManualUserdata, normalizeManualNickname as normalizeNickname } from "../../internal/account/manual-creation-data";
+import { normalizeManualIdentityKey } from "../../internal/account/manual-ownership";
+import { withDomainScoreRead } from "../../services/taiko-domain/publication";
 import {
   formatLocalTimestamp,
   readUserdata,
   rebuildUserdataAchievement,
   type EditableSongFields,
-  type UserdataPayload,
   type UserdataSong,
   withUserdataWriteLock,
   writeUserdataWithHistory
@@ -64,111 +60,76 @@ const hashClaimCode = (code: string) =>
 const generateClaimCode = () =>
   Array.from({ length: 8 }, () => CLAIM_ALPHABET[randomInt(0, CLAIM_ALPHABET.length)]).join("");
 
-export const createManualAccount = (owner: ManualOwner, nicknameInput: unknown, requestId?: unknown) =>
-  createManualSource(owner, nicknameInput, requestId);
+type Receipt = { ok: true; taikoId: string; nickname: string; backup?: string; operationId?: string };
+function command(manual: ManualOwner, operation: string, taikoId?: string, args: object = {}, blank?: object) {
+  if (manual.kind === "bot") normalizeManualIdentityKey(manual.identityKey);
+  return accountRequest<Receipt>("manual", { manual, operation, taikoId, args, blank });
+}
 
-export const renameManualAccount = async (
-  owner: ManualOwner,
-  taikoId: string,
-  nicknameInput: unknown
-) => {
+export async function createManualAccount(owner: ManualOwner, nicknameInput: unknown, requestId?: unknown) {
   const nickname = normalizeNickname(nicknameInput);
-  await assertOwner(owner, taikoId);
-  await withUserdataWriteLock(taikoId, async () => {
-    const account = await assertOwner(owner, taikoId);
+  const operationId = String(requestId ?? randomUUID().replaceAll("-", ""));
+  if (!/^[a-f0-9]{32}$/.test(operationId)) throw createError({statusCode:400,statusMessage:"创建请求标识无效"});
+  const id = "98" + Array.from({length:16}, () => randomInt(0,10)).join("");
+  const blank = blankManualUserdata(id, nickname, formatLocalTimestamp());
+  const {taikoId} = await command(owner, "create", id, {operationId, nickname}, blank);
+  return {ok:true, taikoId, nickname, displayName:nickname, source:"manual", isManual:true};
+}
+
+async function getOwnerTaikoId(owner: ManualOwner, requested?: unknown) {
+  return (await command(owner, "resolve", String(requested || "").trim())).taikoId;
+}
+
+function edit<T>(owner: ManualOwner, id: string, task: () => Promise<T>, nickname?: string) {
+  return withManualWrite(owner, id, () => withUserdataWriteLock(id, task), nickname);
+}
+
+export async function renameManualAccount(owner: ManualOwner, taikoId: string, nicknameInput: unknown) {
+  const nickname = normalizeNickname(nicknameInput);
+  return edit(owner, taikoId, async () => {
     const userdata = await readUserdata(taikoId);
     const profile = (userdata.profile ||= {});
     profile.mydon_name = nickname;
     const costume = ((profile.gameCostume ||= {}) as Record<string, unknown>);
     costume.mydon_name = nickname;
     await writeUserdataWithHistory(taikoId, userdata, "manual-rename");
-    onScoreRollback(taikoId, async () => {
-      await getAccountDb().execute("UPDATE taiko_manual_accounts SET nickname = ? WHERE taiko_id = ?", [account.nickname, taikoId]);
-    });
-    await getAccountDb().execute("UPDATE taiko_manual_accounts SET nickname = ? WHERE taiko_id = ?", [nickname, taikoId]);
-  });
-  return { ok: true, nickname };
-};
+    return {ok:true, nickname};
+  }, nickname);
+}
 
-export const setManualAccountVisibility = async (
-  owner: ManualOwner,
-  taikoId: string,
-  visibleInput: unknown
-) => {
-  await assertOwner(owner, taikoId);
+export async function setManualAccountVisibility(owner: ManualOwner, taikoId: string, visibleInput: unknown) {
+  if (owner.kind !== "bot") throw createError({statusCode:400,statusMessage:"viewer 账号公开状态由个人档案隐私设置管理"});
   const visible = Number(visibleInput || 0) ? 1 : 0;
-  if (owner.kind !== "bot") {
-    throw createError({ statusCode: 400, statusMessage: "viewer 账号公开状态由个人档案隐私设置管理" });
-  }
-  return withUserdataWriteLock(taikoId, async () => {
-    await assertOwner(owner, taikoId);
-    await getAccountDb().execute(
-      "UPDATE bind SET visible = ? WHERE qq = ? AND id = ? AND source = 'manual'",
-      [visible, normalizeIdentityKey(owner.identityKey), taikoId]
-    );
-    return { ok: true, visible };
-  });
-};
+  await command(owner, "visibility", taikoId, {visible});
+  return {ok:true, visible};
+}
 
-export const issueManualClaimCode = async (owner: ManualOwner, taikoId: string) =>
-  issueManualGrantCode(owner, taikoId, () => {
-    const code = generateClaimCode();
-    return { code, hash: hashClaimCode(code), expiresAt: new Date(Date.now() + CLAIM_TTL_MS) };
-  });
+export async function issueManualClaimCode(owner: ManualOwner, taikoId: string) {
+  const code = generateClaimCode();
+  const expiresAt = new Date(Date.now() + CLAIM_TTL_MS).toISOString();
+  await command(owner, "issue", taikoId, {hash:hashClaimCode(code), expiresAt});
+  return {ok:true, code, expiresAt};
+}
 
-export const claimManualAccount = async (owner: ManualOwner, codeInput: unknown) => {
+export async function claimManualAccount(owner: ManualOwner, codeInput: unknown) {
   const code = normalizeClaimCode(codeInput);
   if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(code)) {
-    throw createError({ statusCode: 400, statusMessage: "认领码格式无效" });
+    throw createError({statusCode:400,statusMessage:"认领码格式无效"});
   }
-  return consumeManualGrantCode(owner, hashClaimCode(code));
-};
+  return command(owner, "claim", undefined, {hash:hashClaimCode(code)});
+}
 
-const getOwnerTaikoId = async (owner: ManualOwner, requested?: unknown) => {
-  const requestedId = String(requested || "").trim();
-  const db = getAccountDb();
-  if (requestedId) {
-    await assertOwner(owner, requestedId);
-    return requestedId;
-  }
-  if (owner.kind === "viewer") {
-    const [rows] = await db.execute<DbRow<{ taiko_id: string }>[]>(
-      `SELECT taiko_id FROM web_taiko_bindings
-        WHERE user_id = ? AND source = 'manual'
-        ORDER BY is_current DESC, id LIMIT 1`,
-      [owner.userId]
-    );
-    if (rows[0]) return rows[0].taiko_id;
-  } else {
-    const identityKey = normalizeIdentityKey(owner.identityKey);
-    const [rows] = await db.execute<DbRow<{ id: string }>[]>(
-      `SELECT id FROM bind WHERE qq = ? AND source = 'manual'
-        ORDER BY is_current DESC, slot_index LIMIT 1`,
-      [identityKey]
-    );
-    if (rows[0]) return rows[0].id;
-  }
-  throw createError({ statusCode: 400, statusMessage: "当前没有可操作的手动账号" });
-};
+export async function detachManualAccount(owner: ManualOwner, requested?: unknown) {
+  await command(owner, "detach", String(requested || "").trim());
+  return {ok:true};
+}
 
-export const detachManualAccount = async (owner: ManualOwner, requestedTaikoId?: unknown) => {
-  const requestedId = String(requestedTaikoId || "").trim();
-  const taikoId = requestedId || await getOwnerTaikoId(owner);
-  return detachManualGrant(owner, taikoId);
-};
-
-export const permanentlyDeleteManualAccount = async (
-  owner: ManualOwner,
-  requestedTaikoId?: unknown,
-  confirmed?: unknown
-) => {
-  if (confirmed !== true) {
-    throw createError({ statusCode: 409, statusMessage: "永久删除需要二次确认" });
-  }
-  const requestedId = String(requestedTaikoId || "").trim();
-  const taikoId = requestedId || await getOwnerTaikoId(owner);
-  return permanentlyDeleteManualSource(owner, taikoId);
-};
+export async function permanentlyDeleteManualAccount(owner: ManualOwner, requested?: unknown, confirmed?: unknown) {
+  if (confirmed !== true) throw createError({statusCode:409,statusMessage:"永久删除需要二次确认"});
+  const id = String(requested || "").trim() || await getOwnerTaikoId(owner);
+  const {backup, operationId} = await command(owner, "delete", id, {confirmed});
+  return {ok:true, backup, operationId};
+}
 
 const normalizeScoreIdentity = (songNoInput: unknown, levelInput: unknown) => {
   const songNo = Number(songNoInput || 0);
@@ -199,11 +160,9 @@ export const upsertManualScore = async (
   input: ManualScoreInput
 ) => {
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  await assertOwner(owner, taikoId);
   const { songNo, level } = normalizeScoreIdentity(input.songNo, input.level);
   const values = normalizeScoreValues(input.values);
-  return withUserdataWriteLock(taikoId, async () => {
-    await assertOwner(owner, taikoId);
+  return edit(owner, taikoId, async () => {
     const userdata = await readUserdata(taikoId);
     const songs = (userdata.songs ||= []);
     let song = songs.find((row) => Number(row.song_no) === songNo && Number(row.level) === level);
@@ -242,10 +201,9 @@ export const getManualScore = async (
   levelInput: unknown
 ) => {
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  await assertOwner(owner, taikoId);
   const { songNo, level } = normalizeScoreIdentity(songNoInput, levelInput);
   return withDomainScoreRead(taikoId, async () => {
-    await assertOwner(owner, taikoId);
+    await getOwnerTaikoId(owner, taikoId);
     const userdata = await readUserdata(taikoId);
     const item = (userdata.songs || []).find(
       (song) => Number(song.song_no) === songNo && Number(song.level) === level
@@ -264,10 +222,8 @@ export const deleteManualScore = async (
 ) => {
   if (confirmed !== true) throw createError({ statusCode: 409, statusMessage: "删除成绩需要二次确认" });
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  await assertOwner(owner, taikoId);
   const { songNo, level } = normalizeScoreIdentity(songNoInput, levelInput);
-  return withUserdataWriteLock(taikoId, async () => {
-    await assertOwner(owner, taikoId);
+  return edit(owner, taikoId, async () => {
     const userdata = await readUserdata(taikoId);
     const songs = userdata.songs || [];
     const index = songs.findIndex(
@@ -292,6 +248,7 @@ export const requireBotService = (event: H3Event) => {
   if (left.length !== right.length || !timingSafeEqual(left, right)) {
     throw createError({ statusCode: 401, statusMessage: "bot 服务认证失败" });
   }
+  return actual;
 };
 
 export const resolveManualTaikoIdForOwner = getOwnerTaikoId;
