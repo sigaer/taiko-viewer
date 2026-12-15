@@ -164,6 +164,10 @@ const setLevel = (value: number | undefined) => {
         <span v-if="currentBinding" class="sl-source">{{ sourceLabel }}</span>
       </div>
       <p v-if="hint" class="sl-hint">{{ hint }}</p>
+      <template v-if="currentBinding" #actions>
+        <button type="button" class="rw-btn sl-act" :disabled="!resultReady" @click="emit('import')"><ReworkIcon name="upload" />{{ t("rework.scoreList.import") }}</button>
+        <button type="button" class="rw-btn sl-act" :disabled="!resultReady" @click="emit('create')"><ReworkIcon name="plus" />{{ t("rework.scoreList.create") }}</button>
+      </template>
     </ReworkPageHeader>
 
     <div v-if="catalogError" class="sl-notice" role="alert">
@@ -195,6 +199,8 @@ const setLevel = (value: number | undefined) => {
         <button type="button" class="rw-btn" @click="emit('clear')">{{ t("rework.scoreList.clear") }}</button>
       </ReworkState>
       <ReworkState v-else-if="view === 'empty'" kind="empty" :title="t('rework.scoreList.empty')">
+        <button type="button" class="rw-btn rw-btn--primary" @click="emit('import')">{{ t("rework.scoreList.import") }}</button>
+        <button type="button" class="rw-btn" @click="emit('create')">{{ t("rework.scoreList.create") }}</button>
       </ReworkState>
       <template v-else-if="view === 'rows'">
         <p class="sl-summary" role="status" aria-live="polite">{{ t("rework.scoreList.summary", { total: count(total) }) }}</p>
@@ -256,6 +262,8 @@ const setLevel = (value: number | undefined) => {
                         :disabled="lockBusy"
                         @click="emit('lock', row, !row.isLocked)"
                       ><ReworkIcon name="lock" /></button>
+                      <button type="button" class="ib" :aria-label="t('rework.scoreList.editLabel', { title: titles(row).title })" :title="t('rework.scoreList.edit')" @click="emit('edit', row)"><ReworkIcon name="edit" /></button>
+                      <button v-if="isManual" type="button" class="ib is-danger" :aria-label="t('rework.scoreList.deleteLabel', { title: titles(row).title })" :title="t('rework.scoreList.delete')" @click="emit('remove', row)"><ReworkIcon name="trash" /></button>
                     </span>
                     <button type="button" class="ib sr-toggle" :aria-expanded="open.has(rowKey(row))" :aria-controls="detailsId(row)" :aria-label="t('rework.scoreList.detailsLabel', { title: titles(row).title })" :title="t('rework.scoreList.details')" @click="toggle(row)">
                       <ReworkIcon name="chevron" />
@@ -282,6 +290,8 @@ const setLevel = (value: number | undefined) => {
                           <input type="checkbox" role="switch" :checked="row.isLocked" :disabled="lockBusy" :aria-busy="lockingKey === rowKey(row)" @change="emit('lock', row, ($event.target as HTMLInputElement).checked)" />
                           <span>{{ t("rework.scoreList.lock") }}</span>
                         </label>
+                        <button type="button" class="rw-btn rw-btn--sm" @click="emit('edit', row)"><ReworkIcon name="edit" />{{ t("rework.scoreList.edit") }}</button>
+                        <button v-if="isManual" type="button" class="rw-btn rw-btn--sm is-danger" @click="emit('remove', row)"><ReworkIcon name="trash" />{{ t("rework.scoreList.delete") }}</button>
                         <NuxtLink v-if="songPath(row)" class="rw-link sd-open" :to="songPath(row)!">{{ t("rework.scoreList.openSong") }}</NuxtLink>
                       </div>
                     </div>

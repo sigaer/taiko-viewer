@@ -89,8 +89,14 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
             :aria-busy="switchingId === binding.id"
             @click="emit('switch', binding.id)"
           >{{ p("switchCurrent") }}</button>
+          <template v-if="binding.isManual">
+            <button type="button" class="rw-btn rw-btn--sm" @click="emit('rename', binding)">{{ p("manualRename") }}</button>
+            <button type="button" class="rw-btn rw-btn--sm" @click="emit('claimCode', binding)">{{ p("manualClaimCode") }}</button>
+            <button type="button" class="rw-btn rw-btn--sm rw-btn--danger" @click="emit('detach', binding)">{{ p("manualDetach") }}</button>
+            <button type="button" class="rw-btn rw-btn--sm rw-btn--danger" @click="emit('deleteManual', binding)">{{ p("manualDelete") }}</button>
+          </template>
           <button
-            v-if="!binding.isManual"
+            v-else
             type="button"
             class="rw-btn rw-btn--sm rw-btn--danger"
             :class="{ 'is-busy': deletingId === binding.id }"
@@ -130,6 +136,18 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
       </div>
     </div>
 
+    <details class="manual-account-panel">
+      <summary>{{ p("manualTitle") }}</summary>
+      <p class="manual-account-copy">{{ p("manualDesc") }}</p>
+      <div class="manual-account-controls">
+        <label class="rw-vh" for="manual-nickname">{{ p("manualNickname") }}</label>
+        <input id="manual-nickname" class="rw-input" :value="manualNickname" maxlength="24" autocomplete="off" :placeholder="p('manualNickname')" @input="emit('update:manualNickname', value($event))" @keyup.enter="emit('createManual')" />
+        <button type="button" class="rw-btn" :class="{ 'is-busy': manualLoading }" :disabled="manualLoading || !manualNickname.trim()" @click="emit('createManual')">{{ p("manualCreate") }}</button>
+        <label class="rw-vh" for="manual-claim">{{ p("manualClaimPlaceholder") }}</label>
+        <input id="manual-claim" class="rw-input" :value="manualClaimCode" maxlength="12" autocomplete="off" :placeholder="p('manualClaimPlaceholder')" @input="emit('update:manualClaimCode', value($event))" @keyup.enter="emit('claimManual')" />
+        <button type="button" class="rw-btn" :class="{ 'is-busy': manualLoading }" :disabled="manualLoading || !manualClaimCode.trim()" @click="emit('claimManual')">{{ p("manualClaim") }}</button>
+      </div>
+    </details>
   </div>
 </template>
 
