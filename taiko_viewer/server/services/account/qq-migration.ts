@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { principalProxy } from '../../infrastructure/da2/principal-proxy.ts';
 import {randomUUID} from 'node:crypto';
 import type {H3Event} from 'h3';
 import {capturePrincipalAccess,provePrincipalAccess,principalFailure,safePrincipalError} from './principal-access.ts';
@@ -17,6 +19,7 @@ export async function runQqMigration(event:H3Event,action:'issue'|'migrate',inpu
   if(action==='issue'&&!/^onebot_v11:[1-9][0-9]{4,14}$/.test(principal))throw principalFailure(403,'请使用原 QQ 私聊旧 bot 申请迁移验证码。');
   if(action==='migrate'&&(typeof qq!=='string'||!/^[1-9][0-9]{4,14}$/.test(qq)||typeof code!=='string'||(code!==''&&!/^[a-f0-9]{32}$/.test(code))
     ||(principal!=='onebot_v11:'+qq&&!code)))throw principalFailure(400,'请输入原 QQ 号及迁移验证码。');
+  if(postgresMode())return principalProxy(event,'qq',{action,principal,qq,code});
   const ticket=await capturePrincipalAccess(event,principal,'bind_migrate');
   const paths=Object.freeze(getRuntimePaths()),workerEnv=Object.freeze(capturedWorkerEnvironment(ticket.db,paths));
   await enterPrivateWorker();

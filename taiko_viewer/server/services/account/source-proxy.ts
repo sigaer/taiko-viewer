@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { principalProxy } from '../../infrastructure/da2/principal-proxy.ts';
 import {randomUUID,createHash} from 'node:crypto';
 import {open,unlink} from 'node:fs/promises';
 import {constants} from 'node:fs';
@@ -18,6 +20,8 @@ export async function sourceProxyRequest<T>(event:H3Event,apiName:string,task:()
 }
 export async function updateAuthorizedSource(event:H3Event,sourceInput:unknown,platform:'wahlap'|'hiroba',
   options:{showAll?:boolean;includeImage?:boolean;email?:unknown;password?:unknown}={}){
+  if(postgresMode())return principalProxy(event,'update',{source:sourceInput,platform,showAll:Boolean(options.showAll),
+    includeImage:options.includeImage!==false,email:typeof options.email==='string'?options.email:'',password:typeof options.password==='string'?options.password:''});
   const ticket=await captureAuthorizedSourceMutation(event,sourceInput,platform==='wahlap'?'wahlap_update':'hiroba_sync');
   const operationId=randomUUID().replaceAll('-',''),path=resolve(ticket.paths.cacheDir,'source-render',operationId+'.png');
   try{

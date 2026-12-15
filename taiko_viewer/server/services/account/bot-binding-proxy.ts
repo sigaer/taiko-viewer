@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { principalProxy } from '../../infrastructure/da2/principal-proxy.ts';
 import {randomUUID} from 'node:crypto';
 import type {H3Event} from 'h3';
 import type {PoolConnection,RowDataPacket} from 'mysql2/promise';
@@ -64,6 +66,7 @@ export async function runBotBindingOperation(event:H3Event,action:BotBindingInte
   if(action==='remove'&&typeof forceLast!=='boolean')throw principalFailure(400,'删除确认无效。');
   const id=action==='read'?null:operationId(body.requestId);
   const scopes:Record<BotBindingIntent['action'],PrincipalScope>={read:'bind_read',upsert:'bind_write',current:'bind_current',remove:'bind_remove',visibility:'bind_visibility'};
+  if(postgresMode())return principalProxy(event,'binding',{action,principal:body.identityKey,sourceId,platform,visible,slot,forceLast,id});
   const ticket=await capturePrincipalAccess(event,body.identityKey,scopes[action],action==='upsert'?sourceId:null,platform as 'wahlap'|'hiroba'|null);
   // Keep the frozen upsert/current intent hashes compatible with old receipts.
   const intent:BotBindingIntent={action,principal:ticket.principal,sourceId,platform:platform as BotBindingIntent['platform'],visible,slot,

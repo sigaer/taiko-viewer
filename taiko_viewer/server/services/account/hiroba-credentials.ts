@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { principalProxy } from '../../infrastructure/da2/principal-proxy.ts';
 import {randomUUID} from 'node:crypto';
 import type {H3Event} from 'h3';
 import type {PoolConnection,RowDataPacket} from 'mysql2/promise';
@@ -41,6 +43,7 @@ async function resolveCommit(ticket:HirobaTicket,operationId:string,intentHash:s
 export async function readHirobaCredentialStatus(event:H3Event,input:unknown){
  try{
   const target=typeof input==='string'?input.trim():'';if(!validHirobaSource(target))throw principalFailure(400,'账号标识无效。');
+  if(postgresMode())return principalProxy(event,'hiroba_status',{target});
   const ticket=await captureHirobaAccess(event,'hiroba_credential_status',target,'');await enterPrivateWorker();
   let db:PoolConnection|undefined,discard=false;
   try{
@@ -60,6 +63,7 @@ export async function bindHirobaCredentials(event:H3Event,input:unknown){
   const text=(key:string)=>{const value=body[key];if(value===undefined)return '';if(typeof value!=='string')throw principalFailure(400,'Hiroba 请求无效。');return value.trim();};
   const email=text('email'),password=text('password'),target=text('targetTaikoNo'),principal=text('configuredByQq'),operationId=idFor(body.requestId);
   if(!email||!password||Buffer.byteLength(email)>255||Buffer.byteLength(password)>4096||(target&&!validHirobaSource(target)))throw principalFailure(400,'Hiroba 邮箱、密码或账号标识无效。');
+  if(postgresMode())return principalProxy(event,'hiroba_bind',{principal,target,email,password,id:operationId});
   const ticket=await captureHirobaAccess(event,'hiroba_bind',target,principal);await enterPrivateWorker();
   let db:PoolConnection|undefined,discard=false,attempted=false,intentHash='',expected:{credentials:string;outcome:string}|undefined;const names:string[]=[];
   try{

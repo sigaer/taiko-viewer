@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { principalProxy } from '../../infrastructure/da2/principal-proxy.ts';
 import type {H3Event} from 'h3';
 import type {PoolConnection,RowDataPacket} from 'mysql2/promise';
 import {capturePrincipalAccess,capturePrincipalForActor,provePrincipalAccess,principalFailure,safePrincipalError,type PrincipalTicket} from './principal-access.ts';
@@ -27,6 +29,7 @@ async function close(db:PoolConnection,name:string,discard:boolean){
 export async function issueBotScoreToken(event:H3Event,body:Record<string,unknown>){
  try{
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.taikoId!=='string'||!/^[0-9]{1,25}$/.test(body.taikoId))throw principalFailure(400,'成绩 token 请求无效。');
+  if(postgresMode())return principalProxy(event,'token',{principal:body.identityKey,sourceId:body.taikoId});
   const captured=await capturePrincipalAccess(event,body.identityKey,'score_token_issue');
   const paths=Object.freeze(getRuntimePaths()),original=await readBotBindingData(captured.db,captured,false),binding=selected(original);
   if(binding.id!==body.taikoId)throw principalFailure(403,'请使用自己的当前绑定管理成绩 token。');
