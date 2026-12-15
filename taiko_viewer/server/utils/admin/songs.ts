@@ -75,6 +75,9 @@ const normalizeSongPayload = (payload: Record<string, unknown>): SongCatalogItem
   if (!songName || !songNameJp || !type) {
     throw createError({ statusCode: 400, statusMessage: "曲名、日文名和分类不能为空" });
   }
+  const shelfStatus=Number(payload.shelf_status??0);
+  if (![0,1,2].includes(shelfStatus)) throw createError({statusCode:400,statusMessage:"歌曲上架状态无效"});
+  // The shared catalog denotes absent charts with "-", including new songs with a single chart.
   return {
     id,
     sort: Number(payload.sort || 0) || undefined,
@@ -84,17 +87,17 @@ const normalizeSongPayload = (payload: Record<string, unknown>): SongCatalogItem
     song_name: songName,
     song_name_jp: songNameJp,
     subtitle: normalizeText(payload.subtitle) || undefined,
-    level_1: normalizeNumberOrText(payload.level_1) || undefined,
-    level_2: normalizeNumberOrText(payload.level_2) || undefined,
-    level_3: normalizeNumberOrText(payload.level_3) || undefined,
-    level_4: normalizeNumberOrText(payload.level_4) || undefined,
-    level_5: normalizeNumberOrText(payload.level_5) || undefined,
+    level_1: normalizeNumberOrText(payload.level_1) || "-",
+    level_2: normalizeNumberOrText(payload.level_2) || "-",
+    level_3: normalizeNumberOrText(payload.level_3) || "-",
+    level_4: normalizeNumberOrText(payload.level_4) || "-",
+    level_5: normalizeNumberOrText(payload.level_5) || "-",
     isPlayed: Boolean(payload.isPlayed),
     bpm: normalizeText(payload.bpm) || undefined,
     version: normalizeStringArray(payload.version),
     artists: normalizeStringArray(payload.artists),
     max_combo: normalizeNumberArray(payload.max_combo),
-    shelf_status: Number(payload.shelf_status ?? 0)
+    shelf_status: shelfStatus
   };
 };
 
