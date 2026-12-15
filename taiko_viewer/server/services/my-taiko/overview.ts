@@ -1,10 +1,15 @@
+import {postgresMode} from '../../infrastructure/da2/connection';
+import {identity} from '../../infrastructure/da2/identity';
+import {requiresBindingReverification} from '../../internal/account/legacy-binding';
+import type { BindingRow } from '../../internal/account/binding-read';
+import {withDomainScoreRead} from '../taiko-domain/publication';
 import {captureProjectionIntegrity} from '../../infrastructure/taiko-publication/projection-integrity';
 import {createHash} from 'node:crypto';
 import {createError,getQuery,setHeader,type H3Event} from 'h3';
 import {fromLegacyScore} from '@sakura-taiko/contract';
 import {requireAccountUser} from '../../utils/account/auth';
 import {getAccountProfile} from '../../utils/account/profile';
-import {getAccountDb} from '../../utils/account-db';
+import {getAccountDb,productStore} from '../../utils/account-db';
 import {readViewerCurrentBinding,requireViewerBindingOwner} from '../../internal/account/binding-read';
 import {assertBindingIdentity,captureBindingIdentity,type BindingIdentity} from '../../internal/account/binding-identity';
 import {withViewerCurrentSource} from '../account/current-source';
@@ -23,6 +28,20 @@ import type {MyTaikoOverview} from '../../../types/my-taiko';
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail=(statusCode:number,statusMessage:string)=>createError({statusCode,statusMessage});
 
+async function withProfile<T>(user:number,task:(binding:BindingRow|null)=>Promise<T>) {
+ if (!postgresMode()) return withViewerCurrentSource(user,'read',task);
+ const binding=await identity.binding(user);
+ if (!binding) throw fail(400,'binding-required');
+ if (requiresBindingReverification(binding)) throw fail(409,'binding-reverification-required');
+ const expected=captureBindingIdentity(binding);
+ return withDomainScoreRead(binding.taiko_id,async()=>{
+  assertBindingIdentity(expected,await identity.binding(user));
+  const result=await task(binding);
+  assertBindingIdentity(expected,await identity.binding(user));
+  return result;
+ });
+}
+
 /** Session self-read. No Developer credentials, Writer, persisted response cache,
  * measurements or alternative fact projection. The private feature gate defaults off.
  */
@@ -34,13 +53,13 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
  const admission=await captureMyTaikoAdmission(user.id);if(!admission)throw fail(404,'not-found');
  let expected:BindingIdentity|undefined;
  try{
-  const result=await withViewerCurrentSource(user.id,'read',async binding=>{
+  const result=await withProfile(user.id,async binding=>{
    if(!binding)throw fail(400,'binding-required');
    expected=captureBindingIdentity(binding);
    const scope=currentScoreScope(binding.taiko_id);
    if(!scope?.lease.view)throw fail(503,'publication-required');
    const publication=scope.lease.view,original=scope.reader;
-   const projectionIntegrity=await captureProjectionIntegrity(scope.root,publication,true);
+   const projectionIntegrity=postgresMode()?null:await captureProjectionIntegrity(scope.root,publication,true);
    let current:ReturnType<typeof original.readCurrent>|undefined,physicalCurrentReads=0;
    // Never retain this memo beyond this request's already authorized ALS scope.
    scope.reader={...original,readCurrent:identity=>{
@@ -66,7 +85,7 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
     const growth=await getGrowthHistory(user.id,resolveGrowthHistoryRange({days:90}),{
      includeMeasurements:false,loadScoreEvidence:createGrowthScoreEvidenceRequest(binding.taiko_id)
     });
-    const activeGoal=await readActiveGoal(getAccountDb(),user.id,Number(binding.id));
+    const activeGoal=await readActiveGoal(productStore(),user.id,Number(binding.id));
     if((await catalog()).revision!==sourceCatalog.revision||hash(await getSongCatalog())!==hash(legacy))throw fail(409,'catalog-changed');
     const counts:Partial<Record<MyTaikoOverview['growth']['recentFacts'][number]['type'],number>>={};
     for(const fact of growth.facts){
@@ -86,7 +105,7 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
      recommendation:{href:'/tools/recommend',state:'ENTRY_ONLY',bindingId:String(binding.id),scoreRevision},
      diagnostics:{physicalCurrentReads,measurements:'NOT_REQUESTED',historyMeaning:'CANONICAL_FACTS_NOT_SYNCHRONIZATION_PLAY_EVENTS'}
     };
-    if(await captureProjectionIntegrity(scope.root,publication,true)!==projectionIntegrity)throw fail(503,'read-unavailable');
+    if(!postgresMode()&&await captureProjectionIntegrity(scope.root,publication,true)!==projectionIntegrity)throw fail(503,'read-unavailable');
     if(Buffer.byteLength(JSON.stringify(result))>8*1024*1024)throw fail(503,'bounded-read-required');
     return result;
    }finally{scope.reader=original;}
@@ -94,8 +113,11 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
   // The SH worker has now closed. Prove session + owner + current source again
   // before returning any private body, independently of ETag (none is emitted).
   const fresh=await requireAccountUser(event);if(fresh.id!==user.id)throw fail(401,'session-changed');
-  const db=getAccountDb();await requireViewerBindingOwner(db,user.id);
-  assertBindingIdentity(expected!,await readViewerCurrentBinding(db,user.id));
+  if (postgresMode()) assertBindingIdentity(expected!,await identity.binding(user.id));
+  else {
+   const db=getAccountDb();await requireViewerBindingOwner(db,user.id);
+   assertBindingIdentity(expected!,await readViewerCurrentBinding(db,user.id));
+  }
   if((await catalog()).revision!==result.release.catalogRevision)throw fail(409,'catalog-changed');
   const currentAdmission=await captureMyTaikoAdmission(user.id);
   if(!currentAdmission||currentAdmission.revision!==admission.revision)throw fail(404,'not-found');

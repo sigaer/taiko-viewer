@@ -52,7 +52,7 @@ export function sourcePolicy(actor: Actor) {
   });
 }
 
-async function proof(event:H3Event, source:string, scope:Scope) {
+export async function sourceProof(event:H3Event, source:string, scope:Scope) {
   const actor = await sourceActor(event);
   if (MANUAL_SOURCE_ID.test(source)) {
     const [manual] = await transaction('identity',(sql,run)=>sql`
@@ -80,9 +80,9 @@ async function proof(event:H3Event, source:string, scope:Scope) {
 export async function readPrivateSource<T>(event:H3Event,input:unknown,scope:Scope,task:()=>Promise<T>) {
   const source = typeof input==='string' ? input.trim() : '';
   if (!validSourceIdentity(source)) throw createError({statusCode:400,statusMessage:'成绩账号标识无效'});
-  const initial = JSON.stringify(await proof(event, source, scope));
+  const initial = JSON.stringify(await sourceProof(event, source, scope));
   const verify = async () => {
-    if (JSON.stringify(await proof(event, source, scope))!==initial) throw denied();
+    if (JSON.stringify(await sourceProof(event, source, scope))!==initial) throw denied();
   };
   const result = await withDomainScoreRead(source,async()=>{
     await verify();

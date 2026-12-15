@@ -1,3 +1,7 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {sourceProof} from '../../infrastructure/da2/source-read.ts';
+import {readPrincipalBindings} from '../../infrastructure/da2/principal-proxy.ts';
+import {computeChannel} from '../../infrastructure/da2/compute-channel.ts';
 import {createHash} from 'node:crypto';
 import type {H3Event} from 'h3';
 import type {PoolConnection,RowDataPacket} from 'mysql2/promise';
@@ -19,6 +23,29 @@ function composition(data:BotBindingData){
   const index=Math.max(0,data.rows.findIndex(row=>row.is_current===1));
   return {sources:official.map(row=>row.id),profileSource:official[Math.min(index,official.length-1)]!.id};
 }
+async function mergedFromPostgres(event:H3Event,principal:string,input:unknown,kind:'current'|'history',raw:boolean) {
+  const capture = async () => {
+    const bindings=await readPrincipalBindings(event,principal);
+    const members=composition(bindings);
+    const grants=[];
+    for (const row of bindings.rows.filter(row=>row.source!=='manual')) {
+      const current=await sourceProof(event,row.id,'source_read');
+      if ('binding' in current && current.binding && current.binding.source!==row.source)
+        throw principalFailure(403,'绑定来源已变更。');
+      grants.push(current);
+      if (kind==='history') grants.push(await sourceProof(event,row.id,'history_read'));
+    }
+    return {bindings, grants, ...members};
+  };
+  const original=await capture();
+  const args=[kind,raw?'raw':'normal',original.profileSource,...original.sources];
+  const {views,ruleRevision,derived}=JSON.parse((await computeChannel('merged',args)).toString('utf8'));
+  if (!Array.isArray(views) || views.length!==original.sources.length ||
+      views.some((v,i)=>v.identity!==original.sources[i]) || !derived || !ruleRevision) throw unavailable();
+  if (hash(await capture())!==hash(original)) throw principalFailure(403,'合并账号绑定已变更。');
+  recordMergedSourceView(event,hash({principal,bindings:original.bindings,views,profileSource:original.profileSource,ruleRevision}));
+  return kind==='current'?derived:{ok:true,taikoId:String(input),...derived};
+}
 /** All Source SH -> principal gate -> SQL. SQL never waits for a Source lease. */
 export async function readAuthorizedMergedSource(event:H3Event,input:unknown,kind:'current'|'history',rawHistory=false){
   let worker:MergedWorker|undefined,connection:PoolConnection|undefined,discard=false,admitted=false,gateHeld=false;
@@ -26,6 +53,7 @@ export async function readAuthorizedMergedSource(event:H3Event,input:unknown,kin
   try{
     let principal:string;
     try{principal=mergedSourcePrincipal(input);}catch{throw principalFailure(400,'合并账号标识无效。');}
+    if (postgresMode()) return await mergedFromPostgres(event,principal,input,kind,rawHistory);
     await ensureAccountSchema("source");const db=getAccountDb(),paths=Object.freeze(getRuntimePaths()),actor=await captureActor(event,db);
     const ticket=await capturePrincipalForActor(db,actor,principal,'bind_read');
     await provePrincipalAccess(db,ticket);
