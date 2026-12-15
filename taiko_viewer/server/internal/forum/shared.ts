@@ -663,8 +663,8 @@ export const getSectionBySlug = async (slug: string) => {
   return rows[0] || null;
 };
 
-export const getThreadRowById = async (threadId: number) => {
-  if (postgresMode()) return threadId>0 ? (await discussion(threadId))?.row??null : null;
+export const getThreadRowById = async (threadId: number, viewerId?: number) => {
+  if (postgresMode()) return threadId>0 ? (await discussion(threadId,viewerId))?.row??null : null;
   await ensureForumSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<ThreadRow>[]>(

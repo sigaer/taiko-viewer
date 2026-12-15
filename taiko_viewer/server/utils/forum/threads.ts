@@ -773,7 +773,7 @@ export const moderateForumThread = async (event: H3Event, payload: Record<string
   const action = String(payload.action || "").trim();
   const enabled = payload.enabled === undefined ? true : Boolean(payload.enabled);
   const reason = clipText(String(payload.reason || "").trim(), 255);
-  const thread = await getThreadRowById(threadId);
+  const thread = await getThreadRowById(threadId,user.id);
   // An author-deleted thread is gone; moderation never brings it back.
   if (!thread || thread.status === FORUM_DELETED_STATUS) {
     throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
