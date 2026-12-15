@@ -1,9 +1,9 @@
 import { createError, getQuery } from "h3";
-import { getAdminAnnualTargets } from "~/server/services/account/annual-summary";
+import { getArchiveTargets } from "~/server/services/account/annual-summary/archive";
 import { requireTaikoAdminSession } from "~/server/utils/admin/auth";
 import { isAnnualReportOperator } from "~/server/utils/admin/annual-report-access";
 export default defineEventHandler(async (event) => {
   const session = await requireTaikoAdminSession(event);
   if (!isAnnualReportOperator(session.user.username)) throw createError({ statusCode: 403, statusMessage: "无年度报告管理权限" });
-  return { items: await getAdminAnnualTargets(getQuery(event).q) };
+  return { items: await getArchiveTargets(getQuery(event).q) };
 });
