@@ -1,7 +1,7 @@
-import { prepareViewerBindingVerification, confirmViewerBindingVerification } from "../../services/account/binding-verification";
+import { prepareViewerBindingVerification, confirmViewerBindingVerification } from "../../infrastructure/da2/binding-verification.ts";
 import { removeViewerBinding, switchViewerBinding } from "../../services/account/binding-lifecycle";
-import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
-import { readViewerBindings } from "../../internal/account/binding-read.ts";
+import { profileSnapshot } from "../../infrastructure/da2/profile.ts";
+import { createError } from "h3";
 import {
   extractBindTitleInfo,
   fetchBindPlayerProfile,
@@ -12,10 +12,9 @@ import {
 } from "../../internal/account/shared";
 
 export const listBindings = async (userId: number) => {
-  await ensureAccountSchema("source");
-  const db = getAccountDb();
-  const rows = await readViewerBindings(db, userId);
-  return rows.map(sanitizeBinding);
+  const snapshot = await profileSnapshot(userId);
+  if (!snapshot) throw createError({ statusCode: 404, statusMessage: "用户不存在" });
+  return snapshot.bindings.map(sanitizeBinding);
 };
 
 const readBindingTitle = async (taikoId: string) => extractBindTitleInfo(await fetchBindPlayerProfile(taikoId));

@@ -1,3 +1,4 @@
+import { removeOrdinaryBinding } from "../../infrastructure/da2/binding-verification.ts";
 import { switchBinding } from "../../infrastructure/da2/binding-write";
 import { postgresMode } from "../../infrastructure/da2/connection";
 import { randomUUID } from "node:crypto";
@@ -48,6 +49,7 @@ function assertRevocationScope(taikoId: string) {
 
 export async function removeViewerBinding(userId: number, bindingIdInput: unknown, forceInput?: unknown) {
   const bindingId = ids(userId, bindingIdInput);
+  if (postgresMode()) return removeOrdinaryBinding(userId, bindingId, forceInput);
   try {
     await ensureAccountSchema("source");
     const db = getAccountDb();
