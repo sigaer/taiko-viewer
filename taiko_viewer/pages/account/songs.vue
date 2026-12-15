@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onDeactivated, ref, shallowRef, watch } from "vue";
+import { computed, onDeactivated, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { buildPageDescription } from "~/utils/seo";
 import { resolveViewerError } from "~/utils/viewerError";
@@ -146,10 +146,11 @@ const busy = computed(() => switchingBinding.value || ['idle', 'pending'].includ
 const resultReady = computed(() => profileReady.value && songsData.value?.identity === identity.value && songsData.value.currentBinding?.id === currentBinding.value?.id && !busy.value && !profileError.value && !songsError.value);
 const total = computed(() => resultReady.value ? songsData.value?.total || 0 : 0);
 const rows = computed(() => resultReady.value ? songsData.value?.items || [] : []);
-const songCatalog = shallowRef<SongCatalogPayload["songs"]>([]);
-watch([songCatalogData, catalogStatus], () => {
-  if (catalogStatus.value === "success") songCatalog.value = songCatalogData.value?.songs || [];
-}, { immediate: true });
+// During SSR the async payload may settle after setup. Derive link eligibility
+// from that payload on both renderers, keeping the last result during refresh.
+const songCatalog = computed<SongCatalogPayload["songs"]>((previous) =>
+  catalogStatus.value === "success" ? songCatalogData.value?.songs || [] : previous || []
+);
 const catalogSongIds = computed(() => new Set(songCatalog.value.map(song => Number(song.id))));
 const readError = ref("");
 watch([profileError, songsError], async () => {
