@@ -1,3 +1,5 @@
+import {postgresMode} from "../../infrastructure/da2/connection.ts";
+import {recordViewerVisit} from "../../infrastructure/da2/activity.ts";
 import { defineEventHandler, getHeader, readRawBody, setResponseStatus } from "h3";
 import type { RowDataPacket } from "mysql2/promise";
 import { getAccountDb } from "~/server/utils/account-db";
@@ -68,6 +70,10 @@ export default defineEventHandler(async (event) => {
     }
     if (!isVisitorDeviceId(deviceId)) return null;
     const token = readSessionTokenFromEvent(event);
+    if (postgresMode()) {
+      await recordViewerVisit(deviceId, ip, token, TRAFFIC_SOURCE);
+      return null;
+    }
     const salt = await getTrafficSalt();
     if (!salt) { setResponseStatus(event, 503); return null; }
     const userId = await lookupSessionUserId(token);

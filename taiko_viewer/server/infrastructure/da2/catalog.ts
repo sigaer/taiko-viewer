@@ -1,6 +1,6 @@
 import { transaction } from './connection.ts';
 
-type Dataset = 'progress-options-v1' | 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
+type Dataset = 'title_catalog_cache.json' | 'progress-options-v1' | 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
 
 /** Files are immutable import identifiers. Only metadata and ordered SQL rows are readable. */
 export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBytes: number, maxRows: number) {

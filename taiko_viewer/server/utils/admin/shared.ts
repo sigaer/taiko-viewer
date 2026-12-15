@@ -1,4 +1,3 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import mysql, { type Pool } from "mysql2/promise";
@@ -34,13 +33,13 @@ export const getAdminRuntimeConfig = () => {
 
 export const getAdminManagedPaths = () => {
   const { repoRoot, userdataDir } = getRuntimePaths();
-  const { songDataPath } = getContentRuntimePaths();
+  const { songDataPath, repoRoot: assetRoot } = getContentRuntimePaths();
   return {
     repoRoot,
     userdataDir,
     songDataPath,
     songAliasPath: resolve(repoRoot, "songs", "song_alias.json"),
-    coverDir: resolve(repoRoot, "assets", "cover"),
+    coverDir: resolve(assetRoot, "assets", "cover"),
     aliasLogPath: resolve(repoRoot, "logs", "alias_action_log.json"),
     drawGuessDataDir: resolve(repoRoot, "data", "draw_guess"),
     drawGuessDbPath: resolve(repoRoot, "data", "draw_guess", "records.json"),

@@ -1,3 +1,4 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import { access, readdir, unlink } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { join } from "node:path";
@@ -79,7 +80,7 @@ export const listAdminCovers = async (query: {
       : String(query.hasCover) === "1";
   const [songs, coverNames] = await Promise.all([
     exportAdminSongs(),
-    readdir(getAdminManagedPaths().coverDir).catch(() => [])
+    readdir(getAdminManagedPaths().coverDir)
   ]);
   const coverSet = new Set(
     coverNames
@@ -120,6 +121,7 @@ export const uploadAdminCover = async (input: {
   buffer: Buffer;
   replace?: boolean;
 }) => {
+  if (postgresMode()) throw createError({statusCode:403,message:'封面资源当前只读，未修改本地文件或 OSS'});
   const song = await ensureSongExists(input.songId);
   const filePath = getCoverFilePath(input.songId);
   const existed = await coverFileExists(input.songId);
@@ -171,6 +173,7 @@ export const uploadAdminCover = async (input: {
 
 export const deleteAdminCover = async (actor: { id: number; username: string }, songIdInput: unknown) => {
   const songId = toSongId(songIdInput);
+  if (postgresMode()) throw createError({statusCode:403,message:'封面资源当前只读，未修改本地文件或 OSS'});
   const song = await ensureSongExists(songId);
   const filePath = getCoverFilePath(songId);
   const [existed, remoteExisted] = await Promise.all([

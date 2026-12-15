@@ -1,3 +1,4 @@
+import { postgresMode, transaction } from '../infrastructure/da2/connection.ts';
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -35,6 +36,12 @@ export const normalizeCustomTitleKey = (value: unknown) =>
   normalizeCustomTitleName(value).toLocaleLowerCase();
 
 export const readAllCustomTitleRows = async () => {
+  if (postgresMode()) return transaction('catalog', async sql => {
+    const rows = await sql`SELECT id,title_name,title_key,song_id,difficulty_level,achievement_type,
+      creator_type,creator_id,creator_name,source,group_id,group_name,created_at,updated_at
+      FROM catalog.taiko_custom_titles ORDER BY id`;
+    return rows as unknown as CustomTitleRow[];
+  });
   await ensureAccountSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<CustomTitleRow[]>(
@@ -58,7 +65,7 @@ export const getCustomTitleCatalogFingerprint = async () => {
         "name_plate_custom_rainbow.png"
       ].map(async (filename) => {
         try {
-          const content = await readFile(resolve(repoRoot, "assets", "name_plate_custom", filename));
+          const content = await readFile(resolve(postgresMode() ? "/run/taiko-public" : repoRoot, "assets", "name_plate_custom", filename));
           return createHash("sha1").update(content).digest("hex").slice(0, 12);
         } catch {
           return `missing:${filename}`;

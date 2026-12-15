@@ -122,7 +122,7 @@ const getSongRowsWithMetadata = async () => {
       : readOptionalJsonFile<SongAliasEntry[]>(getAdminManagedPaths().songAliasPath, []),
     getRatingEntries(),
     import("./guides").then((module) => module.getGuideAdminSnapshot()),
-    readdir(coverDir).catch(() => [])
+    readdir(coverDir)
   ]);
   const aliasCountMap = new Map(aliasEntries.map((item) => [Number(item.id), Array.isArray(item.aliases) ? item.aliases.length : 0]));
   const ratingCountMap = new Map<number, number>();

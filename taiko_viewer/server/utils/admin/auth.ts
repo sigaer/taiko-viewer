@@ -194,6 +194,9 @@ export const loginTaikoAdmin = async (
         password
       }
     }));
+    if (typeof token !== "string" || !token.trim()) {
+      throw createError({statusCode:502,statusMessage:"管理端未返回有效会话"});
+    }
     const user = await measure('identity', () => verifyTaikoAdminToken(token));
     setAdminSession(event, token, user);
     await measure('audit', () => recordAdminAction({

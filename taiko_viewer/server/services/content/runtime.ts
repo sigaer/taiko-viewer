@@ -1,3 +1,4 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { access, readFile, stat } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { resolve } from "node:path";
@@ -27,9 +28,9 @@ export const getContentRuntimePaths = () => {
       resolve(repoRoot, "songs", "branch_audio_manifest.json")
   );
   const dataDir = String(runtimeConfig.dataDir || process.env.TAIKO_FRONTEND_DATA_DIR || "");
-  const guideApiBase = String(runtimeConfig.public.guideApiBase || runtimeConfig.public.apiBase || CONTENT_STATIC_BASE_URL);
+  const guideApiBase = String(postgresMode() ? runtimeConfig.taikoAdminApiBase + "/taiko" : runtimeConfig.public.guideApiBase || runtimeConfig.public.apiBase || CONTENT_STATIC_BASE_URL);
   return {
-    repoRoot,
+    repoRoot: postgresMode() ? "/run/taiko-public" : repoRoot,
     songDataPath,
     ratingStructPath,
     branchAudioManifestPath,

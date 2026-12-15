@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { dashboardStats } from '../../infrastructure/da2/dashboard.ts';
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { RowDataPacket } from "mysql2/promise";
@@ -207,9 +209,9 @@ const sumRecentHours = (
   }, 0);
 };
 
-const buildDashboardPayload = async () => {
+const mysqlDashboardStats = async () => {
   await ensureAccountSchema();
-  const traffic = await getViewerTrafficStore().snapshot();
+
 
   const db = getAccountDb();
   const [
@@ -220,7 +222,6 @@ const buildDashboardPayload = async () => {
     botHourlyQq,
     botHourlyOnebot,
     backupRows,
-    recentAuditRows,
     topCommands,
     uploadStats,
     taikoCommandStatsSince,
@@ -254,12 +255,42 @@ const buildDashboardPayload = async () => {
     getRollupSeries(TAIKO_COMMAND_PLATFORM_SOURCE_QQ, "hour", 48),
     getRollupSeries(TAIKO_COMMAND_PLATFORM_SOURCE_ONEBOT, "hour", 48),
     listAdminBackups(10),
-    listAdminActionLogs({ page: 1, pageSize: 10, excludeActions: ["read"] }),
     getTopCommandRows(10),
     scanUserdataUploadStats(),
     getTaikoCommandMeta(),
     readDailyActivityStats(getAccountDb())
   ]);
+
+  return { userCounts,
+    newUserRows,
+    newBindingRows,
+    botHourly,
+    botHourlyQq,
+    botHourlyOnebot,
+    backupRows,
+    topCommands,
+    uploadStats,
+    taikoCommandStatsSince,
+    activity };
+};
+
+const buildDashboardPayload = async () => {
+  const [traffic, recentAuditRows, stats] = await Promise.all([
+    getViewerTrafficStore().snapshot(),
+    listAdminActionLogs({page:1,pageSize:10,excludeActions:["read"]}),
+    postgresMode() ? dashboardStats() : mysqlDashboardStats()
+  ]);
+  const { userCounts,
+    newUserRows,
+    newBindingRows,
+    botHourly,
+    botHourlyQq,
+    botHourlyOnebot,
+    backupRows,
+    topCommands,
+    uploadStats,
+    taikoCommandStatsSince,
+    activity } = stats;
 
   const dailyKeyList = Array.from(
     new Set([
@@ -306,7 +337,7 @@ const buildDashboardPayload = async () => {
   const pagePv24h = traffic.pagePv24h;
   const pageUv24h = traffic.pageUv24h;
   const homePv24h = traffic.homePv24h;
-  const botCommands24h = sumRecentHours(botHourlySeries, "count", 24);
+  const botCommands24h = postgresMode() && !botHourly.length ? null : sumRecentHours(botHourlySeries, "count", 24);
   const botCommands24hByPlatform = {
     qqOfficial: sumRecentHours(botHourlyQqSeries, "count", 24),
     onebotV11: sumRecentHours(botHourlyOnebotSeries, "count", 24)

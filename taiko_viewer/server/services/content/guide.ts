@@ -114,6 +114,10 @@ const refreshGuideTagItems = (
         retry: 0
       }
     );
+    if (!Array.isArray(response) && !Array.isArray(response?.data) &&
+        (response as {msg?: string})?.msg !== '不存在该条件下的歌曲列表') {
+      throw Error('Invalid guide response');
+    }
     const rows = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
     const payload: GuideTagItemsPayload = {
       difficulty,

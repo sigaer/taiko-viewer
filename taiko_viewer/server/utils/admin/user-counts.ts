@@ -3,7 +3,7 @@ import type { Pool, RowDataPacket } from "mysql2/promise";
 export type UserCountSnapshot = {
   viewerUsers: Array<{ id: string }>;
   viewerBindings: Array<{ user_id: string; taiko_id: string; source: string | null }>;
-  botBindings: Array<{ qq: string; id: string; source: string | null }>;
+  botBindings: Array<{ qq?: string; channel?: "official" | "qq"; id: string; source: string | null }>;
 };
 
 type Region = "cn" | "overseas" | "manual";
@@ -52,7 +52,7 @@ export const countAdminUsers = (snapshot: UserCountSnapshot) => {
   const bot = population();
   const channels = { official: new Set<string>(), qq: new Set<string>() };
   for (const row of snapshot.botBindings) {
-    const channel = botChannel(row.qq);
+    const channel = row.channel ?? botChannel(row.qq ?? "");
     const game = gameIdentity(row.id, row.source);
     if (!channel || !game) continue;
     bot[game.region].add(game.id);

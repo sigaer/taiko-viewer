@@ -1,3 +1,4 @@
+import {pendingReports,submitReport} from '../../infrastructure/da2/ugc-admin.ts';
 import {moderate} from '../../infrastructure/da2/community-write.ts';
 import {createError} from 'h3';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
@@ -196,6 +197,7 @@ export const reportChartTip = async (userId: number, tipIdInput: unknown, reason
   const tipId = Number(tipIdInput);
   if (!Number.isSafeInteger(tipId) || tipId <= 0) throw createError({ statusCode: 400, statusMessage: "提示 ID 无效" });
   const reason = normalizeReportReason(reasonInput);
+  if (postgresMode()) return submitReport(userId,tipId,reason);
   await ensureUgcSchema();
   const connection = await getUgcDb().getConnection();
   try {
@@ -248,7 +250,7 @@ export const moderateChartTip = async (operatorUserId: number | null, tipIdInput
   }
 };
 
-export const listChartTipReports = async () => {
+const mysqlReports = async () => {
   await ensureUgcSchema();
   const db = getUgcDb();
   const [rows] = await db.execute<UgcDbRow<any>[]>(
@@ -267,6 +269,11 @@ export const listChartTipReports = async () => {
       WHERE report.status = 'pending'
       ORDER BY report.created_at ASC, report.report_id ASC`
   );
+  return rows;
+};
+
+export const listChartTipReports = async () => {
+  const rows = postgresMode() ? await pendingReports() : await mysqlReports();
   const songs = await getSongCatalog();
   const songTitles = new Map(songs.map((song) => [Number(song.id), String(song.song_name || song.song_name_jp || `#${song.id}`)]));
   return rows.map((row) => ({

@@ -8,5 +8,6 @@ export default defineEventHandler(async (event) => {
   const image = await resolveAdminDrawGuessImage(getRouterParam(event, "id"));
   setHeader(event, "Content-Type", image.contentType);
   setHeader(event, "Cache-Control", "private, max-age=60");
+  if ("buffer" in image) return image.buffer;
   return sendStream(event, createReadStream(image.filePath));
 });

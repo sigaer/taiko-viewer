@@ -1,3 +1,5 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {changeTitle} from '../../infrastructure/da2/title-admin.ts';
 import { createError } from "h3";
 import type { PoolConnection, ResultSetHeader } from "mysql2/promise";
 import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
@@ -207,6 +209,8 @@ export const createAdminCustomTitle = async (
     validateTitleName(payload.titleName),
     resolveSong(songId, level)
   ]);
+  if (postgresMode()) return changeTitle(actor,{action:'create',fields:{titleName,titleKey,songId,level,achievement}},
+    row=>publicRecord(row,song));
   await ensureAccountSchema();
   const connection = await getAccountDb().getConnection();
   try {
@@ -249,6 +253,8 @@ export const updateAdminCustomTitle = async (
     exportAdminSongs()
   ]);
   const songMap = new Map(songs.map((item) => [Number(item.id), item]));
+  if (postgresMode()) return changeTitle(actor,{action:'update',id,fields:{titleName,titleKey,songId,level,achievement}},
+    row=>publicRecord(row,songMap.get(Number(row.song_id)) ?? null));
   await ensureAccountSchema();
   const connection = await getAccountDb().getConnection();
   try {
@@ -295,6 +301,8 @@ export const deleteAdminCustomTitle = async (
   }
   const songs = await exportAdminSongs();
   const songMap = new Map(songs.map((item) => [Number(item.id), item]));
+  if (postgresMode()) return changeTitle(actor,{action:'delete',id},
+    row=>publicRecord(row,songMap.get(Number(row.song_id)) ?? null));
   await ensureAccountSchema();
   const connection = await getAccountDb().getConnection();
   try {

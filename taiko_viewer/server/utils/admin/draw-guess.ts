@@ -1,3 +1,5 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {drawGuessSnapshot, drawGuessImage, saveDrawing} from '../../infrastructure/da2/draw-guess.ts';
 import { constants as fsConstants } from "node:fs";
 import { access, unlink } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -136,7 +138,11 @@ const normalizeLoadedRecord = (value: unknown): DrawGuessRecord | null => {
   };
 };
 
-const readDrawGuessDb = async () => {
+const readDrawGuessDb = async (): Promise<DrawGuessDb & {revision?:string;players?:number}> => {
+  if (postgresMode()) {
+    const snapshot=await drawGuessSnapshot();
+    return {...snapshot,user_guess_stats:{}};
+  }
   const { drawGuessDbPath } = getAdminManagedPaths();
   const raw = await readOptionalJsonFile<DrawGuessDb>(drawGuessDbPath, defaultDrawGuessDb());
   const records = Array.isArray(raw.records) ? raw.records.map(normalizeLoadedRecord).filter(Boolean) : [];
@@ -250,7 +256,7 @@ export const listAdminDrawGuess = async (query: {
     activeRecords: data.records.filter((item) => item.active).length,
     inactiveRecords: data.records.filter((item) => !item.active).length,
     reportedRecords: data.records.filter((item) => item.report_count > 0).length,
-    guessUsers: Object.keys(data.user_guess_stats || {}).length
+    guessUsers: data.players ?? Object.keys(data.user_guess_stats || {}).length
   };
   const filtered = data.records
     .filter((record) => {
@@ -273,7 +279,9 @@ export const listAdminDrawGuess = async (query: {
   const start = (page - 1) * pageSize;
   const items = await Promise.all(
     filtered.slice(start, start + pageSize).map(async (record) => {
-      const image = await buildDrawGuessImageUrl(record);
+      const image = data.revision
+        ? {imageExists:true,imageUrl:`/api/admin/draw-guess/${record.id}/image?v=${data.revision}`}
+        : await buildDrawGuessImageUrl(record);
       return {
         id: record.id,
         songTitle: record.song_title,
@@ -322,30 +330,34 @@ export const createAdminDrawGuess = async (input: {
   const imagePath = getDrawGuessImagePath(nextRecord);
   const imageBuffer = await createNormalizedImageBuffer(input.file.buffer);
 
-  await createAdminBackupSnapshot({
-    category: "mutations",
-    label: `draw-guess-${nextId}`,
-    reason: `create-draw-guess-${nextId}`,
-    actorId: String(input.actor.id),
-    actorName: input.actor.username,
-    sources: [
-      {
-        path: drawGuessDbPath,
-        optional: true
-      }
-    ]
-  });
+  if (data.revision) {
+    await saveDrawing('create',data.revision,nextRecord,imageBuffer);
+  } else {
+    await createAdminBackupSnapshot({
+      category: "mutations",
+      label: `draw-guess-${nextId}`,
+      reason: `create-draw-guess-${nextId}`,
+      actorId: String(input.actor.id),
+      actorName: input.actor.username,
+      sources: [
+        {
+          path: drawGuessDbPath,
+          optional: true
+        }
+      ]
+    });
 
-  await ensureDir(drawGuessImageDir);
-  await ensureDir(dirname(imagePath));
-  await writeFileAtomic(imagePath, imageBuffer);
-  data.records.push(nextRecord);
-  data.next_id = nextId + 1;
-  try {
-    await writeDrawGuessDb(data);
-  } catch (error) {
-    await unlink(imagePath).catch(() => undefined);
-    throw error;
+    await ensureDir(drawGuessImageDir);
+    await ensureDir(dirname(imagePath));
+    await writeFileAtomic(imagePath, imageBuffer);
+    data.records.push(nextRecord);
+    data.next_id = nextId + 1;
+    try {
+      await writeDrawGuessDb(data);
+    } catch (error) {
+      await unlink(imagePath).catch(() => undefined);
+      throw error;
+    }
   }
   await recordAdminAction({
     actorType: "admin",
@@ -388,31 +400,35 @@ export const updateAdminDrawGuess = async (input: {
   const imagePath = getDrawGuessImagePath(nextRecord);
   const imageBuffer = input.file?.buffer?.length ? await createNormalizedImageBuffer(input.file.buffer) : null;
 
-  await createAdminBackupSnapshot({
-    category: "mutations",
-    label: `draw-guess-${recordId}`,
-    reason: `update-draw-guess-${recordId}`,
-    actorId: String(input.actor.id),
-    actorName: input.actor.username,
-    sources: [
-      {
-        path: drawGuessDbPath,
-        optional: true
-      },
-      {
-        path: imagePath,
-        alias: `${recordId}.png`,
-        optional: true
-      }
-    ]
-  });
+  if (data.revision) {
+    await saveDrawing('update',data.revision,nextRecord,imageBuffer);
+  } else {
+    await createAdminBackupSnapshot({
+      category: "mutations",
+      label: `draw-guess-${recordId}`,
+      reason: `update-draw-guess-${recordId}`,
+      actorId: String(input.actor.id),
+      actorName: input.actor.username,
+      sources: [
+        {
+          path: drawGuessDbPath,
+          optional: true
+        },
+        {
+          path: imagePath,
+          alias: `${recordId}.png`,
+          optional: true
+        }
+      ]
+    });
 
-  if (imageBuffer) {
-    await ensureDir(dirname(imagePath));
-    await writeFileAtomic(imagePath, imageBuffer);
+    if (imageBuffer) {
+      await ensureDir(dirname(imagePath));
+      await writeFileAtomic(imagePath, imageBuffer);
+    }
+    data.records[index] = nextRecord;
+    await writeDrawGuessDb(data);
   }
-  data.records[index] = nextRecord;
-  await writeDrawGuessDb(data);
   await recordAdminAction({
     actorType: "admin",
     actorId: String(input.actor.id),
@@ -443,28 +459,32 @@ export const deleteAdminDrawGuess = async (actor: { id: number; username: string
   const before = data.records[index];
   const imagePath = getDrawGuessImagePath(before);
 
-  await createAdminBackupSnapshot({
-    category: "mutations",
-    label: `draw-guess-${recordId}`,
-    reason: `delete-draw-guess-${recordId}`,
-    actorId: String(actor.id),
-    actorName: actor.username,
-    sources: [
-      {
-        path: drawGuessDbPath,
-        optional: true
-      },
-      {
-        path: imagePath,
-        alias: `${recordId}.png`,
-        optional: true
-      }
-    ]
-  });
+  if (data.revision) {
+    await saveDrawing('delete',data.revision,before,null);
+  } else {
+    await createAdminBackupSnapshot({
+      category: "mutations",
+      label: `draw-guess-${recordId}`,
+      reason: `delete-draw-guess-${recordId}`,
+      actorId: String(actor.id),
+      actorName: actor.username,
+      sources: [
+        {
+          path: drawGuessDbPath,
+          optional: true
+        },
+        {
+          path: imagePath,
+          alias: `${recordId}.png`,
+          optional: true
+        }
+      ]
+    });
 
-  data.records.splice(index, 1);
-  await writeDrawGuessDb(data);
-  await unlink(imagePath).catch(() => undefined);
+    data.records.splice(index, 1);
+    await writeDrawGuessDb(data);
+    await unlink(imagePath).catch(() => undefined);
+  }
   await recordAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
@@ -480,6 +500,7 @@ export const deleteAdminDrawGuess = async (actor: { id: number; username: string
 
 export const resolveAdminDrawGuessImage = async (recordIdInput: unknown) => {
   const recordId = toPositiveInteger(recordIdInput, "记录 ID ");
+  if (postgresMode()) return drawGuessImage(recordId);
   const data = await readDrawGuessDb();
   const record = data.records.find((item) => item.id === recordId);
   if (!record) {

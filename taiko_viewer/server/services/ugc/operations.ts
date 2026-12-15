@@ -1,3 +1,5 @@
+import {postgresMode} from '../../infrastructure/da2/connection.ts';
+import {operatorAccount,moderationHistory,operationsStats} from '../../infrastructure/da2/ugc-admin.ts';
 import type { UgcOperationsOverview, UgcOperationsWindow, ChartUgcModerationHistoryItem } from "../../../types/ugc";
 import { getSongCatalog } from "../content/songs";
 import { ensureUgcSchema, getUgcDb, type UgcDbRow } from "../../utils/ugc-db";
@@ -22,6 +24,7 @@ const count = async (sql: string, params: any[] = []) => {
 const ratio = (value: number, total: number) => total ? Number((value / total).toFixed(4)) : 0;
 
 export const resolveUgcOperatorAccountId = async (id: number, username: string) => {
+  if (postgresMode()) return operatorAccount(id,username);
   await ensureUgcSchema();
   const [rows] = await getUgcDb().execute<UgcDbRow<{ id: number }>[] >(
     "SELECT id FROM web_user_accounts WHERE id = ? OR username = ? ORDER BY id = ? DESC LIMIT 1",
@@ -30,13 +33,11 @@ export const resolveUgcOperatorAccountId = async (id: number, username: string) 
   return rows[0] ? Number(rows[0].id) : null;
 };
 
-export const getUgcOperationsOverview = async (input?: unknown): Promise<UgcOperationsOverview> => {
+const mysqlOperationsStats = async (window: UgcOperationsWindow) => {
   await ensureUgcSchema();
   const db = getUgcDb();
-  const window = normalizeWindow(input);
-  const [songs, chartCounts, difficultyVotes, tagVotes, activeTips, deletedTips, hiddenTips, helpful, pendingReports, resolvedReports,
+  const [ chartCounts, difficultyVotes, tagVotes, activeTips, deletedTips, hiddenTips, helpful, pendingReports, resolvedReports,
     verifiedDifficulty, verifiedTags, verifiedTips, tagContributors, tipsWithHelpful, tipsWithReports, topCharts, difficultyDistribution, tagFrequency] = await Promise.all([
-    getSongCatalog(),
     Promise.all([
       count("SELECT COUNT(*) AS count FROM ugc_charts WHERE status = 'active'"),
       count("SELECT COUNT(*) AS count FROM ugc_charts c WHERE EXISTS (SELECT 1 FROM chart_difficulty_votes v WHERE v.chart_id = c.chart_id) OR EXISTS (SELECT 1 FROM chart_tag_votes v WHERE v.chart_id = c.chart_id) OR EXISTS (SELECT 1 FROM chart_tips t WHERE t.chart_id = c.chart_id)"),
@@ -75,8 +76,6 @@ export const getUgcOperationsOverview = async (input?: unknown): Promise<UgcOper
         GROUP BY t.tag_id, t.slug, t.label_key ORDER BY count DESC, t.slug ASC LIMIT 20`
     ).then(([rows]) => rows)
   ]);
-  const [active, withAnyUgc, withDifficultyVotes, withTags, withTips] = chartCounts;
-  const songTitles = new Map(songs.map((song) => [Number(song.id), String(song.song_name || song.song_name_jp || `#${song.id}`)]));
   const periods = {} as UgcOperationsOverview["periods"];
   for (const key of ["24h", "7d", "30d", "all"] as const) {
     const [difficulty, tags, tips, helpfulCount, reports] = await Promise.all([
@@ -88,6 +87,17 @@ export const getUgcOperationsOverview = async (input?: unknown): Promise<UgcOper
     ]);
     periods[key] = { difficultyVotes: difficulty, tagVotes: tags, tips, helpful: helpfulCount, reports };
   }
+  return {periods, chartCounts, difficultyVotes, tagVotes, activeTips, deletedTips, hiddenTips, helpful, pendingReports, resolvedReports,
+    verifiedDifficulty, verifiedTags, verifiedTips, tagContributors, tipsWithHelpful, tipsWithReports, topCharts, difficultyDistribution, tagFrequency};
+};
+
+export const getUgcOperationsOverview = async (input?: unknown): Promise<UgcOperationsOverview> => {
+  const window = normalizeWindow(input);
+  const [songs,stats] = await Promise.all([getSongCatalog(), postgresMode() ? operationsStats(window) : mysqlOperationsStats(window)]);
+  const {periods, chartCounts, difficultyVotes, tagVotes, activeTips, deletedTips, hiddenTips, helpful, pendingReports, resolvedReports,
+    verifiedDifficulty, verifiedTags, verifiedTips, tagContributors, tipsWithHelpful, tipsWithReports, topCharts, difficultyDistribution, tagFrequency} = stats;
+  const [active, withAnyUgc, withDifficultyVotes, withTags, withTips] = chartCounts;
+  const songTitles = new Map(songs.map((song) => [Number(song.id), String(song.song_name || song.song_name_jp || `#${song.id}`)]));
   const totalTips = activeTips + deletedTips + hiddenTips;
   return {
     window,
@@ -112,8 +122,9 @@ export const getUgcOperationsOverview = async (input?: unknown): Promise<UgcOper
 };
 
 export const listChartUgcModerationHistory = async (limitInput?: unknown): Promise<ChartUgcModerationHistoryItem[]> => {
+  const limit = Math.min(200, Math.max(1, Math.trunc(Number(limitInput) || 100)));
+  if (postgresMode()) return moderationHistory(limit);
   await ensureUgcSchema();
-  const limit = Math.min(200, Math.max(1, Number(limitInput) || 100));
   const [rows] = await getUgcDb().execute<UgcDbRow<any>[]>(
     `SELECT log.id, log.target_type AS targetType, log.target_id AS targetId, log.action, log.reason,
             log.created_at AS createdAt, account.username AS operatorDisplayName

@@ -1,4 +1,4 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { postgresMode, transaction } from '../../infrastructure/da2/connection.ts';
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { createError } from "h3";
 import { createAdminBackupSnapshot } from "./backup";
@@ -99,7 +99,13 @@ export const listLegacyAliasLogs = async (query: { page?: unknown; pageSize?: un
   const page = Math.max(1, Number(query.page || 1));
   const pageSize = Math.min(100, Math.max(10, Number(query.pageSize || 20)));
   const { aliasLogPath } = getAdminManagedPaths();
-  const logs = await readOptionalJsonFile<LegacyAliasLogEntry[]>(aliasLogPath, []);
+  const logs = postgresMode()
+    ? await transaction('admin',async (sql,run)=>{
+        const rows=await sql`SELECT entry FROM admin.alias_history WHERE run_id=${run} ORDER BY ordinal`;
+        if (!rows.length) throw Error('Missing alias history');
+        return rows.map(row=>row.entry as LegacyAliasLogEntry);
+      })
+    : await readJsonFile<LegacyAliasLogEntry[]>(aliasLogPath);
   const sorted = [...logs].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
   const start = (page - 1) * pageSize;
   return {

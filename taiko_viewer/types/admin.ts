@@ -44,7 +44,7 @@ export type AdminMetricSummary = {
   pagePv24h: number;
   pageUv24h: number;
   homePv24h: number;
-  botCommands24h: number;
+  botCommands24h: number | null;
   botCommands24hByPlatform: {
     qqOfficial: number;
     onebotV11: number;
@@ -120,11 +120,11 @@ export type AdminDashboardPayload = {
   dauSince: string | null;
   backups: Array<{
     name: string;
-    path: string;
+    path?: string;
     category: string;
     createdAt: string;
-    size: number;
-    manifest: Record<string, unknown> | null;
+    size?: number;
+    manifest?: Record<string, unknown> | null;
   }>;
   recentAudits: Array<{
     id: number;
