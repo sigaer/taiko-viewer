@@ -199,6 +199,18 @@ const buildInitialMessage = (row: SupportTicketRow, username?: string): SupportT
   isInitial: true
 });
 
+async function deliver(id:number,user:number,ticket:number|null,send:()=>Promise<unknown>) {
+  let sent=false;
+  try {
+    await send();
+    sent=true;
+  } catch {
+    console.warn("[support] 工单已保存，邮件未送达");
+  }
+  await tickets.recordDelivery(id,user,ticket,sent).catch(()=>console.warn("[support] 邮件状态更新失败"));
+  return sent;
+}
+
 async function pgDetail(id: number, user: number, staff: boolean, mark = true): Promise<SupportTicketDetail> {
   const {row, messages} = await tickets.detail(id, user, staff, mark);
   const hasUnread = messages.some(m => m.author_role === 'staff' &&
@@ -524,8 +536,16 @@ export const addSupportTicketMessage = async (
   }
 
   if (postgresMode()) {
-    await tickets.postMessage(user.id,ticketId,false,normalizeMessageInput(payload),false,payload.requestId);
-    return {ok:true,ticket:await pgDetail(ticketId,user.id,false,false),mailDelivered:false};
+    const content=normalizeMessageInput(payload);
+    const {messageId,created}=await tickets.postMessage(user.id,ticketId,false,content,false,payload.requestId);
+    const ticket=await pgDetail(ticketId,user.id,false,false);
+    const message=ticket.messages.find(m=>m.id===messageId);
+    const mailDelivered=created ? await deliver(messageId,user.id,ticketId,()=>sendSupportFollowUpNotification({
+      ticketId,title:ticket.title,content,user:{id:user.id,username:user.username,email:user.email},
+      createdAt:new Date().toISOString()
+    })) : message?.mailStatus==='sent';
+    if (message && created) message.mailStatus=mailDelivered?'sent':'failed';
+    return {ok:true,ticket,mailDelivered};
   }
   const row = await loadTicketRowById(ticketId, true);
   if (!row || row.user_id !== user.id) {
@@ -588,9 +608,14 @@ export const createSupportTicket = async (
   const user = await requireAccountUser(event);
   const normalized = normalizeSupportTicketInput(payload);
   if (postgresMode()) {
-    const id = await tickets.createTicket(user.id,normalized,payload.requestId);
-    const {row} = await tickets.detail(id,user.id,false,false);
-    return {ok:true,ticket:toSupportTicket(row,{messageCount:0,hasUnread:false}),mailDelivered:false};
+    const {id,created}=await tickets.createTicket(user.id,normalized,payload.requestId);
+    const {row}=await tickets.detail(id,user.id,false,false);
+    const mailDelivered=created ? await deliver(id,user.id,null,()=>sendSupportTicketNotification({
+      ticketId:id,...normalized,createdAt:toIso(row.created_at),
+      user:{id:user.id,username:user.username,email:user.email}
+    })) : row.mail_status==='sent';
+    if (created) row.mail_status=mailDelivered?'sent':'failed';
+    return {ok:true,ticket:toSupportTicket(row,{messageCount:0,hasUnread:false}),mailDelivered};
   }
   const db = getAccountDb();
   const [result] = await db.execute<ResultSetHeader>(
@@ -712,8 +737,15 @@ export const replySupportTicketAsStaff = async (
   }
 
   if (postgresMode()) {
-    await tickets.postMessage(staff.id,ticketId,true,normalizeMessageInput(payload),Boolean(payload.close),payload.requestId);
-    return {ok:true,ticket:await pgDetail(ticketId,staff.id,true),mailDelivered:false};
+    const content=normalizeMessageInput(payload),closed=Boolean(payload.close);
+    const {messageId,created}=await tickets.postMessage(staff.id,ticketId,true,content,closed,payload.requestId);
+    const ticket=await pgDetail(ticketId,staff.id,true);
+    const message=ticket.messages.find(m=>m.id===messageId);
+    const mailDelivered=created ? await deliver(messageId,staff.id,ticketId,()=>sendSupportReplyToUser({
+      ticketId,title:ticket.title,content,username:ticket.user!.username,email:ticket.user!.email,closed
+    })) : message?.mailStatus==='sent';
+    if (message && created) message.mailStatus=mailDelivered?'sent':'failed';
+    return {ok:true,ticket,mailDelivered};
   }
   const row = await loadTicketRowById(ticketId, true);
   if (!row) {

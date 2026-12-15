@@ -10,8 +10,9 @@ const isolated = process.env.DA2_TEST_DB === 'da2_final_test' && process.env.TAI
 test('support ownership, retry, staff response and closure', {skip: !isolated}, async () => {
   const data={title:'Test',category:'bug',contact:null,content:'Test message'};
   const key=randomUUID();
-  const id=await createTicket(11,data,key);
-  assert.equal(await createTicket(11,data,key),id);
+  const {id,created}=await createTicket(11,data,key);
+  assert.equal(created,true);
+  assert.deepEqual(await createTicket(11,data,key),{id,created:false});
   await assert.rejects(detail(id,12,false),{statusCode:404});
   assert.ok((await review('open')).some(r=>r.id===id));
   await postMessage(11,id,false,'second',false,randomUUID());
