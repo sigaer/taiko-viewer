@@ -6,8 +6,9 @@ const model = 'ourtaiko-v2-62a3a597';
 export async function publishedExperiment(){
   const {row, additions}=await transaction('catalog',async(sql,run)=>{
     const [row]=await sql`SELECT manifest,summary,skipped FROM catalog.random_v2 WHERE run_id=${run}`;
-    const additions=await sql`SELECT song_id,difficulty,result FROM catalog.random_v2_increment
-      WHERE run_id=${run} AND model=${model} ORDER BY song_id,difficulty`;
+    const additions=await sql`SELECT a.song_id,a.difficulty,a.result,c.total_notes
+      FROM catalog.random_v2_increment a JOIN catalog.v2_chart c USING(run_id,song_id,difficulty)
+      WHERE a.run_id=${run} AND a.model=${model} ORDER BY a.song_id,a.difficulty`;
     return {row,additions};
   });
   if(!row || digest(row.manifest)!=='c8e62d34c5d18915d2767f60cd03a52443405d229d4938189c52db851291853e')
@@ -21,9 +22,14 @@ export async function publishedExperiment(){
   for(const entry of additions){
     const item=entry.result as RandomChart;
     const key=chartKey(Number(entry.song_id),entry.difficulty);
-    if(experiment.index.has(key) || experiment.skipped.has(key) ||
-       item.songId!==Number(entry.song_id) || item.difficulty!==entry.difficulty ||
+    // A corrected note count identifies a new score chart under an existing key.
+    // Only an increment matching the current catalog can supersede that simulation.
+    const baseline=experiment.index.get(key);
+    if(item.songId!==Number(entry.song_id) || item.difficulty!==entry.difficulty ||
+       !Number.isSafeInteger(item.totalNotes) || item.totalNotes!==Number(entry.total_notes) ||
+       baseline?.totalNotes===item.totalNotes ||
        !modes.every(mode=>fields.every(field=>Number.isFinite(item[mode]?.[field]?.mean)))) continue;
+    experiment.skipped.delete(key);
     experiment.index.set(key,item);
   }
   experiment.datasetVersion=digest(experiment.datasetVersion+JSON.stringify(additions));
