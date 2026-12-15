@@ -1,3 +1,4 @@
+import { checkOfficialTitles } from '../../infrastructure/da2/title-refresh.ts';
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { createError } from "h3";
@@ -8,6 +9,7 @@ import { getLocalTitleDetails, mergeOfficialTitleDetails } from "./titleDetails.
 // Both this page and Bot queries consume that same official catalog.
 export const getOfficialTitlesContent = async (): Promise<TitlesPagePayload> => {
   if (postgresMode()) {
+    await checkOfficialTitles();
     type Title = {id?: number; uid: number; name: string; rarity: number; subtitle?: string};
     const { rows } = await catalogDataset<{titles: Title[]}>('title_catalog_cache.json', 16 * 1024 * 1024, 1);
     const titles = rows[0].titles.map(row => ({
