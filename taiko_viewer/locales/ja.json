@@ -3381,6 +3381,7 @@
         "customPrefix": "カスタム · ",
         "songPrefix": "曲：",
         "signOut": "ログアウト",
+        "signOutFailed": "ログアウトできませんでした。もう一度お試しください。",
         "qqNumberLabel": "QQ："
       },
       "settings": {

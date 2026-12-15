@@ -75,7 +75,7 @@ test("OIDC options: moved component, same start request, outbound assignment and
   const src = await read("components/rework/account/OidcOptions.vue");
   await assert.rejects(read("components/account/OidcOptions.vue"));
   assert.match(src, /method: "POST", body: \{ purpose: props\.purpose, redirect: props\.redirect, locale: locale\.value, recover: provider\.recoveryAvailable === true \}/);
-  assert.match(src, /if \(scope\.current\(ticket\)\) window\.location\.assign\(result\.authorizationUrl\);/);
+  assert.match(src, /if \(!scope\.current\(ticket\)\) return;\s*if \(props\.purpose === "login"\)[\s\S]*sessionStorage\.setItem\("viewer-oidc-login", "1"\)[\s\S]*window\.location\.assign\(result\.authorizationUrl\);/);
   for (const code of ["ourtaiko_email_unverified", "ourtaiko_rate_limited", "existing_viewer_required", "email_conflict", "email_required", "session_changed", "identity_conflict"]) assert.ok(src.includes(`code === "${code}"`), code);
   assert.match(src, /:disabled="Boolean\(busy\)"/);
   // the provider label keeps the original word order
@@ -86,7 +86,7 @@ test("OIDC options: moved component, same start request, outbound assignment and
   assert.equal(fill(ja, "linkWith", "OurTaiko"), "OurTaikoを連携");
 });
 
-test("profile: confirmations, their order and the request bodies are unchanged; destructive actions are outlined danger", async () => {
+test("profile: confirm destructive changes, serialize switches, and highlight the pending target", async () => {
   const page = await read("pages/account/profile.vue");
   const remove = page.slice(page.indexOf("const deleteBinding = async"), page.indexOf("const prepareQqBinding"));
   assert.ok(remove.indexOf("ElMessageBox.confirm(") < remove.indexOf("if (isLastBinding)"));
@@ -102,7 +102,9 @@ test("profile: confirmations, their order and the request bodies are unchanged; 
   const bindings = await read("components/rework/account/ProfileBindings.vue");
   for (const key of ["manualDetach", "manualDelete", "deleteBinding"]) assert.match(bindings, new RegExp(`rw-btn--danger"[^>]*>\\{\\{ p\\("${key}"\\) \\}\\}`), key);
   assert.match(bindings, /:disabled="deletingId === binding\.id"/);
-  assert.match(bindings, /:disabled="switchingId === binding\.id"/);
+  assert.match(bindings, /:disabled="switchingId !== null"/);
+  assert.match(bindings, /:aria-busy="switchingId === binding\.id"/);
+  assert.match(page, /if \(!binding \|\| binding\.isCurrent \|\| switchingId\.value !== null\) return;/);
   assert.match(bindings, /:disabled="manualLoading \|\| !manualNickname\.trim\(\)"/);
   assert.ok(bindings.indexOf('class="pending-box"') < bindings.indexOf('class="manual-account-panel"'));
   const qq = await read("components/rework/account/ProfileQq.vue");
@@ -182,12 +184,19 @@ const loadTs = async (path) => {
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 };
 
-test("E2 copy: the moved zh / ja tables are verbatim; only the listed explanatory subtitles were dropped", () => {
+test("E2 copy: preserve zh / ja text with the current two sync sources", () => {
   for (const lang of ["zh", "ja"]) {
     const L = lang === "zh" ? zh : ja;
     const acc = L.rework.account;
     const o = E2_ORIGINAL;
-    for (const [ns, table] of [["sync", o.sync[lang].copy], ["developer", o.developer[lang].copy], ["grants", o.grants[lang].copy], ["developerReview", o.developerReview[lang].copy], ["support", o.support[lang].copy], ["supportReview", o.supportReview[lang].copy]]) {
+    const sync = lang === "zh" ? {
+      serviceUnavailable: "当前平台的同步服务暂时不可用，请稍后重试。",
+      needBinding: "请先绑定鼓众 ID 或 Hiroba 账号。",
+    } : {
+      serviceUnavailable: "現在このサービスと同期できません。しばらくしてからお試しください。",
+      needBinding: "先に鼓衆広場またはドンだーひろばのアカウントを連携してください。",
+    };
+    for (const [ns, table] of [["sync", { ...o.sync[lang].copy, ...sync }], ["developer", o.developer[lang].copy], ["grants", o.grants[lang].copy], ["developerReview", o.developerReview[lang].copy], ["support", o.support[lang].copy], ["supportReview", o.supportReview[lang].copy]]) {
       for (const [key, text] of Object.entries(table)) {
         if (E2_DROPPED[ns].includes(key)) assert.equal(acc[ns][key], undefined, `${lang} ${ns}.${key} dropped`);
         else assert.equal(acc[ns][key], text, `${lang} ${ns}.${key}`);
@@ -272,13 +281,15 @@ test("E2 sync: readiness follows the start button's own disabled condition; the 
   assert.doesNotMatch(source, /apiFetch|useViewerApiFetch|setInterval|setTimeout/);
 });
 
-test("E2 sync: handlers, request bodies, the revoke confirmation and the one-time token display are unchanged", async () => {
+test("E2 sync: pin each upload to its profile, retry only the receipt and confirm token revocation", async () => {
   const page = await read("pages/account/sync.vue");
   for (const needle of [
-    '"/api/account/sync", {\n      method: "POST",\n      body: {\n        profileId: String(overview.value?.currentBinding?.id || ""),\n        targetIds: selectedTargetIds.value\n      }',
-    '"/api/account/sync/kinoko-import", {\n      method: "POST",\n      body: {\n        apiKey: kinokoApiKey.value.trim()\n      }',
-    '"/api/account/sync/kinoko-history-import", {\n      method: "POST",\n      body: {\n        apiKey: kinokoApiKey.value.trim()\n      }',
-    '"/api/account/score-token", {\n      method: "POST",\n      body: { action }',
+    'const body = {\n      profileId: String(overview.value?.currentBinding?.id || ""),\n      requestId: crypto.randomUUID(),\n      targetIds: [...selectedTargetIds.value]',
+    '"/api/account/sync", { method: "POST", body, retry: 0 }',
+    '"/api/account/sync", {\n        method: "POST", body: { ...body, receiptOnly: true }, retry: 0',
+    '"/api/account/sync/kinoko-import", {\n      method: "POST",\n      body: {\n        profileId: String(overview.value?.currentBinding?.id || ""),\n        apiKey: kinokoApiKey.value.trim()\n      }',
+    '"/api/account/sync/kinoko-history-import", {\n      method: "POST",\n      body: {\n        profileId: String(overview.value?.currentBinding?.id || ""),\n        apiKey: kinokoApiKey.value.trim()\n      }',
+    '"/api/account/score-token", {\n      method: "POST",\n      body: { action, profileId: String(overview.value?.currentBinding?.id || "") }',
     "if (submitting.value || pending.value || evaluatingGoal.value) return;",
     "if (importingKinoko.value || importingKinokoHistory.value || pending.value) return;",
     "if (scoreTokenBusy.value || scoreTokenDialogOwner || pending.value) return;",

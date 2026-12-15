@@ -261,12 +261,13 @@ test(
     assert.equal(result.log.status, 'success');
     assert.equal(await nodeCount(), beforeSync);
     await transaction('product', async (sql, r) => {
-      const [log] = await sql`SELECT target_ids,results,target_ids_json_document,result_json_document
+      const [log] = await sql`SELECT target_ids,results,signed_results,target_ids_json_document,result_json_document
         FROM product.web_data_sync_logs WHERE run_id=${r} AND id=${result.log.id}`;
       assert.deepEqual(log.target_ids, request.targetIds);
       assert.equal(log.results[0].ok, true);
       assert.equal(log.target_ids_json_document, null);
       assert.equal(log.result_json_document, null);
+      assert.equal(log.signed_results, null);
     });
     assert.deepEqual((await sync.submitAccountSync(event, { ...request, receiptOnly: true })).log, result.log);
     await assert.rejects(sync.submitAccountSync(event, { ...request, receiptOnly: true, targetIds: ['other'] }),
@@ -276,6 +277,23 @@ test(
     assert.ok(result.log.originalBytes > 0 && result.log.compressedBytes > 0);
     assert.deepEqual((await sync.submitAccountSync(event, request)).log, result.log);
     assert.deepEqual(logs.toPublicSyncLog(await logs.getLastSyncLogRow(42)), result.log);
+    // Historical receipts signed the result's original object key order.
+    const { logHash } = await import('../server/infrastructure/da2/sync-log.ts');
+    const saved = await logs.getLastSyncLogRow(42);
+    const wire = JSON.stringify(JSON.parse(saved.result_json).map((row) =>
+      Object.fromEntries(Object.entries(row).reverse())));
+    assert.notEqual(wire, saved.result_json);
+    await assert.rejects(transaction('product', (sql, r) => sql`UPDATE product.web_data_sync_logs
+      SET signed_results='[]' WHERE run_id=${r} AND id=${saved.id}`), { code: '23514' });
+    await transaction('product', async (sql, r) => {
+      await sql`UPDATE product.web_data_sync_logs SET signed_results=${wire}
+        WHERE run_id=${r} AND id=${saved.id}`;
+      await sql`UPDATE product.web_data_sync_receipts SET
+        log_hash=${logHash({ ...saved, result_json: wire })} WHERE run_id=${r} AND log_id=${saved.id}`;
+    });
+    assert.equal((await logs.getLastSyncLogRow(42)).result_json, wire);
+    assert.deepEqual((await sync.submitAccountSync(event, { ...request, receiptOnly: true })).log, result.log);
+    assert.equal(invocations, 1);
     await assert.rejects(
       sync.submitAccountSync(event, { ...request, requestId: randomUUID() }),
       (e) => e.statusCode === 429,

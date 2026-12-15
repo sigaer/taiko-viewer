@@ -1,70 +1,18 @@
 import type postgres from "postgres";
 import { RequestNotSent } from './account-channel.ts';
-import { createHash } from 'node:crypto';
 import { createError } from 'h3';
 import { enterPrivateWorker, leavePrivateWorker } from '../account/private-worker-admission.ts';
 import type { SyncLogRow } from '../../internal/account/shared.ts';
 import { transaction, numericId, type Tx } from './connection.ts';
-import { readDocument } from './document.ts';
+import { canonical, logHash, logRow } from './sync-log.ts';
 import { hirobaReceipt, invokeWorker, unknownSync, type SyncOutcome, type SyncWorkerRequest } from './sync-worker.ts';
 
-function logHash(log: SyncLogRow) {
-  return createHash('sha256')
-    .update(
-      JSON.stringify({
-        status: log.status,
-        targetIdsJson: log.target_ids_json,
-        resultsJson: log.result_json,
-        originalBytes: log.original_bytes,
-        compressedBytes: log.compressed_bytes,
-      }),
-    )
-    .digest('hex');
-}
-
-// The signed legacy log used this exact field order. Relational document paths
-// have no insertion order. Only the sealed core import uses this wire format.
-const legacyFields = ['targetId','label','ok','statusCode','message','receivedBytes','decompressedBytes','songCount'];
-function legacyResults(results: unknown) {
-  if (!Array.isArray(results)) throw unknownSync();
-  return JSON.stringify(results.map((row) => {
-    if (!row || typeof row !== 'object' || Object.keys(row).length !== legacyFields.length ||
-        !legacyFields.every((field) => Object.hasOwn(row, field))) throw unknownSync();
-    return Object.fromEntries(legacyFields.map((field)=>[field,row[field]]));
-  }));
-}
-
-// JSONB preserves array order, but object key order is not part of its contract.
-function canonical(value: unknown) {
-  return JSON.stringify(value, (_key, item) =>
-    item && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]]))
-      : item);
-}
-
-function logRow(row: Record<string, any>, targetIds: string, results: string): SyncLogRow {
-  return {
-    id: numericId(row.id), user_id: numericId(row.user_id), taiko_id: row.taiko_id,
-    status: row.status, target_ids_json: targetIds, result_json: results,
-    original_bytes: Number(row.original_bytes), compressed_bytes: Number(row.compressed_bytes),
-    created_at: row.created_at.toISOString(), updated_at: row.updated_at.toISOString(),
-  };
-}
-
 async function load(sql: Tx, run: string, userId: number, id?: number, taikoId?: string): Promise<SyncLogRow | null> {
-  const [row] = await sql`SELECT l.*, EXISTS (SELECT FROM product.web_data_sync_receipts r
-      WHERE (r.run_id,r.user_id,r.taiko_id,r.log_id)=(l.run_id,l.user_id,l.taiko_id,l.id)) AS signed
-    FROM product.web_data_sync_logs l WHERE run_id=${run} AND user_id=${numericId(userId)}
+  const [row] = await sql`SELECT * FROM product.web_data_sync_logs WHERE run_id=${run} AND user_id=${numericId(userId)}
     ${id === undefined ? sql`` : sql`AND id=${id}`}
     ${taikoId === undefined ? sql`` : sql`AND taiko_id=${taikoId}`}
     ORDER BY created_at DESC,id DESC LIMIT 1`;
-  if (!row) return null;
-  if (row.target_ids != null) return logRow(row, canonical(row.target_ids), row.signed_results ?? canonical(row.results));
-
-  const targets = await readDocument(sql, 'product', run, row.partition_key, row.target_ids_json_document);
-  const results = await readDocument(sql, 'product', run, row.partition_key, row.result_json_document);
-  const imported = row.partition_key.startsWith('core/web_data_sync_logs/') && row.signed;
-  return logRow(row, JSON.stringify(targets), imported ? legacyResults(results) : JSON.stringify(results));
+  return row ? logRow(row) : null;
 }
 
 export const lastSyncLog = (userId: number, taikoId?: string) => transaction('product', async (sql, run) => {
@@ -89,7 +37,7 @@ async function record(sql: Tx, run: string, result: SyncOutcome, userId: number,
       ${sql.json(result.results as postgres.JSONValue)},${result.originalBytes},${result.compressedBytes},
       coalesce(${result.completedAt ?? null}::timestamptz,now()),coalesce(${result.completedAt ?? null}::timestamptz,now()))
     RETURNING *`;
-  return logRow(row, canonical(row.target_ids), canonical(row.results));
+  return logRow(row);
 }
 
 export function insertLog(result: SyncOutcome & { userId: number; taikoId: string }) {

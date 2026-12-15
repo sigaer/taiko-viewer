@@ -1,7 +1,7 @@
 {
   "name": "taiko",
   "private": true,
-  "version": "1.28.25",
+  "version": "1.28.26",
   "type": "module",
   "scripts": {
     "test:da2": "node --test tests/da2Viewer.test.mjs",

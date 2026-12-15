@@ -65,7 +65,11 @@ async function start(provider: Provider) {
     const result = await apiFetch<{ authorizationUrl: string }>(`/api/account/oidc/${provider.id}/start`, {
       method: "POST", body: { purpose: props.purpose, redirect: props.redirect, locale: locale.value, recover: provider.recoveryAvailable === true }
     });
-    if (scope.current(ticket)) window.location.assign(result.authorizationUrl);
+    if (!scope.current(ticket)) return;
+    if (props.purpose === "login") {
+      try { sessionStorage.setItem("viewer-oidc-login", "1"); } catch { /* Optional tab notification. */ }
+    }
+    window.location.assign(result.authorizationUrl);
   } catch { if (scope.current(ticket)) localError.value = true; }
   finally { if (scope.currentView(ticket)) busy.value = ""; }
 }

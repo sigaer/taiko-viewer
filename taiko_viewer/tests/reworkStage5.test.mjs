@@ -359,13 +359,13 @@ test("slice G: account menu in the top bar (menu button pattern), one sign-out, 
   for (const lang of ["zh", "ja"]) assert.equal(typeof get(await json(`locales/${lang}.json`), "rework.accountMenu"), "string");
 });
 
-test("slice G: home banner in the greeting row; other songs back to their shelf; reply previews; dead code removed", async () => {
+test("home greeting retains growth links after annual campaign retirement, song shelf and reply previews", async () => {
   const home = await read("pages/index.vue");
-  assert.match(home, /provide\("rework-home-banner", bannerInGreeting\);/);
-  assert.match(home, /<div v-if="!bannerInGreeting" class="home-annual"><AnnualHero \/><\/div>/);
   const hello = await read("components/rework/today/Hello.vue");
-  assert.match(hello, /<div v-if="banner" class="th-banner"><AnnualHero \/><\/div>/);
-  assert.match(hello, /grid-template-columns: auto minmax\(0, 1fr\) minmax\(0, 0\.9fr\);/);
+  assert.doesNotMatch(home + hello, /AnnualHero|rework-home-banner|bannerInGreeting/);
+  assert.match(hello, /:to="weeklyTo"/);
+  assert.match(hello, /:to="passportTo"/);
+  assert.match(hello, /grid-template-columns: auto minmax\(0, 1fr\) auto;/);
   const detail = await read("pages/songs/[id].vue");
   assert.ok(detail.includes(`const list = status === 1 ? "removed" : status === 2 && listQuery !== "other" ? "other" : null;`));
   const reply = await read("components/rework/community/ReplyBox.vue");

@@ -3435,6 +3435,7 @@
         "customPrefix": "自定义 · ",
         "songPrefix": "曲名：",
         "signOut": "退出登录",
+        "signOutFailed": "退出登录失败，请重试。",
         "qqNumberLabel": "QQ："
       },
       "settings": {

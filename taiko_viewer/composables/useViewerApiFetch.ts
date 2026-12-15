@@ -23,6 +23,9 @@ export const useViewerApiFetch = () => {
       headers: createLocaleHeaders(options.headers || requestHeaders, locale.value)
     });
     if (typeof request === "string" && options.method && String(options.method).toUpperCase() !== "GET") {
+      if (import.meta.client && ["/api/account/auth/login", "/api/account/auth/logout", "/api/account/auth/reset-password"].includes(request)) {
+        nuxt.$notifyAccountChange?.("session");
+      }
       const manual = request === "/api/account/manual";
       const action = manual ? (options.body as { action?: string })?.action : undefined;
       const binding = /^\/api\/account\/(bindings|qq)(?:\/|$)/.test(request)

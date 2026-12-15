@@ -1,8 +1,7 @@
-// Signing out, shared by the account menu of the shell and the profile page (slice G). The request and the steps are
-// the ones of the former sidebar (SidebarNav.vue handleLogout, removed in slice G): POST /api/account/auth/logout,
-// clear the account state the app holds, go to the sign-in page. A failure is ignored, as it was there.
+// The account menu and profile share one sign-out request.
 export function useAccountSignOut() {
   const apiFetch = useViewerApiFetch();
+  const { t } = useI18n();
   const { clearAccountUser } = useAccountState();
   const localePath = useLocalePath();
   const signingOut = useState("account-signing-out", () => false);
@@ -14,7 +13,8 @@ export function useAccountSignOut() {
       clearAccountUser();
       await navigateTo(localePath("/account/login"));
     } catch {
-      // Ignored, as in the former sidebar shortcut.
+      const { ElMessage } = await import("element-plus");
+      ElMessage.error(t("rework.account.profile.signOutFailed"));
     } finally {
       signingOut.value = false;
     }
