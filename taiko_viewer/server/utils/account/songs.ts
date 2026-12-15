@@ -8,6 +8,15 @@ function editScores<T>(binding: BindingRow, credential: string, task: () => Prom
   return withWriteOwner(binding, credential, () => withUserdataWriteLock(binding.taiko_id, task));
 }
 
+// Only called after the writer has verified the owner and admitted the
+// source. Manual accounts already have an initial document at creation.
+function readForEntry(binding: BindingRow) {
+  const id = binding.taiko_id;
+  return readUserdata(id, binding.source === "manual" ? undefined : {
+    profile: { userid: id }, songs: [], _meta: { source: "web-account", source_account: id, full: true }
+  });
+}
+
 async function lockEditedCharts(id: string, charts: number[][]) {
   const lease = currentScoreScope(id)?.lease;
   if (!lease?.lockCharts) throw createError({statusCode:503,statusMessage:"成绩服务暂不可用"});
@@ -184,7 +193,7 @@ export const createAccountSong = async (
 
   return editScores(binding, credential, async () => {
     assertBindingIdentity(binding, await getCurrentBindingRow(userId));
-    const userdata = await readUserdata(binding.taiko_id);
+    const userdata = await readForEntry(binding);
     const songs = (userdata.songs ||= []);
     const exists = songs.some((item) => Number(item.song_no) === songNo && Number(item.level) === level);
     if (exists) {
@@ -261,7 +270,7 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
   const [catalog, combos] = await Promise.all([getSongCatalog(), getChartComboMap()]);
   return editScores(binding, credential, async () => {
     assertBindingIdentity(binding, await getCurrentBindingRow(userId));
-    const userdata = await readUserdata(binding.taiko_id);
+    const userdata = await readForEntry(binding);
     const songs = (userdata.songs ||= []);
     const byChart = new Map(songs.map(song => [String(song.song_no) + ":" + song.level, song]));
     const stamp = formatLocalTimestamp();

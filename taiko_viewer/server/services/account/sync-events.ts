@@ -14,13 +14,16 @@ export async function trackSync<T extends Outcome>(
   event: H3Event, operation: (event: H3Event, payload: Record<string, unknown>) => Promise<T>
 ) {
   const user = await requireAccountUser(event);
+  const body = await readBody(event);
+  if (body?.receiptOnly === true && event.path.split("?")[0] === "/api/account/sync")
+    return operation(event, body);
   const start = Date.now();
   const track = (name: "data_sync_start" | "data_sync_success" | "data_sync_failure", meta = {}) =>
     bestEffort(() => trackBetaServer(event, user.id, name, meta));
   await track("data_sync_start");
   let result: T;
   try {
-    result = await operation(event, await readBody(event));
+    result = await operation(event, body);
   } catch (error) {
     await track("data_sync_failure", { sync_duration_ms: Date.now() - start, reason: "sync_failed" });
     throw error;

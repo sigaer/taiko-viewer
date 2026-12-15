@@ -184,6 +184,8 @@ const buildSyncFeedback = (log: SyncLog | null | undefined) => {
   };
 };
 
+type SyncResponse = { log: SyncLog | null; goalEvaluation: GoalEvaluationResponse };
+
 const submitSync = async () => {
   const ticket = actionScope.capture();
   if (!actionScope.current(ticket)) return;
@@ -199,13 +201,23 @@ const submitSync = async () => {
   goalEvaluation.value = null;
   completion.value = { status: "failed" };
   try {
-    const response = await apiFetch<{ log: SyncLog | null; goalEvaluation: GoalEvaluationResponse }>("/api/account/sync", {
-      method: "POST",
-      body: {
-        profileId: String(overview.value?.currentBinding?.id || ""),
-        targetIds: selectedTargetIds.value
-      }
-    });
+    const body = {
+      profileId: String(overview.value?.currentBinding?.id || ""),
+      requestId: crypto.randomUUID(),
+      targetIds: [...selectedTargetIds.value]
+    };
+    let response: SyncResponse;
+    try {
+      response = await apiFetch<SyncResponse>("/api/account/sync", { method: "POST", body, retry: 0 });
+    } catch (error: any) {
+      if (!actionScope.current(ticket)) return;
+      const status = error?.response?.status ?? error?.statusCode;
+      if (status && status !== 408 && status < 500) throw error;
+      // A lost HTTP response may follow a committed publication. Never repeat the upstream request.
+      response = await apiFetch<SyncResponse>("/api/account/sync", {
+        method: "POST", body: { ...body, receiptOnly: true }, retry: 0
+      });
+    }
     if (!actionScope.current(ticket)) return;
     if (response.goalEvaluation?.profileId === String(overview.value?.currentBinding?.id || '')) goalEvaluation.value = response.goalEvaluation;
     const status = response?.log?.status;
@@ -252,6 +264,7 @@ const importFromKinoko = async () => {
     }>("/api/account/sync/kinoko-import", {
       method: "POST",
       body: {
+        profileId: String(overview.value?.currentBinding?.id || ""),
         apiKey: kinokoApiKey.value.trim()
       }
     });
@@ -303,6 +316,7 @@ const importHistoryFromKinoko = async () => {
     }>("/api/account/sync/kinoko-history-import", {
       method: "POST",
       body: {
+        profileId: String(overview.value?.currentBinding?.id || ""),
         apiKey: kinokoApiKey.value.trim()
       }
     });
@@ -356,7 +370,7 @@ const manageScoreToken = async (action: "issue" | "revoke") => {
       status: SyncOverviewPayload["scoreToken"];
     }>("/api/account/score-token", {
       method: "POST",
-      body: { action }
+      body: { action, profileId: String(overview.value?.currentBinding?.id || "") }
     });
     if (!actionScope.current(ticket)) return;
     issuedScoreToken.value = action === "issue" ? String(response.token || "") : "";

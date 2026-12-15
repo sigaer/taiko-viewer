@@ -6,7 +6,7 @@ import type { Pool } from "mysql2/promise";
 import type { DbRow } from "../../utils/account-db";
 
 const DECIMAL_UINT64 = /^[1-9][0-9]{0,19}$/;
-const UINT64_MAX = 18446744073709551615n;
+const UINT64_MAX = BigInt("18446744073709551615");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const OURTAIKO_IDENTITY_ISSUER = "https://sso.ourtaiko.org";
 

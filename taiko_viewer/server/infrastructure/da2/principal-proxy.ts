@@ -4,31 +4,43 @@ import { createConnection } from 'node:net';
 import { getHeader, createError, type H3Event } from 'h3';
 import type { BotBindingData } from '../account/bot-binding-rows.ts';
 import { validBotPrincipal } from '../account/principal-policy.ts';
+import { RequestNotSent } from './account-channel.ts';
 import { sourceActor } from './source-read.ts';
 import { acceptanceTarget } from './acceptance.ts';
 
 const unavailable = () => createError({statusCode:503,statusMessage:'账号服务暂时不可用，请稍后重试。'});
 
 export async function principalProxy<T = any>(event:H3Event, operation:string, payload:object):Promise<T> {
-  const { database, run, pin } = acceptanceTarget();
-  if (database !== 'taiko_da2' || !pin || run !== process.env.TAIKO_DA2_INTERNAL_RUN) throw unavailable();
   const actor = await sourceActor(event);
   const token = actor.tokenId && /^Bearer ([A-Za-z0-9_-]{16,256})$/i.exec((getHeader(event,'authorization')||'').trim())?.[1];
   // A digest is sufficient for the transaction's live actor check.
   const tokenHash = token ? createHash('sha256').update(token).digest('hex') : null;
-  const request = JSON.stringify({ run, pin, operation, payload, actor:{...actor,tokenHash} })+'\n';
+  return sendPrincipal<T>({...actor, tokenHash}, operation, payload);
+}
+
+export function hirobaAccount(userId:number, credential:string, payload:object, replay:boolean) {
+  if (!credential) throw unavailable();
+  const actor = { userId, session:createHash('sha256').update(credential).digest('hex'), tokenId:null };
+  return sendPrincipal(actor, replay ? 'account_hiroba_receipt' : 'account_hiroba', payload);
+}
+
+function sendPrincipal<T>(actor:object, operation:string, payload:object):Promise<T> {
+  const { database, run, pin } = acceptanceTarget();
+  if (database !== 'taiko_da2' || !pin || run !== process.env.TAIKO_DA2_INTERNAL_RUN) throw unavailable();
+  const request = JSON.stringify({ run, pin, operation, payload, actor })+'\n';
   if (Buffer.byteLength(request)>32768) throw createError({ statusCode:400, statusMessage:'请求参数无效。' });
   return new Promise((resolve,reject)=>{
     const socket=createConnection('/run/taiko-bot-proxy/viewer.sock');
     let response='';
     socket.setEncoding('utf8');
     socket.setTimeout(600000,()=>socket.destroy(unavailable()));
-    socket.on('connect',()=>socket.write(request));
+    let connected=false;
+    socket.on('connect',()=>{ connected=true; socket.write(request); });
     socket.on('data',part=>{
       response+=part;
       if(response.length>64*1024*1024) socket.destroy(unavailable());
     });
-    socket.once('error',()=>reject(unavailable()));
+    socket.once('error',()=>reject(!connected && operation==='account_hiroba' ? new RequestNotSent() : unavailable()));
     socket.once('end',()=>{
       try{
         const result=JSON.parse(response);

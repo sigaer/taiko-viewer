@@ -1,12 +1,12 @@
+import type postgres from "postgres";
 import { RequestNotSent } from './account-channel.ts';
 import { createHash } from 'node:crypto';
 import { createError } from 'h3';
 import { enterPrivateWorker, leavePrivateWorker } from '../account/private-worker-admission.ts';
-import type { SyncWorkerRequest } from '../account/sync-worker-runner.ts';
 import type { SyncLogRow } from '../../internal/account/shared.ts';
 import { transaction, numericId, type Tx } from './connection.ts';
-import { readDocument, writeDocument } from './document.ts';
-import { invokeWorker, unknownSync, type SyncOutcome } from './sync-worker.ts';
+import { readDocument } from './document.ts';
+import { hirobaReceipt, invokeWorker, unknownSync, type SyncOutcome, type SyncWorkerRequest } from './sync-worker.ts';
 
 function logHash(log: SyncLogRow) {
   return createHash('sha256')
@@ -34,50 +34,62 @@ function legacyResults(results: unknown) {
   }));
 }
 
-async function load(sql: Tx, run: string, userId: number, id?: number): Promise<SyncLogRow | null> {
-  const [row] =
-    await sql`SELECT l.*, EXISTS (SELECT FROM product.web_data_sync_receipts r
-      WHERE (r.run_id,r.user_id,r.taiko_id,r.log_id)=(l.run_id,l.user_id,l.taiko_id,l.id)) AS signed
-    FROM product.web_data_sync_logs l WHERE run_id=${run} AND user_id=${numericId(userId)}
-    ${id === undefined ? sql`` : sql`AND id=${id}`} ORDER BY created_at DESC,id DESC LIMIT 1`;
-  if (!row) return null;
-  const json = async (key: string) => {
-    const value = await readDocument(sql, 'product', run, row.partition_key, key);
-    return row.partition_key.startsWith('core/web_data_sync_logs/') && key === row.result_json_document
-      && row.signed ? legacyResults(value) : JSON.stringify(value);
-  };
+// JSONB preserves array order, but object key order is not part of its contract.
+function canonical(value: unknown) {
+  return JSON.stringify(value, (_key, item) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]]))
+      : item);
+}
+
+function logRow(row: Record<string, any>, targetIds: string, results: string): SyncLogRow {
   return {
-    id: numericId(row.id),
-    user_id: userId,
-    taiko_id: row.taiko_id,
-    status: row.status,
-    target_ids_json: await json(row.target_ids_json_document),
-    result_json: await json(row.result_json_document),
-    original_bytes: Number(row.original_bytes),
-    compressed_bytes: Number(row.compressed_bytes),
-    created_at: row.created_at.toISOString(),
-    updated_at: row.updated_at.toISOString(),
+    id: numericId(row.id), user_id: numericId(row.user_id), taiko_id: row.taiko_id,
+    status: row.status, target_ids_json: targetIds, result_json: results,
+    original_bytes: Number(row.original_bytes), compressed_bytes: Number(row.compressed_bytes),
+    created_at: row.created_at.toISOString(), updated_at: row.updated_at.toISOString(),
   };
 }
 
-export const lastSyncLog = (userId: number) => transaction('product', async (sql, run) => {
+async function load(sql: Tx, run: string, userId: number, id?: number, taikoId?: string): Promise<SyncLogRow | null> {
+  const [row] = await sql`SELECT l.*, EXISTS (SELECT FROM product.web_data_sync_receipts r
+      WHERE (r.run_id,r.user_id,r.taiko_id,r.log_id)=(l.run_id,l.user_id,l.taiko_id,l.id)) AS signed
+    FROM product.web_data_sync_logs l WHERE run_id=${run} AND user_id=${numericId(userId)}
+    ${id === undefined ? sql`` : sql`AND id=${id}`}
+    ${taikoId === undefined ? sql`` : sql`AND taiko_id=${taikoId}`}
+    ORDER BY created_at DESC,id DESC LIMIT 1`;
+  if (!row) return null;
+  if (row.target_ids != null) return logRow(row, canonical(row.target_ids), canonical(row.results));
+
+  const targets = await readDocument(sql, 'product', run, row.partition_key, row.target_ids_json_document);
+  const results = await readDocument(sql, 'product', run, row.partition_key, row.result_json_document);
+  const imported = row.partition_key.startsWith('core/web_data_sync_logs/') && row.signed;
+  return logRow(row, JSON.stringify(targets), imported ? legacyResults(results) : JSON.stringify(results));
+}
+
+export const lastSyncLog = (userId: number, taikoId?: string) => transaction('product', async (sql, run) => {
   await reconcile(sql,run,userId);
-  return load(sql,run,userId);
+  return load(sql,run,userId,undefined,taikoId);
 });
 
+export async function latestSyncTime(userId: number) {
+  return transaction('product', async (sql, run) => {
+    const [latest] = await sql`SELECT max(created_at) AS stamp FROM product.web_data_sync_logs
+      WHERE run_id=${run} AND user_id=${numericId(userId)}`;
+    return latest.stamp?.getTime() ?? 0;
+  });
+}
+
 async function record(sql: Tx, run: string, result: SyncOutcome, userId: number, taikoId: string) {
-  const ids = await writeDocument(sql, 'product', run, result.targetIds);
-  const outcomes = await writeDocument(sql, 'product', run, result.results);
   const [row] = await sql`INSERT INTO product.web_data_sync_logs
-    (run_id,partition_key,id,user_id,taiko_id,status,target_ids_json_document,result_json_document,
+    (run_id,partition_key,id,user_id,taiko_id,status,target_ids,results,
       original_bytes,compressed_bytes,created_at,updated_at)
     VALUES (${run},'runtime',coalesce(${result.logId ?? null}::numeric,nextval('product.sync_log_seq')),
-      ${numericId(userId)},${taikoId},${result.status},${ids},${outcomes},${result.originalBytes},${result.compressedBytes},
+      ${numericId(userId)},${taikoId},${result.status},${sql.json(result.targetIds)},
+      ${sql.json(result.results as postgres.JSONValue)},${result.originalBytes},${result.compressedBytes},
       coalesce(${result.completedAt ?? null}::timestamptz,now()),coalesce(${result.completedAt ?? null}::timestamptz,now()))
-    RETURNING id`;
-  const log = await load(sql, run, userId, numericId(row.id));
-  if (!log) throw unknownSync();
-  return log;
+    RETURNING *`;
+  return logRow(row, canonical(row.target_ids), canonical(row.results));
 }
 
 export function insertLog(result: SyncOutcome & { userId: number; taikoId: string }) {
@@ -154,9 +166,10 @@ async function reserve(request: SyncWorkerRequest, cooldownMs: number) {
     const [pending] = await sql`SELECT FROM product.web_data_sync_receipts
       WHERE run_id=${run} AND user_id=${userId} AND log_id IS NULL LIMIT 1`;
     if (pending) throw unknownSync();
-    const last = await load(sql, run, userId);
+    const [last] = await sql`SELECT created_at FROM product.web_data_sync_logs
+      WHERE run_id=${run} AND user_id=${userId} ORDER BY created_at DESC,id DESC LIMIT 1`;
     if (last) {
-      const until = Date.parse(last.created_at) + cooldownMs;
+      const until = last.created_at.getTime() + cooldownMs;
       const remainingSeconds = Math.ceil((until - Date.now()) / 1000);
       if (remainingSeconds > 0)
         throw createError({
@@ -185,7 +198,23 @@ export function localTargets() {
   });
 }
 
-export async function syncOnce(request: SyncWorkerRequest, cooldownMs: number, credential?: string) {
+// A lost proxy response is recoverable from the Bot's existing atomic receipt.
+// This lookup is read-only upstream, even after a Viewer restart.
+export async function recoverHirobaLog(userId: number, sid: string, credential: string) {
+  const [pending] = await transaction('product', (sql, run) => sql`SELECT request_id,request_hash
+    FROM product.web_data_sync_receipts WHERE run_id=${run} AND user_id=${userId}
+      AND taiko_id=${sid} AND log_id IS NULL AND outcome IS NULL LIMIT 1`);
+  if (!pending) return;
+  const request = {userId, requestId:pending.request_id, requestHash:pending.request_hash,
+    binding:{id:'',source:'hiroba',taiko_id:sid}};
+  const result = await hirobaReceipt(request, credential);
+  if (result) await recover({...request, targetIds:result.targetIds}, result);
+}
+
+export async function syncOnce(request: SyncWorkerRequest, cooldownMs: number, credential?: string, receiptOnly = false) {
+  const hiroba = request.binding.source === 'hiroba' && credential;
+  if (hiroba) await recoverHirobaLog(request.userId, request.binding.taiko_id, hiroba);
+  if (receiptOnly) return recover(request);
   const allowed = new Set((await localTargets()).map((target) => target.id));
   if (
     !request.targetIds.length ||
@@ -210,15 +239,17 @@ export async function syncOnce(request: SyncWorkerRequest, cooldownMs: number, c
         });
         throw createError({statusCode:503,statusMessage:"成绩服务暂不可用，请稍后重试"});
       }
+      if (!result && hiroba) result = await hirobaReceipt(request, hiroba);
       if (!result) return recover(request);
+      if (hiroba) return recover(request, result);
       // The returned ID and timestamp were allocated and committed in the
       // source transaction. Never fabricate a log for an unknown operation.
       if (!result.logId || !result.completedAt) throw error;
       console.warn('[account-sync] log projection pending');
       return {
         id: result.logId, user_id: request.userId, taiko_id: request.binding.taiko_id,
-        status: result.status, target_ids_json: JSON.stringify(result.targetIds),
-        result_json: JSON.stringify(result.results), original_bytes: result.originalBytes,
+        status: result.status, target_ids_json: canonical(result.targetIds),
+        result_json: canonical(result.results), original_bytes: result.originalBytes,
         compressed_bytes: result.compressedBytes, created_at: result.completedAt, updated_at: result.completedAt
       };
     }

@@ -1,6 +1,7 @@
 """One synthetic, explicitly activated PostgreSQL business run. No production inputs."""
 
 from hashlib import sha256, scrypt
+from pathlib import Path
 import os
 from da2.db import laboratory, transaction
 from da2.runtime import activate
@@ -18,12 +19,12 @@ with laboratory() as conn:
         conn,
         run,
         {
-            "song_data.json": b'[{"id":1001,"song_name":"Demo","level_3":7}]',
+            "song_data.json": b'[{"id":1001,"song_name":"Demo","shelf_status":0,"level_3":7}]',
             "song_alias.json": b'[{"id":1001,"aliases":["fixture"]}]',
             "song_data_raw.json": b"[]",
             "taiko_goku_onis.json": b"[]",
             "constants_id_v2.csv": b"id,level",
-            "rating_structured_with_ids.json": b'{"songs":{"key":{"id":1001,"level":3}}}',
+            "rating_structured_with_ids.json": b'{"const_table":{"const_to_score":{"7":700000}},"songs":{"key":{"id":1001,"level":3}}}',
         },
     )
     register_growth(conn, run)
@@ -140,9 +141,16 @@ with laboratory() as conn:
     with conn.cursor() as cur:
         cur.execute("GRANT UPDATE(updated_at) ON identity.web_user_accounts TO da2_identity_app")
         cur.execute("""
+          GRANT SELECT(run_id,id,user_id,taiko_id,original_title,original_titleplate_id,expires_at)
+            ON identity.web_taiko_binding_verifications TO da2_identity_app;
+          GRANT SELECT(run_id,user_id,qq_number,status,verified_at,created_at)
+            ON identity.web_user_qq_bindings TO da2_identity_app;
           ALTER TABLE product.web_data_sync_receipts ADD COLUMN IF NOT EXISTS outcome jsonb;
           CREATE SEQUENCE IF NOT EXISTS product.sync_log_seq;
           GRANT USAGE ON SEQUENCE product.sync_log_seq TO da2_product_app;
           GRANT SELECT(outcome) ON product.web_data_sync_receipts TO da2_product_app;
         """)
     conn.commit()
+    with conn.cursor() as cur:
+        ddl = Path(__file__).resolve().parents[3] / "taiko-bot/maintenance/da2/production/sync_logs.sql"
+        cur.execute(ddl.read_text(encoding="utf-8"))

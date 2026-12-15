@@ -26,6 +26,31 @@ test(
     const compat = registerHooks({
       resolve(specifier, context, next) {
         if (['node:sqlite', 'better-sqlite3', 'sqlite3'].includes(specifier)) throw Error('SQLite disabled');
+        if (specifier.endsWith('/da2/compute-channel.ts') && context.parentURL?.endsWith('/account/profile-source.ts')) {
+          // Exercise the worker projection directly without a systemd socket.
+          const direct = `
+            import { execFileSync } from 'node:child_process';
+            export function computeChannel(kind, args) {
+              if (kind !== 'current') throw new Error('Unexpected worker request');
+              const program = 'import json,sys; from da2.ops.read_worker import current; print(json.dumps(current(sys.argv[1:])))';
+              return execFileSync('python3', ['-B', '-c', program, ...args], {
+                env: { ...process.env, PYTHONPATH: ${JSON.stringify(PYTHONPATH)}, TAIKO_RUNTIME_ENV_FILE:'/nonexistent' }
+              });
+            }`;
+          return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(direct) };
+        }
+        if (specifier.endsWith('/da2/account-channel.ts') && context.parentURL?.endsWith('/utils/account/sync.ts')) {
+          // The isolated cluster has no account worker or external credential store.
+          const channel = next(specifier, context).url;
+          const fixture = `
+            export { withWriteOwner } from "${channel}";
+            export async function tokenAction(binding, credential, action) {
+              if (action !== 'status' || binding.taiko_id !== '10000001' || !credential)
+                throw new Error('Unexpected credential request');
+              return { available: false, status: null };
+            }`;
+          return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(fixture) };
+        }
         try {
           return next(specifier, context);
         } catch (e) {
@@ -191,6 +216,10 @@ test(
     const outcomes = await Promise.allSettled(Array.from({ length: 8 }, () => code.consume('c1')));
     assert.equal(outcomes.filter((r) => r.status === 'fulfilled').length, 1);
     assert.ok((await code.find('c1')).consumed);
+    const { currentSongs } = await import('../server/services/account/profile-source.ts');
+    assert.deepEqual(await currentSongs('70000987'), {songs:[], songNo:0});
+    assert.deepEqual(await currentSongs('70000987', 1541), {songs:[], songNo:1541});
+    await assert.rejects(currentSongs('70000987', Number.NaN), e => e.statusCode === 503);
     const sync = await import('../server/utils/account/sync.ts');
     const logs = await import('../server/internal/account/sync.ts');
     let invocations = 0;
@@ -223,8 +252,26 @@ test(
       sync.submitAccountSync(event, { ...request, targetIds: ['unknown'] }),
       (e) => e.statusCode === 400,
     );
+    const nodeCount = () => transaction('product', async (sql, r) =>
+      Number((await sql`SELECT count(*) FROM product.document_node WHERE run_id=${r}`)[0].count));
+    const beforeSync = await nodeCount();
+    await assert.rejects(sync.submitAccountSync(event, { ...request, receiptOnly: true }), e => e.statusCode === 503);
+    assert.equal(invocations, 0);
     const result = await sync.submitAccountSync(event, request);
     assert.equal(result.log.status, 'success');
+    assert.equal(await nodeCount(), beforeSync);
+    await transaction('product', async (sql, r) => {
+      const [log] = await sql`SELECT target_ids,results,target_ids_json_document,result_json_document
+        FROM product.web_data_sync_logs WHERE run_id=${r} AND id=${result.log.id}`;
+      assert.deepEqual(log.target_ids, request.targetIds);
+      assert.equal(log.results[0].ok, true);
+      assert.equal(log.target_ids_json_document, null);
+      assert.equal(log.result_json_document, null);
+    });
+    assert.deepEqual((await sync.submitAccountSync(event, { ...request, receiptOnly: true })).log, result.log);
+    await assert.rejects(sync.submitAccountSync(event, { ...request, receiptOnly: true, targetIds: ['other'] }),
+      e => e.statusCode === 503);
+    assert.equal(invocations, 1);
     assert.equal(result.goalEvaluation.outcome, 'no-active-goal');
     assert.ok(result.log.originalBytes > 0 && result.log.compressedBytes > 0);
     assert.deepEqual((await sync.submitAccountSync(event, request)).log, result.log);

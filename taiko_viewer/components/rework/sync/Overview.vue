@@ -93,7 +93,8 @@ const noticeRole = computed(() => (props.notice?.level === "error" ? "alert" : "
           <input v-model="model" type="checkbox" :value="target.id" />
           <span class="target-item__text">
             <span class="target-label">{{ target.label }}</span>
-            <span v-if="target.description" class="target-item__desc">{{ target.description }}</span>
+            <span v-if="binding?.source === 'hiroba'" class="target-item__desc">{{ k("hirobaTarget") }}</span>
+            <span v-else-if="target.description" class="target-item__desc">{{ target.description }}</span>
           </span>
         </label>
       </fieldset>

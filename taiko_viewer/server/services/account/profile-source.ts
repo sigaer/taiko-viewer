@@ -19,7 +19,9 @@ export async function enrichAuthorizedCurrentTitle(binding: BindingSummary) {
 
 export async function currentSongs(source: string, songNo?: number) {
   const data = await current([source, "songs", ...(songNo === undefined ? [] : [String(songNo)])]);
-  if (!data.found) throw createError({ statusCode: 404, statusMessage: "未找到当前绑定 ID 的成绩数据" });
+  // An authorized binding can precede its first successful upload. A missing
+  // or invalid worker response is handled separately and never becomes [].
+  if (!data.found) return { songs: [] as UserdataSong[], songNo: songNo ?? 0 };
   if (!Array.isArray(data.songs)) throw createError({ statusCode: 503, statusMessage: "无效的成绩数据" });
   return { songs: data.songs as UserdataSong[], songNo: Number(data.songNo) };
 }

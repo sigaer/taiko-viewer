@@ -492,8 +492,9 @@ export const getUserdataPath = (taikoId: string) => {
 const domainScoreReader = getDomainScoreReader;
 export const userdataFileExists = (taikoId: string) => domainScoreReader().currentExists(taikoId);
 
-export const readUserdata = async (taikoId: string) => withDomainScoreRead(taikoId, async () => {
+export const readUserdata = async (taikoId: string, initial?: UserdataPayload) => withDomainScoreRead(taikoId, async () => {
   if (!await userdataFileExists(taikoId)) {
+    if (initial) return initial;
     throw createError({ statusCode: 404, statusMessage: "未找到当前绑定 ID 的本地成绩数据" });
   }
   const { current: payload } = await domainScoreReader().readCurrent(taikoId);

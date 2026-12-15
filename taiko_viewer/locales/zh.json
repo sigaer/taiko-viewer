@@ -1302,7 +1302,7 @@
         "desc": "通过邮箱验证码重置 Sakura Taiko Viewer 的登录密码。"
       },
       "sync": {
-        "desc": "绑定鼓众 ID 后提交同步请求，服务端会从鼓众广场拉取当前绑定 ID 的 userdata，并压缩分发到选中的服务目标。"
+        "desc": "从当前账号对应的鼓众广场或 Hiroba 拉取成绩，更新所选服务中的成绩和历史记录。"
       },
       "versionSummary": {
         "desc": "登录后翻开专属于当前鼓众 ID 的 2026 太鼓故事，看见装扮、偏爱与一路成长。"
@@ -3454,14 +3454,15 @@
       },
       "sync": {
         "title": "多端同步",
-        "serviceUnavailable": "服务端暂未配置鼓众广场访问凭据，暂时无法同步，请联系管理员。",
+        "serviceUnavailable": "当前平台的同步服务暂时不可用，请稍后重试。",
+        "hirobaTarget": "从 Hiroba 拉取当前账号的成绩，更新本地成绩和历史记录。",
         "reverifyBinding": "请前往账号资料重新验证绑定后再同步。",
         "manualSaved": "手动录入内容已经保存在中心，不关联鼓众广场或 Hiroba，无需从外部拉取。",
         "currentBinding": "当前绑定 ID",
         "currentTitle": "当前称号",
         "ready": "可立即同步",
         "remaining": "剩余 {seconds}s",
-        "needBinding": "请先绑定鼓众 ID 后再使用多端同步",
+        "needBinding": "请先绑定鼓众 ID 或 Hiroba 账号。",
         "targets": "同步目标",
         "noTargets": "当前没有可用的同步目标",
         "start": "开始同步",
