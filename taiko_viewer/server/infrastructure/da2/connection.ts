@@ -8,6 +8,8 @@ export type Tx = TransactionSql;
 // A Product transaction may consult the read-only Catalog and Identity repositories.
 // Dedicated pools prevent a queue of Product writers from starving those lookups.
 const connections = new Map<Domain, ReturnType<typeof postgres>>();
+// postgres.js reuses the state object on reconnect. Its backend PID identifies the new session.
+const checked = new WeakMap<object, number>();
 let captured: string | undefined;
 
 export function postgresMode() {
@@ -125,26 +127,38 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
     const role = 'da2_' + domain + '_app';
     if (!['identity','product','annual','catalog','community','ugc','admin','control'].includes(domain))
       throw Error('Unsupported DA2 domain');
-    await sql`SET LOCAL ROLE ${sql(role)}`;
-    // Set the transaction scope before querying RLS-protected tables. Keep the
-    // dynamic grant, role and active run check on every checkout of a pooled client.
-    const [server] = await sql`SELECT set_config('taiko.run_id',${run},true),
-      set_config('search_path','pg_catalog',true),set_config('TimeZone','Asia/Shanghai',true),
-      current_user AS role,current_database() AS db,current_setting('cluster_name') AS cluster,
-      current_setting('listen_addresses') AS listeners,inet_server_addr() AS addr,session_user AS login,
-      current_setting('transaction_read_only') AS ro
-      ${pin ? sql`,da2_endpoint.system_id() AS pin,da2_endpoint.authorized_run()::text AS grant_id` : sql``}`;
-    if (server.role !== role || (acceptance && (server.db !== database || server.cluster !== 'taiko-da2'
-        || server.listeners !== '' || server.addr !== null || server.login !== 'taiko_viewer'
-        || server.ro !== (writable ? 'off' : 'on')))) throw Error('Unexpected DA2 service identity');
-    if (pin && (server.grant_id !== run || server.pin !== pin)) throw Error('DA2 business grant mismatch');
-    const [state] = await sql`SELECT 1 FROM ${sql(domain + '.migration_run')} r
+    // Set role and run before any policy can evaluate current_setting. Both are
+    // validated names, escaped as identifiers in the parameter-free SET commands.
+    const { state } = await sql`SET LOCAL ROLE ${sql(role)}; SET LOCAL taiko.run_id TO ${sql(run)}`.simple();
+    const fresh = checked.get(state) !== state.pid;
+    // Imported restore/backup copies have no runtime readers. Other identity
+    // partitions are still used by atomic multi-table account commands.
+    const partitions = domain === 'catalog' || domain === 'control' ? sql`` : sql`
+      AND NOT EXISTS(SELECT FROM ${sql(domain + '.partition')} p WHERE p.run_id=r.run_id AND status<>'verified'
+        ${domain === 'identity' ? sql`AND split_part(p.partition_key,'/',2)
+          !~ '^(bind_restore|taiko_bind_identity_state_backup_[0-9_]+)$'` : sql``})`;
+    const [server] = await sql`SELECT set_config('search_path','pg_catalog',true),
+      set_config('TimeZone','Asia/Shanghai',true),
+      current_user AS role,current_setting('transaction_read_only') AS ro
+      ${pin ? sql`,da2_endpoint.authorized_run()::text AS grant_id` : sql``}
+      ${fresh && acceptance ? sql`,current_database() AS db,current_setting('cluster_name') AS cluster,
+        current_setting('listen_addresses') AS listeners,inet_server_addr() AS addr,session_user AS login
+        ${pin ? sql`,da2_endpoint.system_id() AS pin` : sql``}` : sql``}
+      FROM ${sql(domain + '.migration_run')} r
       WHERE run_id=${run} AND source_system='runtime'
         AND EXISTS(SELECT FROM ${sql(domain + '.partition')} p
           WHERE p.run_id=r.run_id AND partition_key='runtime' AND status='verified')
-        AND NOT EXISTS(SELECT FROM ${sql(domain + '.partition')} p WHERE p.run_id=r.run_id AND status<>'verified')
-        ${acceptance ? sql`AND schema_version=(SELECT max(version) FROM ${sql(domain + '.schema_history')})` : sql``}`;
-    if (!state) throw Error('Unverified DA2 run');
+        ${partitions}
+        ${fresh && acceptance ? sql`AND schema_version=(SELECT max(version) FROM ${sql(domain + '.schema_history')})` : sql``}`;
+    if (!server) throw Error('Unverified DA2 run');
+    if (server.role !== role || server.ro !== (writable ? 'off' : 'on')) throw Error('Unexpected DA2 transaction');
+    if (pin && server.grant_id !== run) throw Error('DA2 business grant mismatch');
+    if (fresh) {
+      if (acceptance && (server.db !== database || server.cluster !== 'taiko-da2'
+          || server.listeners !== '' || server.addr !== null || server.login !== 'taiko_viewer'
+          || (pin && server.pin !== pin))) throw Error('Unexpected DA2 service identity');
+      checked.set(state, state.pid);
+    }
     return action(sql, run);
   })) as T;
 }
