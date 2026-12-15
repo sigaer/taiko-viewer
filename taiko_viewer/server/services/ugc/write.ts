@@ -1,3 +1,4 @@
+import type { TaikoAdminUser } from '../../utils/admin/auth';
 import {pendingReports,submitReport} from '../../infrastructure/da2/ugc-admin.ts';
 import {moderate} from '../../infrastructure/da2/community-write.ts';
 import {createError} from 'h3';
@@ -217,14 +218,13 @@ export const reportChartTip = async (userId: number, tipIdInput: unknown, reason
   }
 };
 
-export const moderateChartTip = async (operatorUserId: number | null, tipIdInput: unknown, actionInput: unknown, reasonInput: unknown, request?: unknown) => {
+export const moderateChartTip = async (operatorUserId: number | null, tipIdInput: unknown, actionInput: unknown, reasonInput: unknown, request?: unknown, remoteAdmin?: TaikoAdminUser) => {
   const tipId = Number(tipIdInput);
   const action = actionInput === "hide" || actionInput === "restore" ? actionInput : null;
   if (!Number.isSafeInteger(tipId) || tipId <= 0 || !action) throw createError({ statusCode: 400, statusMessage: "管理操作无效" });
   const reason = normalizeModerationReason(reasonInput);
   if(postgresMode()){
-    if(!operatorUserId) throw createError({statusCode:403});
-    await moderate(operatorUserId,request,'ugc',tipId,action,true,reason);
+    await moderate(operatorUserId,request,'ugc',tipId,action,true,reason,remoteAdmin);
     return {tipId:String(tipId),status:(action==='hide'?'hidden':'active') as ViewerTipStatus,action};
   }
   await ensureUgcSchema();

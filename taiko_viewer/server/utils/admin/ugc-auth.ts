@@ -7,10 +7,11 @@ export const requireUgcModerator = async (event: H3Event) => {
   const adminSession = await getTaikoAdminSession(event);
   if (adminSession) {
     return {
+      remoteAdmin: adminSession.user,
       operatorUserId: await resolveUgcOperatorAccountId(adminSession.user.id, adminSession.user.username),
       username: adminSession.user.username
     };
   }
   const { user } = await requireModerator(event);
-  return { operatorUserId: user.id, username: user.username };
+  return { remoteAdmin: undefined, operatorUserId: user.id, username: user.username };
 };

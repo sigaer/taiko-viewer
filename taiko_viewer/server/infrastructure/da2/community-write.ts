@@ -1,3 +1,4 @@
+import type { TaikoAdminUser } from '../../utils/admin/auth';
 import { createError } from 'h3';
 import { command } from './commands.ts';
 import { numericId } from './connection.ts';
@@ -35,18 +36,23 @@ export function publish(
 }
 
 export async function moderate(
-  user: number,
+  user: number | null,
   request: unknown,
   domain: 'community' | 'ugc',
   target: number,
   action: string,
   enabled: boolean,
   reason: string,
+  remoteAdmin?: TaikoAdminUser,
 ) {
-  if (!['admin', 'moderator'].includes((await forumProfile(user)).role))
+  // Only the authenticated management service supplies this principal. A remote
+  // UGC administrator may have no local forum profile or linked account.
+  const admin = domain === 'ugc' ? remoteAdmin : undefined;
+  if (!admin && (!user || !['admin', 'moderator'].includes((await forumProfile(user)).role)))
     throw createError({ statusCode: 403 });
   const id = numericId(target);
-  return command(domain, user, request, 'moderate', [id, action, enabled, reason], async (sql, run) => {
+  const actor = admin ? numericId(admin.id) : numericId(user);
+  return command(domain, actor, request, admin ? 'admin.moderate' : 'moderate', [id, action, enabled, reason], async (sql, run) => {
     if (domain === 'community') {
       const change =
         action === 'hide'

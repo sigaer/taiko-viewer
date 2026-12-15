@@ -773,10 +773,6 @@ export const moderateForumThread = async (event: H3Event, payload: Record<string
   const action = String(payload.action || "").trim();
   const enabled = payload.enabled === undefined ? true : Boolean(payload.enabled);
   const reason = clipText(String(payload.reason || "").trim(), 255);
-  if(postgresMode()) {
-    await moderate(user.id,payload.requestId,'community',threadId,action,enabled,reason);
-    return {ok:true};
-  }
   const thread = await getThreadRowById(threadId);
   // An author-deleted thread is gone; moderation never brings it back.
   if (!thread || thread.status === FORUM_DELETED_STATUS) {
@@ -793,17 +789,21 @@ export const moderateForumThread = async (event: H3Event, payload: Record<string
   if (!target) {
     throw createError({ statusCode: 400, statusMessage: "不支持的管理动作" });
   }
-  const db = getAccountDb();
-  const value = action === "hide" ? (enabled ? "hidden" : "published") : enabled ? 1 : 0;
-  const [result] = await db.execute<ResultSetHeader>(
-    `UPDATE forum_threads SET ${target.sql}, updated_at = NOW() WHERE id = ? AND status IN ('published', 'hidden')`,
-    [value, threadId]
-  );
-  if (!result.affectedRows) throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
-  await db.execute(
-    "INSERT INTO forum_moderation_logs (thread_id, operator_user_id, action, reason) VALUES (?, ?, ?, ?)",
-    [threadId, user.id, `${action}:${enabled ? "on" : "off"}`, reason || null]
-  );
+  if (postgresMode()) {
+    await moderate(user.id,payload.requestId,'community',threadId,action,enabled,reason);
+  } else {
+    const db = getAccountDb();
+    const value = action === "hide" ? (enabled ? "hidden" : "published") : enabled ? 1 : 0;
+    const [result] = await db.execute<ResultSetHeader>(
+      `UPDATE forum_threads SET ${target.sql}, updated_at = NOW() WHERE id = ? AND status IN ('published', 'hidden')`,
+      [value, threadId]
+    );
+    if (!result.affectedRows) throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
+    await db.execute(
+      "INSERT INTO forum_moderation_logs (thread_id, operator_user_id, action, reason) VALUES (?, ?, ?, ?)",
+      [threadId, user.id, `${action}:${enabled ? "on" : "off"}`, reason || null]
+    );
+  }
   if (thread.author_user_id !== user.id) {
     await createNotification({
       userId: thread.author_user_id,

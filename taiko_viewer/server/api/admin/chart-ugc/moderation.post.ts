@@ -8,5 +8,5 @@ export default defineEventHandler(async (event) => {
   const moderator = await requireUgcModerator(event);
   enforceUgcWriteRateLimit(event, moderator.operatorUserId || 0, "admin_moderation");
   const body = await readBody(event);
-  return moderateChartTip(moderator.operatorUserId, body?.tipId, body?.action, body?.reason, body?.requestId);
+  return moderateChartTip(moderator.operatorUserId, body?.tipId, body?.action, body?.reason, body?.requestId, moderator.remoteAdmin);
 });
