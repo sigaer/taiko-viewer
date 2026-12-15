@@ -37,6 +37,6 @@ export async function getV2RandomB20Image(userId: number, revision: unknown, dat
       throw createError({ statusCode: 409, statusMessage: "Rating snapshot changed" });
     }
     if (!ranking.winners.length) throw createError({ statusCode: 422, statusMessage: "No eligible scores" });
-    return renderRandomB20(ranking, profile, capturedAt);
+    return renderRandomB20(ranking, profile, capturedAt, binding.taiko_id);
   });
 }
