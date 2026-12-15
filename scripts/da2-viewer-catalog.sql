@@ -33,7 +33,7 @@ CREATE FUNCTION catalog.refresh_growth_model() RETURNS void
  LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
 DECLARE r uuid:=da2_endpoint.authorized_run(); doc bytea; data bytea; label text;
 BEGIN
- IF session_user NOT IN ('taiko_viewer','taiko_bot') OR r IS NULL THEN RAISE EXCEPTION 'invalid catalog writer'; END IF;
+ IF session_user NOT IN ('taiko_viewer','taiko_bot','taiko_worker') OR r IS NULL THEN RAISE EXCEPTION 'invalid catalog writer'; END IF;
  SELECT convert_to('taiko-growth-revision-v2','UTF8')||decode('00','hex')||
    convert_to(artifact_identity,'UTF8')||decode('00','hex') INTO STRICT data
    FROM catalog.growth_model WHERE run_id=r FOR UPDATE;
