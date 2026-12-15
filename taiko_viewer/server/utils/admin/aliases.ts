@@ -1,5 +1,5 @@
+import {editableDataset,publishDataset} from '../../infrastructure/da2/admin-catalog.ts';
 import { postgresMode, transaction } from '../../infrastructure/da2/connection.ts';
-import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { createError } from "h3";
 import { createAdminBackupSnapshot } from "./backup";
 import { recordAdminAction } from "./audit";
@@ -35,17 +35,19 @@ const toSongId = (value: unknown) => {
 };
 
 const readAliasEntries = async () => {
-  if (postgresMode()) return (await catalogDataset<SongAliasEntry>("song_alias.json", 4*1024*1024, 20000)).rows;
+  if (postgresMode()) return editableDataset<SongAliasEntry>("song_alias.json");
   const { songAliasPath } = getAdminManagedPaths();
   return readOptionalJsonFile<SongAliasEntry[]>(songAliasPath, []);
 };
 
 const writeAliasEntries = async (
+  base: object,
   nextEntries: SongAliasEntry[],
   actor: { id: number; username: string },
   reason: string
 ) => {
-  if (postgresMode()) throw createError({ statusCode: 403, statusMessage: "当前曲库只读" });
+  if (postgresMode()) return publishDataset("song_alias.json",base,
+    [...nextEntries].sort((a,b)=>Number(a.id)-Number(b.id)),actor,reason);
   const { songAliasPath } = getAdminManagedPaths();
   await createAdminBackupSnapshot({
     category: "mutations",
@@ -154,7 +156,7 @@ export const createAdminAlias = async (
     aliases: [...(target.aliases || [])]
   };
   target.aliases = [...(target.aliases || []), alias];
-  await writeAliasEntries(nextEntries, actor, `create-alias-${songId}`);
+  await writeAliasEntries(entries,nextEntries, actor, `create-alias-${songId}`);
   await recordAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
@@ -196,7 +198,7 @@ export const updateAdminAlias = async (
     aliases: [...(target.aliases || [])]
   };
   target.aliases[aliasIndex] = newAlias;
-  await writeAliasEntries(entries, actor, `update-alias-${songId}`);
+  await writeAliasEntries(entries,entries, actor, `update-alias-${songId}`);
   await recordAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
@@ -238,7 +240,7 @@ export const deleteAdminAlias = async (
   if (target.aliases.length > 0 && !nextEntries.includes(target)) {
     nextEntries.push(target);
   }
-  await writeAliasEntries(nextEntries, actor, `delete-alias-${songId}`);
+  await writeAliasEntries(entries,nextEntries, actor, `delete-alias-${songId}`);
   await recordAdminAction({
     actorType: "admin",
     actorId: String(actor.id),

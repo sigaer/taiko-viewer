@@ -1,3 +1,4 @@
+import {editableDataset,publishDataset} from '../../infrastructure/da2/admin-catalog.ts';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { access, readdir } from "node:fs/promises";
@@ -105,13 +106,13 @@ const sortSongRows = (items: Array<SongCatalogItem & Record<string, unknown>>) =
   });
 
 const readSongCatalogRaw = async () => {
-  if (postgresMode()) return (await catalogDataset<SongCatalogItem & Record<string, unknown>>("song_data.json", 16*1024*1024, 10000)).rows;
+  if (postgresMode()) return editableDataset<SongCatalogItem & Record<string, unknown>>("song_data.json");
   const { songDataPath } = getAdminManagedPaths();
   return readJsonFile<Array<SongCatalogItem & Record<string, unknown>>>(songDataPath);
 };
 
 const getSongRowsWithMetadata = async () => {
-  if (songCache && songCache.expiresAt > Date.now()) {
+  if (!postgresMode() && songCache && songCache.expiresAt > Date.now()) {
     return songCache.items;
   }
 
@@ -234,11 +235,15 @@ const assertSongDeletionAllowed = async (songId: number) => {
 };
 
 const persistSongCatalog = async (
+  base: object,
   nextSongs: Array<SongCatalogItem & Record<string, unknown>>,
   actor: { id: number; username: string },
   reason: string
 ) => {
-  if (postgresMode()) throw createError({ statusCode: 403, statusMessage: "当前曲库只读" });
+  if (postgresMode()) {
+    await publishDataset("song_data.json",base,sortSongRows(nextSongs),actor,reason);
+    return invalidateAdminSongCache();
+  }
   const { songDataPath } = getAdminManagedPaths();
   await createAdminBackupSnapshot({
     category: "mutations",
@@ -266,7 +271,7 @@ export const createAdminSong = async (
     throw createError({ statusCode: 409, statusMessage: "该歌曲 ID 已存在" });
   }
   const nextSongs = [...songs, nextSong];
-  await persistSongCatalog(nextSongs, actor, `create-song-${nextSong.id}`);
+  await persistSongCatalog(songs,nextSongs, actor, `create-song-${nextSong.id}`);
   await recordAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
@@ -296,7 +301,7 @@ export const updateAdminSong = async (
     ...before,
     ...nextSong
   };
-  await persistSongCatalog(nextSongs, actor, `update-song-${nextSong.id}`);
+  await persistSongCatalog(songs,nextSongs, actor, `update-song-${nextSong.id}`);
   await recordAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
@@ -316,7 +321,7 @@ export const deleteAdminSong = async (actor: { id: number; username: string }, s
   const before = await assertSongDeletionAllowed(songId);
   const songs = await readSongCatalogRaw();
   const nextSongs = songs.filter((item) => Number(item.id) !== songId);
-  await persistSongCatalog(nextSongs, actor, `delete-song-${songId}`);
+  await persistSongCatalog(songs,nextSongs, actor, `delete-song-${songId}`);
   await recordAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
