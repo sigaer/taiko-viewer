@@ -3,7 +3,7 @@ import {sourceProof} from '../../infrastructure/da2/source-read.ts';
 import {readPrincipalBindings} from '../../infrastructure/da2/principal-proxy.ts';
 import {computeChannel} from '../../infrastructure/da2/compute-channel.ts';
 import {createHash} from 'node:crypto';
-import type {H3Event} from 'h3';
+import {isError, type H3Event} from 'h3';
 import type {PoolConnection,RowDataPacket} from 'mysql2/promise';
 import {ensureAccountSchema,getAccountDb} from '../../utils/account-db';
 import {getRuntimePaths} from '../../infrastructure/runtime-paths.ts';
@@ -87,6 +87,8 @@ export async function readAuthorizedMergedSource(event:H3Event,input:unknown,kin
     await worker.close();worker=undefined;recordMergedSourceView(event,digest);return result;
   }catch(error){
     if(connection)try{await connection.rollback();}catch{discard=true;connection.destroy();}
+    // The PG actor and Bot boundary already return public HTTP errors.
+    if (postgresMode() && isError(error)) throw error;
     throw safePrincipalError(error);
   }finally{
     if(connection&&!discard){try{if(gateHeld){const [[released]]=await connection.execute<RowDataPacket[]>('SELECT RELEASE_LOCK(?) AS released',[lockName]);if(released?.released!==1)throw unavailable();}connection.release();}catch{connection.destroy();}}
