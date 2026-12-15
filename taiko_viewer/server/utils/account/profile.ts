@@ -1,34 +1,27 @@
 import { createError } from "h3";
 import type { H3Event, MultiPartData } from "h3";
-import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
+import { replaceAvatar } from "../../infrastructure/da2/account-auth.ts";
 import { requireAccountUser } from "./auth";
 import { getAccountTitlesMap } from "../account-titles";
-import { readViewerBindings } from "../../internal/account/binding-read.ts";
 import { captureBindingIdentity, assertBindingIdentity } from "../../internal/account/binding-identity.ts";
-import { withViewerCurrentSource } from "../../services/account/current-source.ts";
 import { enrichAuthorizedCurrentTitle } from "../../services/account/profile-source.ts";
-import { getQqBinding } from "./qq";
 import {
-  type AccountRow,
   AVATAR_MAX_BYTES,
   DEFAULT_AVATAR,
   sanitizeBinding,
   getOssClient,
-  getPendingBinding,
   readAvatarMultipart,
   requireConfiguredOss,
   sanitizePublicUser,
-  toIso,
-  type BindingSummary
+  toIso
 } from "../../internal/account/shared";
 import sharp from "sharp";
 
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { profileSnapshot } from '../../infrastructure/da2/profile.ts';
 import { identity } from '../../infrastructure/da2/identity.ts';
 import { withDomainScoreRead } from '../../services/taiko-domain/publication.ts';
 
-async function postgresProfile(userId: number) {
+export async function getAccountProfile(userId: number) {
   const snapshot = await profileSnapshot(userId);
   if (!snapshot) throw createError({ statusCode: 404, statusMessage: "用户不存在" });
   const { account, bindings: rows, pending, qq } = snapshot;
@@ -59,41 +52,7 @@ async function postgresProfile(userId: number) {
   return current && !current.requiresReverification ? withDomainScoreRead(current.taikoId, assemble) : assemble();
 }
 
-export const getAccountProfile = (userId: number) => postgresMode() ? postgresProfile(userId) : withViewerCurrentSource(userId, "read", async (binding, db) => {
-  const [userRows] = await db.execute<DbRow<AccountRow>[]>(
-    "SELECT * FROM web_user_accounts WHERE id = ? LIMIT 1",
-    [userId]
-  );
-  const user = userRows[0];
-  if (!user) {
-    throw createError({ statusCode: 404, statusMessage: "用户不存在" });
-  }
-  const rows = await readViewerBindings(db, userId);
-  if (binding) assertBindingIdentity(captureBindingIdentity(binding), rows[0]);
-  else if (rows[0]) throw createError({ statusCode: 409, statusMessage: "profile-changed" });
-  const bindings = rows.map(sanitizeBinding);
-  const baseCurrentBinding = bindings[0] || null;
-  const currentBinding = baseCurrentBinding && !baseCurrentBinding.requiresReverification
-    ? await enrichAuthorizedCurrentTitle(baseCurrentBinding)
-    : baseCurrentBinding;
-  const pendingBinding = await getPendingBinding(userId, db);
-  const qqBinding = await getQqBinding(userId, db);
-  const titles = await getAccountTitlesMap([userId]);
-  return {
-    user: { ...sanitizePublicUser(user), titles: titles.get(userId) || [] },
-    bindings,
-    currentBinding,
-    pendingBinding,
-    qqBinding,
-    verificationStatus: {
-      emailVerified: Boolean(user.email_verified),
-      taikoVerified: Boolean(currentBinding && !currentBinding.requiresReverification)
-    }
-  };
-}, { bindingRequired: false, legacyMetadataOnly: true });
-
 export const uploadAvatarForUser = async (userId: number, file: MultiPartData) => {
-  await ensureAccountSchema();
   if (!file?.data?.length) {
     throw createError({ statusCode: 400, statusMessage: "未收到头像文件" });
   }
@@ -121,16 +80,7 @@ export const uploadAvatarForUser = async (userId: number, file: MultiPartData) =
   });
   const url = `${ossConfig.publicBaseUrl.replace(/\/$/, "")}/${key}`;
 
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<AccountRow>[]>(
-    "SELECT avatar_key FROM web_user_accounts WHERE id = ? LIMIT 1",
-    [userId]
-  );
-  const oldKey = rows[0]?.avatar_key;
-  await db.execute(
-    "UPDATE web_user_accounts SET avatar_url = ?, avatar_key = ? WHERE id = ?",
-    [url, key, userId]
-  );
+  const oldKey = await replaceAvatar(userId, url, key);
 
   if (oldKey && oldKey !== key) {
     try {
@@ -144,13 +94,7 @@ export const uploadAvatarForUser = async (userId: number, file: MultiPartData) =
 };
 
 export const removeAvatarForUser = async (userId: number) => {
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<AccountRow>[]>(
-    "SELECT avatar_key FROM web_user_accounts WHERE id = ? LIMIT 1",
-    [userId]
-  );
-  const avatarKey = rows[0]?.avatar_key;
+  const avatarKey = await replaceAvatar(userId, null, null);
   if (avatarKey) {
     try {
       await getOssClient().delete(avatarKey);
@@ -158,7 +102,6 @@ export const removeAvatarForUser = async (userId: number) => {
       // Ignore missing remote avatar.
     }
   }
-  await db.execute("UPDATE web_user_accounts SET avatar_url = NULL, avatar_key = NULL WHERE id = ?", [userId]);
   return { avatarUrl: DEFAULT_AVATAR };
 };
 

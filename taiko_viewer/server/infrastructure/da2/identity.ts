@@ -19,8 +19,8 @@ function account(row: Record<string, any> | undefined): AccountRow | null {
     avatar_url: row.avatar_url,
     avatar_key: row.avatar_key,
     password_hash: row.password_hash,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
+    created_at: row.created_time,
+    updated_at: row.updated_time,
   };
 }
 
@@ -44,7 +44,9 @@ export const identity = {
   },
   passwordAccount(identifier: string, email: string) {
     return transaction('identity', async (sql, run) => {
-      const matches = await sql`SELECT * FROM identity.web_user_accounts WHERE run_id=${run}
+      const matches = await sql`SELECT *,created_at AT TIME ZONE 'Asia/Shanghai' AS created_time,
+        updated_at AT TIME ZONE 'Asia/Shanghai' AS updated_time
+        FROM identity.web_user_accounts WHERE run_id=${run}
         AND (lower(username)=lower(${identifier}) OR lower(email)=lower(${email})) LIMIT 2`;
       return matches.length === 1 ? account(matches[0]) : null;
     });
@@ -52,6 +54,10 @@ export const identity = {
 
   issue(token: string, userId: number, expires: Date, passwordHash: string) {
     return transaction('identity', async (sql, run) => {
+      // A reset serializes with password login. A request that checked
+      // the prior password cannot create a session after revocation.
+      await sql`SELECT id FROM identity.web_user_accounts
+        WHERE run_id=${run} AND id=${numericId(userId)} FOR UPDATE`;
       const created = await sql`INSERT INTO identity.web_user_sessions
         (run_id,partition_key,session_token,user_id,expires_at,created_at,last_seen_at)
         SELECT run_id,'runtime',${token},id,${expires}::timestamptz,now(),now()
@@ -68,7 +74,9 @@ export const identity = {
       const [row] = await sql`UPDATE identity.web_user_sessions s SET last_seen_at=now()
         FROM identity.web_user_accounts a, identity.live_session l
         WHERE s.run_id=${run} AND s.session_token=${token} AND a.run_id=s.run_id AND s.user_id=a.id
-          AND l.run_id=a.run_id AND l.user_id=a.id AND l.session_hash=${hash} RETURNING a.*`;
+          AND l.run_id=a.run_id AND l.user_id=a.id AND l.session_hash=${hash}
+        RETURNING a.*,a.created_at AT TIME ZONE 'Asia/Shanghai' AS created_time,
+        a.updated_at AT TIME ZONE 'Asia/Shanghai' AS updated_time`;
       const user = account(row);
       return user && { ...user, user_id: user.id, session_token: token };
     });
