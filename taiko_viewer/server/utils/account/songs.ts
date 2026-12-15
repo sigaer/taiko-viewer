@@ -1,3 +1,4 @@
+import { findCatalogSong, getScoreChart, getImportCatalog, resolveCatalogSongId } from "../../services/content/songs";
 import { withWriteOwner } from "../../infrastructure/da2/account-channel";
 import { currentScoreScope } from "../../services/taiko-domain/publication";
 import { currentSongs } from "../../services/account/profile-source.ts";
@@ -31,7 +32,6 @@ import {
   type SongMeta,
   type UserdataSong,
   formatLocalTimestamp,
-  getChartComboMap,
   getCurrentBindingRow,
   getLockMap,
   getSongCatalog,
@@ -82,7 +82,8 @@ export const listAccountSongs = async (
     return (
       row.title.toLowerCase().includes(keyword) ||
       row.titleJp.toLowerCase().includes(keyword) ||
-      String(row.songNo).includes(keyword)
+      String(row.songNo).includes(keyword) ||
+      catalog.map.get(Number(keyword))?.id === row.songNo
     );
   });
   filtered.sort((a, b) => {
@@ -113,12 +114,12 @@ export const getAccountSongScores = async (userId: number, songNoInput: unknown)
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
 
-  const [userdata, catalog, lockedKeys] = await Promise.all([
-    currentSongs(binding.taiko_id, songNo), getSongCatalog(),
+  const [userdata, songMeta, lockedKeys] = await Promise.all([
+    currentSongs(binding.taiko_id, songNo), findCatalogSong(songNo),
     binding.source === "manual" ? new Set<string>() : getLockMap(userId, binding.taiko_id)
   ]);
   assertBindingIdentity(binding, await getCurrentBindingRow(userId));
-  const meta = catalog.map.get(userdata.songNo);
+  const meta = songMeta ?? undefined;
   const items = userdata.songs
     .filter((song) => Number(song.song_no) === userdata.songNo)
     .map((song) => toSongRow(song, meta, lockedKeys))
@@ -146,7 +147,8 @@ export const updateAccountSong = async (
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
 
-  const { songNo, level } = scoreIdentity(payload.songNo, payload.level);
+  const { songNo: inputId, level } = scoreIdentity(payload.songNo, payload.level);
+  const { songNo, meta, notes } = await getScoreChart(inputId, level);
   const sanitized = scoreValues(payload.values);
 
   return editScores(binding, credential, async () => {
@@ -158,16 +160,14 @@ export const updateAccountSong = async (
       throw createError({ statusCode: 404, statusMessage: "未找到该谱面记录" });
     }
 
-    const notes = (await getChartComboMap()).get(String(songNo) + ":" + level);
     const manual = binding.source === "manual";
     if (editScore(target, sanitized, formatLocalTimestamp(), { override: !manual, notes })) {
       if (manual) rebuildUserdataAchievement(userdata);
       await writeUserdataWithHistory(binding.taiko_id, userdata, manual ? "manual-score" : "web-account");
     }
 
-    const catalog = await getSongCatalog();
     const lockedKeys = await getLockMap(userId, binding.taiko_id);
-    return toSongRow(target, catalog.map.get(songNo), lockedKeys);
+    return toSongRow(target, meta, lockedKeys);
   });
 };
 
@@ -186,7 +186,8 @@ export const createAccountSong = async (
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
 
-  const { songNo, level } = scoreIdentity(payload.songNo, payload.level);
+  const { songNo: inputId, level } = scoreIdentity(payload.songNo, payload.level);
+  const { songNo, meta, notes } = await getScoreChart(inputId, level);
   const customTitle = String(payload.title || "").trim();
   const customTitleJp = String(payload.titleJp || "").trim();
   const sanitized = scoreValues(payload.values);
@@ -200,8 +201,6 @@ export const createAccountSong = async (
       throw createError({ statusCode: 409, statusMessage: "该谱面记录已存在，请直接编辑现有成绩" });
     }
 
-    const catalog = await getSongCatalog();
-    const meta = catalog.map.get(songNo);
     assertCatalogChartExists(meta, level);
     if (!meta && !customTitle) {
       throw createError({ statusCode: 400, statusMessage: "未收录曲目请至少填写一个曲名" });
@@ -215,7 +214,6 @@ export const createAccountSong = async (
       }
     }
 
-    const notes = (await getChartComboMap()).get(String(songNo) + ":" + level);
     editScore(newSong, sanitized, formatLocalTimestamp(), { created: true, override: binding.source !== "manual", notes });
     if (binding.source !== "manual") await lockEditedCharts(binding.taiko_id, [[songNo, level]]);
     songs.push(newSong);
@@ -243,10 +241,12 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
   if (!rawItems.length) throw createError({ statusCode: 400, statusMessage: "未找到 scoreInfo 成绩记录" });
   if (rawItems.length > 20000) throw createError({ statusCode: 413, statusMessage: "成绩记录过多，单次最多导入 20000 条" });
 
+  const catalog = await getImportCatalog();
   const normalized = new Map<string, { songNo: number; level: number; values: Partial<UserdataSong>; title: string; titleJp: string }>();
   let skipped = 0;
   for (const item of rawItems) {
-    const songNo = Number(item?.song_no ?? item?.songNo);
+    const id = Number(item?.song_no ?? item?.songNo);
+    const songNo = Number(catalog.map.get(id)?.id ?? id);
     const level = Number(item?.level);
     if (!Number.isSafeInteger(songNo) || songNo <= 0 || !Number.isInteger(level) || level < 1 || level > 5) {
       skipped++;
@@ -267,7 +267,6 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
   }
   if (!normalized.size) throw createError({ statusCode: 400, statusMessage: "没有可导入的有效成绩记录" });
 
-  const [catalog, combos] = await Promise.all([getSongCatalog(), getChartComboMap()]);
   return editScores(binding, credential, async () => {
     assertBindingIdentity(binding, await getCurrentBindingRow(userId));
     const userdata = await readForEntry(binding);
@@ -283,7 +282,7 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
       const existing = byChart.get(key);
       const song: UserdataSong = existing || { song_no: songNo, level };
       if (!editScore(song, values, stamp, {
-        created: !existing, override: !manual, imported: true, notes: combos.get(key)
+        created: !existing, override: !manual, imported: true, notes: catalog.notes(songNo, level)
       })) continue;
       if (existing) {
         updated++;
@@ -316,7 +315,8 @@ export const setAccountSongLock = async (
   if (!binding) {
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
-  const { songNo, level } = scoreIdentity(payload.songNo, payload.level);
+  const { songNo: inputId, level } = scoreIdentity(payload.songNo, payload.level);
+  const songNo = await resolveCatalogSongId(inputId);
   if (binding.source === "manual") {
     throw createError({ statusCode: 400, statusMessage: "手动账号不会被外部同步覆盖，无需设置谱面锁" });
   }

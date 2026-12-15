@@ -8,8 +8,9 @@ const revisions = new WeakMap<object,string>();
 export async function editableDataset<T>(name:Name) {
   const {rows,digest} = name==='song_data.json' ? await catalogDataset<T>(name,16*1024*1024,10000)
     : await catalogDataset<T>(name,4*1024*1024,20000);
-  revisions.set(rows,digest);
-  return rows;
+  const editable = structuredClone(rows);
+  revisions.set(editable,digest);
+  return editable;
 }
 
 async function replace(sql:Tx,run:string,name:Name|'song_data_raw.json',rows:unknown[],actor:Actor,reason:string) {

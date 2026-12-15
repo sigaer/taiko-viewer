@@ -1,3 +1,4 @@
+import { resolveCatalogSongId } from './songs';
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
@@ -10,6 +11,7 @@ export const getSongCoverUrl = (songId: number) =>
   buildStaticCoverThumbnailUrl(songId, 400);
 
 export const resolveSongCoverAsset = async (songId: number) => {
+  songId = await resolveCatalogSongId(songId);
   const { repoRoot } = getContentRuntimePaths();
   const filePath = resolve(repoRoot, "assets", "cover", `${songId}.png`);
   const fileStat = await stat(filePath);

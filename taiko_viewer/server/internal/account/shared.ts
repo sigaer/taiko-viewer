@@ -20,7 +20,7 @@ import OSS from "ali-oss";
 import sharp from "sharp";
 import type { H3Event, MultiPartData } from "h3";
 import { createError, getCookie, getHeader, readMultipartFormData } from "h3";
-import { getRatingEntries, getSongCatalog as loadSongCatalog } from "~/server/services/content/songs";
+import { getIndexedSongCatalog as getSongCatalog } from "~/server/services/content/songs";
 import { getDomainScoreReader } from "../../services/taiko-domain/read.ts";
 import { withDomainScoreRead, withDomainScoreWrite } from "../../services/taiko-domain/publication.ts";
 import type { LegacyScoreRecord as UserdataSong, LegacyScorePayload as UserdataPayload } from "../../domain/score-read-contract.ts";
@@ -461,28 +461,7 @@ export const setCurrentBindingById = async (userId: number, bindingId: number) =
 
 export const getCurrentBindingRow = (userId: number) => identity.binding(userId);
 
-export const getSongCatalog = async () => {
-  const list = (await loadSongCatalog()) as SongMeta[];
-  const map = new Map<number, SongMeta>();
-  for (const item of list) {
-    map.set(Number(item.id), item);
-  }
-  return { list, map };
-};
-
-export const getChartComboMap = async () => {
-  const rows = await getRatingEntries();
-  const map = new Map<string, number>();
-  for (const item of rows) {
-    const songNo = Number(item?.id || 0);
-    const level = Number(item?.level || 0);
-    const combo = Number(item?.combo || 0);
-    if (!Number.isInteger(songNo) || songNo <= 0 || !Number.isInteger(level) || level <= 0) continue;
-    if (!Number.isFinite(combo) || combo <= 0) continue;
-    map.set(`${songNo}:${level}`, Math.floor(combo));
-  }
-  return map;
-};
+export { getSongCatalog };
 
 export const getUserdataPath = (taikoId: string) => {
   const { userdataDir } = getRuntimePaths();

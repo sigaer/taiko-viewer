@@ -182,6 +182,7 @@ export const getV2ConstantsRowsSnapshot = async () => {
 };
 
 export const getSongV2ConstantsPayload = async (songId: number) => {
+  if (postgresMode()) return { items: (await publishedConstants(songId)).rows };
   songId = await resolveCatalogSongId(songId);
   const snapshot = await getV2ConstantsRowsSnapshot();
   return { items: snapshot.rows.filter((row) => row.id === songId) };
@@ -306,10 +307,11 @@ export const getV2ConstantsPayload = async (
 
   const snapshot = await getV2ConstantsRowsSnapshot();
   const rows = filterByConstantRange(snapshot.rows, range);
-  // Alias matches: only for rows the id and title did not match; the alias index and the catalogue are file caches.
+  // Preserve substring search and include the exact song behind an older numeric ID.
   const aliasKeyword = keyword ? normalizeSearchText(keyword) : "";
   const [aliasIndex, catalog] = aliasKeyword ? await Promise.all([getSongAliasIndex(), getSongCatalog()]) : [null, null];
-  const catalogById = aliasIndex?.size && catalog ? songsById(catalog) : null;
+  const catalogById = catalog ? songsById(catalog) : null;
+  const previousId = /^\d+$/.test(aliasKeyword) ? Number(aliasKeyword) : undefined;
   const matchedAliases = new Map<number, string | null>();
   const aliasOf = (id: number) => {
     if (!catalogById || !aliasIndex) return null;
@@ -322,7 +324,8 @@ export const getV2ConstantsPayload = async (
   const filtered: V2ConstantsItem[] = [];
   for (const row of rows) {
     if (difficulty && row.difficulty !== difficulty) continue;
-    if (!keyword || String(row.id).includes(keyword) || row.songName.toLowerCase().includes(keyword)) {
+    if (!keyword || String(row.id).includes(keyword) || row.songName.toLowerCase().includes(keyword) ||
+        (previousId && catalogById?.get(row.id)?.legacy_ids?.includes(previousId))) {
       filtered.push(row);
       continue;
     }

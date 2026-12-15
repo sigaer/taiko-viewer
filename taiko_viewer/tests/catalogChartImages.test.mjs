@@ -50,7 +50,7 @@ test('image service resolves legacy IDs and rejects invalid difficulty or missin
   const output=resolve(root,'service.mjs');
   await build({entryPoints:[resolve(viewer,'server/services/content/chartImages.ts')],outfile:output,bundle:true,platform:'node',format:'esm',logLevel:'silent',plugins:[{name:'fixtures',setup(builder){
    builder.onResolve({filter:/^\.\/(songs|runtime)$/},args=>({path:args.path,namespace:'fixture'}));
-   builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='./songs'?'export const getSongCatalog=async()=>[{id:7,legacy_ids:[100007]}]':`export const getContentRuntimePaths=()=>({repoRoot:${JSON.stringify(root)}})`,loader:'js'}));
+   builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='./songs'?'export const findCatalogSong=async id=>[7,100007].includes(id)?{id:7}:null':`export const getContentRuntimePaths=()=>({repoRoot:${JSON.stringify(root)}})`,loader:'js'}));
   }}]});
   globalThis.createError=value=>Object.assign(new Error(value.statusMessage),value);
   const service=await import(pathToFileURL(output));

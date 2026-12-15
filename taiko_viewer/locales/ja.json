@@ -2609,6 +2609,15 @@
       "bind": "連携する"
     },
     "songDetail": {
+      "cn": {
+        "available": "中国版で配信中",
+        "removed": "中国版で配信終了",
+        "absent": "中国版で未配信",
+        "unknown": "中国版の状況は未確認",
+        "not_applicable": "アーケード対象外",
+        "checked": "{date} 確認",
+        "cached": "前回の確認結果（{date}）"
+      },
       "backToList": "楽曲一覧へ戻る",
       "missing": "この楽曲は見つかりません",
       "failed": "楽曲を読み込めませんでした",

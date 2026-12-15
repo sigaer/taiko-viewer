@@ -36,7 +36,8 @@ export async function accountPublicationFixture(task) {
         b.onResolve({ filter: /^frozen-kinoko-history$/ }, () => ({ path: 'legacy', namespace: 'legacy-kinoko' }));
         b.onLoad({ filter: /.*/, namespace: 'legacy-kinoko' }, () => ({ contents: execFileSync('git', ['show', 'd337527:taiko_viewer/server/internal/account/kinoko-history.ts'], { cwd: viewer, encoding: 'utf8', maxBuffer: 1024 * 1024 }), loader: 'ts', resolveDir: dirname(kinoko) }));
         b.onResolve({ filter: /da2\/(?:identity|song-locks)\.ts$/ }, () => ({path:'identity',namespace:'test'}));
-        b.onResolve({ filter: /services\/content(?:\/songs)?$/ }, () => ({path:'catalog',namespace:'test'}));
+        b.onResolve({ filter: /^\.\/runtime$/ }, args => args.importer.includes('/services/content/')
+          ? {path:'catalog',namespace:'test'} : undefined);
         b.onResolve({ filter: /^\.\/client\.ts$/ }, args => args.importer.endsWith('/taiko-publication/scope.ts')
           ? {path:'client',namespace:'test'} : undefined);
         b.onLoad({ filter: /.*/, namespace:'test' }, ({path}) => {
@@ -55,8 +56,10 @@ export async function accountPublicationFixture(task) {
                   return {locked:lock};
                 });
               }`,
-            catalog: `export const getSongCatalog=async()=>globalThis.${key}.catalog;
-              export const getRatingEntries=async()=>[1,2,3].map(id=>({id,level:4,combo:1000}));`,
+            catalog: `export const getContentRuntimePaths=()=>({songDataPath:'songs',ratingStructPath:'rating'});
+              export const readCachedJsonFile=async(_,path)=>({cache:{mtimeMs:1},data:path==='songs'
+                ? globalThis.${key}.catalog : {songs:[1,2,3].map(id=>({id,level:4,combo:1000}))}});
+              export const readJsonFile=async()=>({});`,
             client: `import { withPublicationLease as open } from ${JSON.stringify(client)};
               export { PublicationUnavailableError } from ${JSON.stringify(client)};
               const data=globalThis.${key};

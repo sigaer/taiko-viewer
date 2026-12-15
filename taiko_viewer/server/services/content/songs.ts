@@ -1,5 +1,5 @@
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
-import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
+import { catalogDataset, publishedId, publishedSong } from '../../infrastructure/da2/catalog.ts';
 import type {
   HomeContentPayload,
   RatingContentItem,
@@ -37,16 +37,36 @@ export const getSongCatalog = async () => {
   return result.data;
 };
 
-export const resolveCatalogSongId = async (id: number) => {
-  const songs = await getSongCatalog();
-  return Number(songs.find(song => Number(song.id) === id || song.legacy_ids?.includes(id))?.id ?? id);
-};
+type SongIndex = { list: SongCatalogItem[]; map: ReadonlyMap<number, SongCatalogItem> };
+let indexed: SongIndex | undefined;
+
+export async function getIndexedSongCatalog(): Promise<SongIndex> {
+  const list = await getSongCatalog();
+  if (indexed?.list === list) return indexed;
+  const map = new Map<number, SongCatalogItem>();
+  for (const song of list) {
+    map.set(Number(song.id), song);
+    for (const id of song.legacy_ids || []) map.set(Number(id), song);
+  }
+  return indexed = { list, map };
+}
+
+export const findCatalogSong = async (id: number) => postgresMode()
+  ? (await publishedSong(id)).song
+  : (await getIndexedSongCatalog()).map.get(id) ?? null;
+
+export const resolveCatalogSongId = async (id: number) => postgresMode()
+  ? publishedId(id)
+  : Number((await findCatalogSong(id))?.id ?? id);
+
+let ratingSlice: { source: RatingContentItem[]; rows: RatingContentItem[] } | undefined;
 
 export const getRatingEntries = async () => {
   if (postgresMode()) {
     // Ordinal zero is the dataset metadata, followed by the ordered song records.
     const data = await catalogDataset<RatingContentItem>("rating_structured_with_ids.json",64*1024*1024,100000);
-    return data.rows.slice(1);
+    if (ratingSlice?.source !== data.rows) ratingSlice = { source: data.rows, rows: data.rows.slice(1) };
+    return ratingSlice.rows;
   }
   const { ratingStructPath } = getContentRuntimePaths();
   const result = await readCachedJsonFile<{ songs?: Record<string, RatingContentItem> | RatingContentItem[] }>(
@@ -62,6 +82,33 @@ export const getRatingEntries = async () => {
   };
   return rows;
 };
+
+function chartNotes(song: SongCatalogItem | undefined, level: number, combo: unknown) {
+  const rated = Number(combo);
+  if (Number.isSafeInteger(rated) && rated > 0) return rated;
+  const notes = Number(song?.max_combo?.[level - 1]);
+  const stars = Number(song?.[`level_${level}` as keyof SongCatalogItem]);
+  return stars > 0 && Number.isSafeInteger(notes) && notes > 0 ? notes : undefined;
+}
+
+export async function getScoreChart(id: number, level: number) {
+  const { song, ratingEntries } = postgresMode()
+    ? await publishedSong(id, true)
+    : { song: await findCatalogSong(id), ratingEntries: await getRatingEntries() };
+  const songNo = Number(song?.id ?? id);
+  const entry = ratingEntries.find(row => Number(row.id) === songNo && Number(row.level) === level);
+  const meta = song ?? undefined;
+  return { songNo, meta, notes: chartNotes(meta, level, entry?.combo) };
+}
+
+export async function getImportCatalog() {
+  const [catalog, rows] = await Promise.all([getIndexedSongCatalog(), getRatingEntries()]);
+  const combos = new Map(rows.map(row => [`${row.id}:${row.level}`, row.combo]));
+  return {
+    ...catalog,
+    notes: (id: number, level: number) => chartNotes(catalog.map.get(id), level, combos.get(`${id}:${level}`))
+  };
+}
 
 export const getSongCatalogPayload = async (shelfStatus?: number): Promise<SongCatalogPayload> => {
   const songs = await getSongCatalog();
@@ -148,6 +195,15 @@ export const getSongCatalogPagePayload = async (options: SongCatalogPageOptions)
 };
 
 export const getSongDetailPayload = async (songId: number): Promise<SongDetailPayload> => {
+  if (postgresMode()) {
+    const { song, ratingEntries } = await publishedSong(songId, true);
+    const id = Number(song?.id ?? songId);
+    const [branchAudioVariants, tjaBundleUrl] = await Promise.all([
+      getSongBranchAudioVariants(id),
+      getSongTjaBundleUrl(id)
+    ]);
+    return { song, ratingEntries, branchAudioVariants, tjaBundleUrl };
+  }
   songId = await resolveCatalogSongId(songId);
   const [songs, ratingEntries, branchAudioVariants, tjaBundleUrl] = await Promise.all([
     getSongCatalog(),

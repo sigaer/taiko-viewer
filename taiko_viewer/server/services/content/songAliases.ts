@@ -11,6 +11,7 @@ import { getContentRuntimePaths } from "./runtime";
 import { buildSongAliasIndex, type SongAliasIndex } from "./songSearch";
 
 const MAX_ALIAS_FILE_BYTES = 4 * 1024 * 1024;
+let published: { rows: unknown[]; index: SongAliasIndex } | undefined;
 const EMPTY: SongAliasIndex = new Map();
 
 let aliasCache: { path: string; mtimeMs: number; size: number; index: SongAliasIndex } | null = null;
@@ -18,7 +19,11 @@ let aliasCache: { path: string; mtimeMs: number; size: number; index: SongAliasI
 export const getSongAliasPath = () => resolve(getContentRuntimePaths().repoRoot, "songs", "song_alias.json");
 
 export const getSongAliasIndex = async (): Promise<SongAliasIndex> => {
-  if (postgresMode()) return buildSongAliasIndex((await catalogDataset("song_alias.json",MAX_ALIAS_FILE_BYTES,20000)).rows);
+  if (postgresMode()) {
+    const { rows } = await catalogDataset("song_alias.json", MAX_ALIAS_FILE_BYTES, 20000);
+    if (published?.rows !== rows) published = { rows, index: buildSongAliasIndex(rows) };
+    return published.index;
+  }
   let path = "";
   try {
     path = getSongAliasPath();

@@ -2663,6 +2663,15 @@
       "bind": "去绑定"
     },
     "songDetail": {
+      "cn": {
+        "available": "国服在架",
+        "removed": "国服已下架",
+        "absent": "国服未在架",
+        "unknown": "国服状态待确认",
+        "not_applicable": "非街机曲目",
+        "checked": "{date} 核实",
+        "cached": "上次核实 {date}，本次沿用"
+      },
       "backToList": "返回歌曲列表",
       "missing": "没有找到这首歌",
       "failed": "歌曲加载失败",

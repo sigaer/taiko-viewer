@@ -21,9 +21,9 @@ test(
         stdin: {
           resolveDir: process.cwd(),
           contents: `
-        export { getSongCatalog, getRatingEntries } from './server/services/content/songs.ts';
+        export { getSongCatalog, getRatingEntries, findCatalogSong, getScoreChart } from './server/services/content/songs.ts';
         export { catalog } from './server/services/developer-api-v1/catalog.ts';
-        export { getV2ConstantsCsvDataset } from './server/services/content/v2Constants.ts';
+        export { getV2ConstantsCsvDataset, getSongV2ConstantsPayload } from './server/services/content/v2Constants.ts';
         export { closePostgres } from './server/infrastructure/da2/connection.ts';`,
         },
         platform: 'node',
@@ -44,6 +44,14 @@ test(
       assert.equal(songs.length, Number(process.env.DA2_EXPECT_SONGS));
       assert.equal(rating.length, Number(process.env.DA2_EXPECT_RATINGS));
       assert.ok(developer.charts.length && developer.songs.length);
+      const legacy = songs.find(song => song.legacy_ids?.length);
+      if (legacy) {
+        const oldId = Number(legacy.legacy_ids[0]);
+        assert.deepEqual(await api.findCatalogSong(oldId), legacy);
+        assert.deepEqual(await api.getScoreChart(oldId, 4), await api.getScoreChart(legacy.id, 4));
+        assert.deepEqual(await api.getSongV2ConstantsPayload(oldId), await api.getSongV2ConstantsPayload(legacy.id));
+      }
+      assert.ok(Object.isFrozen(songs) && Object.isFrozen(songs[0]));
       const csv = await api.getV2ConstantsCsvDataset();
       const digest = createHash('sha256').update(csv.body).digest('hex');
       console.log(

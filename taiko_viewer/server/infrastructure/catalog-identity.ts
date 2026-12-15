@@ -1,15 +1,12 @@
 import { postgresMode } from './da2/connection.ts';
-import { catalogDataset } from './da2/catalog.ts';
+import { publishedIdentities } from './da2/catalog.ts';
 import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { buildSongIdentityMap, normalizeScoreSongIds, type SongIdentityMap } from "../domain/catalog-identity.ts";
 
 let cache: { path: string; revision: string; identities: SongIdentityMap } | null = null;
 export async function getSongIdentities(repoRoot: string): Promise<SongIdentityMap> {
-  if (postgresMode()) {
-    const data=await catalogDataset<{id:number;legacy_ids?:number[]}>("song_data.json",16*1024*1024,10000);
-    return buildSongIdentityMap(data.rows);
-  }
+  if (postgresMode()) return publishedIdentities();
   const path = process.env.TAIKO_SONG_DATA_PATH || resolve(repoRoot, "songs/song_data.json");
   let info;
   try { info = await stat(path); }

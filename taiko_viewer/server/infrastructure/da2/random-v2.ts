@@ -3,6 +3,17 @@ import {digest, parseRandomV2} from '../../services/content/randomV2Files.ts';
 import {chartKey, fields, modes, type RandomChart} from '../../../types/random-v2-rating.ts';
 
 const model = 'ourtaiko-v2-62a3a597';
+// The simulation baseline is pinned by its manifest. Incremental rows and
+// corrected note counts can change independently of a Viewer restart.
+export function experimentRevision() {
+  return transaction('catalog', async (sql, run) => {
+    const [row] = await sql`SELECT d.digest, count(i.song_id) AS n, max(i.created_at)::text AS updated
+      FROM catalog.dataset d LEFT JOIN catalog.random_v2_increment i ON i.run_id=d.run_id AND i.model=${model}
+      WHERE d.run_id=${run} AND d.name='constants_id_v2.csv' GROUP BY d.digest`;
+    return [run, row.digest, row.n, row.updated].join('/');
+  });
+}
+
 export async function publishedExperiment(){
   const {row, additions}=await transaction('catalog',async(sql,run)=>{
     const [row]=await sql`SELECT manifest,summary,skipped FROM catalog.random_v2 WHERE run_id=${run}`;

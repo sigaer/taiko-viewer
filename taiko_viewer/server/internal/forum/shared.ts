@@ -21,7 +21,7 @@ import type {
   ForumThreadType,
   ForumUserBadge
 } from "~/types/forum";
-import { getSongCatalog as loadSongCatalog } from "~/server/services/content/songs";
+import { getIndexedSongCatalog as getSongCatalog } from "~/server/services/content/songs";
 import { getSongCoverUrl } from "~/server/services/content/covers";
 import {
   FORUM_NOTIFICATION_TYPES,
@@ -138,18 +138,6 @@ export type NotificationRow = {
   post_id: number | null;
   is_read: number;
   created_at: Date | string;
-};
-
-type SongMeta = {
-  id: number;
-  song_name: string;
-  song_name_jp?: string;
-  category?: string;
-  level_1?: number | string;
-  level_2?: number | string;
-  level_3?: number | string;
-  level_4?: number | string;
-  level_5?: number | string;
 };
 
 export const toIso = (value: Date | string | number | null | undefined) => {
@@ -414,14 +402,7 @@ export const normalizeSort = (value: unknown): ForumThreadSort => {
   return FORUM_THREAD_SORTS.includes(sort) ? sort : "latest";
 };
 
-export const getSongCatalog = async () => {
-  const list = (await loadSongCatalog()) as SongMeta[];
-  const map = new Map<number, SongMeta>();
-  for (const item of list) {
-    map.set(Number(item.id), item);
-  }
-  return { list, map };
-};
+export { getSongCatalog };
 
 export const extractMentions = (texts: string[]) => {
   const seen = new Set<string>();

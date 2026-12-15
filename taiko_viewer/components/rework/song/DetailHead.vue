@@ -17,6 +17,19 @@ const titleParts = computed(() => {
 const genre = computed(() => genreKey(props.song.type));
 const genreLabel = computed(() => (genre.value ? t(`rework.library.genre.${genre.value}`) : String(props.song.type || "")));
 const shelf = computed(() => shelfOf(props.song.shelf_status));
+const cn = computed(() => props.song.arcade_availability?.cn);
+const cnStatus = computed(() => {
+  const proof = cn.value;
+  if (proof?.status === "absent" && proof.last_seen_at) return "removed";
+  return proof?.status ?? "unknown";
+});
+const checkedAt = computed(() => {
+  const date = Date.parse(cn.value?.observed_at || "");
+  if (!Number.isFinite(date)) return "";
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(date);
+});
 const artists = computed(() => (props.song.artists?.length ? props.song.artists.join(" / ") : "—"));
 const openDay = computed(() => formatOpenDay(props.song.open_day) || props.song.open_day || "—");
 </script>
@@ -29,7 +42,8 @@ const openDay = computed(() => formatOpenDay(props.song.open_day) || props.song.
       </template>
       <template #eyebrow>
         <span v-if="genreLabel" class="chip genre"><i v-if="genre" class="dot" :class="`g-${genre}`" aria-hidden="true" />{{ genreLabel }}</span>
-        <span class="chip tag" :class="`is-${shelf}`">{{ t(`rework.library.shelf.${shelf}`) }}</span>
+        <span v-if="cn" class="chip tag" :class="`is-${shelf}`">{{ t(`rework.songDetail.cn.${cnStatus}`) }}</span>
+        <span v-else class="chip tag" :class="`is-${shelf}`">{{ t(`rework.library.shelf.${shelf}`) }}</span>
       </template>
       <template #title>{{ titleParts.name }}<wbr v-if="titleParts.suffix" /><span v-if="titleParts.suffix" class="title-suffix">{{ titleParts.suffix }}</span></template>
       <p v-if="names.subtitle" class="other-name" :lang="names.subtitleLang">{{ names.subtitle }}</p>
@@ -38,6 +52,10 @@ const openDay = computed(() => formatOpenDay(props.song.open_day) || props.song.
         <div><dt>BPM</dt><dd class="num">{{ song.bpm || "—" }}</dd></div>
         <div><dt>{{ t("rework.songDetail.facts.openDay") }}</dt><dd class="num">{{ openDay }}</dd></div>
         <div><dt>ID</dt><dd class="num">{{ song.id }}</dd></div>
+        <div v-if="checkedAt && cn?.status !== 'not_applicable'">
+          <dt>Wahlap</dt>
+          <dd class="num">{{ t(cn?.freshness === "cache" ? "rework.songDetail.cn.cached" : "rework.songDetail.cn.checked", { date: checkedAt }) }}</dd>
+        </div>
         <div v-if="song.subtitle"><dt>{{ t("rework.songDetail.facts.subtitle") }}</dt><dd>{{ song.subtitle }}</dd></div>
       </dl>
       <ul v-if="song.version?.length" class="versions" :aria-label="t('rework.songDetail.facts.versions')">

@@ -1,3 +1,4 @@
+import { getScoreChart, resolveCatalogSongId } from "../../services/content/songs";
 import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { H3Event } from "h3";
 import { createError, getHeader } from "h3";
@@ -11,7 +12,6 @@ import {
   readUserdata,
   rebuildUserdataAchievement,
   type EditableSongFields,
-  getChartComboMap,
   getCurrentBindingRow,
   withUserdataWriteLock,
   writeUserdataWithHistory
@@ -127,7 +127,8 @@ export const upsertManualScore = async (
   input: ManualScoreInput
 ) => {
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  const { songNo, level } = scoreIdentity(input.songNo, input.level);
+  const { songNo: inputId, level } = scoreIdentity(input.songNo, input.level);
+  const { songNo, notes } = await getScoreChart(inputId, level);
   const values = scoreValues(input.values);
   return edit(owner, taikoId, async () => {
     const userdata = await readUserdata(taikoId);
@@ -146,7 +147,6 @@ export const upsertManualScore = async (
       };
       songs.push(song);
     }
-    const notes = (await getChartComboMap()).get(String(songNo) + ":" + level);
     if (editScore(song, values, formatLocalTimestamp(), { created, notes })) {
       rebuildUserdataAchievement(userdata);
       await writeUserdataWithHistory(taikoId, userdata, "manual-score");
@@ -180,7 +180,8 @@ export const deleteManualScore = async (
 ) => {
   if (confirmed !== true) throw createError({ statusCode: 409, statusMessage: "删除成绩需要二次确认" });
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  const { songNo, level } = scoreIdentity(songNoInput, levelInput);
+  const { songNo: inputId, level } = scoreIdentity(songNoInput, levelInput);
+  const songNo = await resolveCatalogSongId(inputId);
   return edit(owner, taikoId, async () => {
     // The score page targets the current selection. Bot commands explicitly
     // address an owned manual account, independent of the Viewer selection.

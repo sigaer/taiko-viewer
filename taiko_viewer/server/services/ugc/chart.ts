@@ -1,3 +1,4 @@
+import { publishedId } from '../../infrastructure/da2/catalog.ts';
 import { createError } from 'h3';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { lookupChart } from '../../infrastructure/da2/community.ts';
@@ -41,7 +42,12 @@ export const resolveChart = async (
   options: { allowInactive?: boolean } = {}
 ): Promise<ResolvedUgcChart> => {
   const { songId, difficultyCode } = assertChartLookupInput(songIdInput, difficultyInput);
-  const row = postgresMode() ? await lookupChart(songId,difficultyCode) : await readChartRow(songId,difficultyCode);
+  // An old song ID can have its own chart and comments. Never shadow that row.
+  let row = postgresMode() ? await lookupChart(songId,difficultyCode) : await readChartRow(songId,difficultyCode);
+  if (!row && postgresMode()) {
+    const id = await publishedId(songId);
+    if (id !== songId) row = await lookupChart(id,difficultyCode);
+  }
   if (!row) throw createError({ statusCode: 404, statusMessage: "谱面不存在" });
   if (row.status !== "active" && !options.allowInactive) {
     throw createError({ statusCode: 410, statusMessage: "谱面当前不可用" });

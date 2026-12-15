@@ -1,6 +1,16 @@
 export type SongCatalogItem = {
   id: number;
   legacy_ids?: number[];
+  category?: string;
+  arcade_availability?: {
+    cn?: {
+      status: "available" | "absent" | "unknown" | "not_applicable";
+      observed_at?: string | null;
+      last_seen_at?: string;
+      freshness?: "live" | "cache" | "unavailable";
+      source?: string;
+    };
+  };
   resource_source?: 'ourtaiko';
   ourtaiko_difficulties?: { difficulty: number; side: 'single' | 'p1' | 'p2'; level: number }[];
   nijiiro_id?: number | null;

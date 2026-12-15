@@ -80,7 +80,7 @@ export function matchSongs<T extends MatchableSong>(
   for (const song of songs) {
     const titles = [song.song_name, song.song_name_jp].map(normalizeSearchText).filter(Boolean);
     const id = normalizeSearchText(song.id);
-    if (titles.includes(q) || id === q) {
+    if (titles.includes(q) || id === q || (Array.isArray(song.legacy_ids) && song.legacy_ids.some(value => normalizeSearchText(value) === q))) {
       out.push({ song, tier: MATCH_TIER.exact });
     } else if (titles.some((title) => title.startsWith(q))) {
       out.push({ song, tier: MATCH_TIER.prefix });

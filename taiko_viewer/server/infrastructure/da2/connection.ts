@@ -109,8 +109,10 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
       onnotice: () => {},
     });
   connections.set(domain, connection);
-  const writable = !acceptance || rollbackOnly || Boolean(pin && process.env.TAIKO_DA2_MODE === 'production'
-    && process.env.TAIKO_DA2_INTERNAL_RUN === run && process.env.NITRO_HOST === '127.0.0.1');
+  // A catalog read often spans metadata and multiple typed rows. Admin
+  // publications use the admin transaction, never this read snapshot.
+  const writable = rollbackOnly || (domain !== 'catalog' && (!acceptance || Boolean(pin && process.env.TAIKO_DA2_MODE === 'production'
+    && process.env.TAIKO_DA2_INTERNAL_RUN === run && process.env.NITRO_HOST === '127.0.0.1')));
   const isolation = rollbackOnly ? 'isolation level repeatable read read write'
     : writable ? 'isolation level read committed read write' : 'isolation level repeatable read read only';
   return (await connection.begin(isolation, async (sql) => {

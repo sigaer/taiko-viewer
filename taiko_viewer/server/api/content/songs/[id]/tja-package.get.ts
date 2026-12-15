@@ -3,7 +3,7 @@ import { preparePracticeWav, withPracticeWave } from "~/server/utils/practiceAud
 import { PassThrough } from "node:stream";
 import archiver from "archiver";
 import { sendStream, setHeader, getQuery } from "h3";
-import { getSongCatalog, resolveSongTjaBundleSource } from "~/server/services/content";
+import { findCatalogSong, resolveSongTjaBundleSource } from "~/server/services/content";
 
 const sanitizeFileNamePart = (value: string) =>
   String(value || "")
@@ -23,23 +23,21 @@ const buildContentDisposition = (fileName: string) => {
 };
 
 export default defineEventHandler(async (event) => {
-  const songId = Number(event.context.params?.id || 0);
-  if (!Number.isInteger(songId) || songId <= 0) {
+  let songId = Number(event.context.params?.id || 0);
+  if (!Number.isSafeInteger(songId) || songId <= 0) {
     throw createError({ statusCode: 400, statusMessage: "Invalid song ID", message: "歌曲 ID 无效" });
   }
 
-  const [songs, bundleSource] = await Promise.all([getSongCatalog(), resolveSongTjaBundleSource(songId)]);
+  const song = await findCatalogSong(songId);
+  if (!song) throw createError({ statusCode: 404, statusMessage: "Song not found", message: "歌曲不存在" });
+  songId = Number(song.id);
+  const bundleSource = await resolveSongTjaBundleSource(songId);
   if (!bundleSource) {
     throw createError({
       statusCode: 404,
       statusMessage: "TJA bundle unavailable",
       message: "未找到可下载的 TJA 资源包"
     });
-  }
-
-  const song = songs.find((item) => Number(item.id) === songId);
-  if (!song) {
-    throw createError({ statusCode: 404, statusMessage: "Song not found", message: "歌曲不存在" });
   }
 
   const lifetime = new AbortController();

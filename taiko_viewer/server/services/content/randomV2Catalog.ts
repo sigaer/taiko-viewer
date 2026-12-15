@@ -8,7 +8,7 @@ import {
 } from "../../../types/random-v2-rating.ts";
 import type { readRandomV2Files } from "./randomV2Files.ts";
 import { v2ChartIdentity } from "./v2ConstantsModel.ts";
-import { buildSongIdentityMap } from "../../domain/catalog-identity.ts";
+import { buildSongIdentityMap, canonicalSongId } from "../../domain/catalog-identity.ts";
 
 export function joinExperiment(
   data: Awaited<ReturnType<typeof readRandomV2Files>>,
@@ -116,13 +116,14 @@ export function queryExperiment(
     max = bound(q.max, Infinity);
   const pageSize = Math.min(100, Math.max(1, Math.floor(bound(q.pageSize, 25))));
   const page = Math.max(1, Math.floor(bound(q.page, 1)));
+  const songId = canonicalSongId(Number(q.songId), db.identities);
   const pool =
     q.songId && q.difficulty
-      ? [db.index.get(chartKey(Number(q.songId), String(q.difficulty)))].filter((x) => x !== undefined)
+      ? [db.index.get(chartKey(songId, String(q.difficulty)))].filter((x) => x !== undefined)
       : db.items;
   const rows = pool.filter(
     (r) =>
-      (!q.songId || r.songId === Number(q.songId)) &&
+      (!q.songId || r.songId === songId) &&
       (!q.difficulty || q.difficulty === r.difficulty) &&
       (!q.star || r.star === Number(q.star)) &&
       (!keyword ||
@@ -157,7 +158,7 @@ export function queryExperiment(
     items,
     missingReason:
       q.songId && q.difficulty && !rows.length
-        ? (db.skipped.get(chartKey(Number(q.songId), String(q.difficulty))) ?? "not_simulated")
+        ? (db.skipped.get(chartKey(songId, String(q.difficulty))) ?? "not_simulated")
         : null,
   };
 }
