@@ -110,7 +110,7 @@ BEGIN
  b:=target.binding_id;
  IF b IS NULL THEN
    IF (SELECT count(*) FROM identity.web_taiko_bindings WHERE run_id=r AND user_id=u)>=128
-   THEN RAISE EXCEPTION 'binding limit'; END IF;
+   THEN RAISE EXCEPTION 'binding limit' USING ERRCODE='TB412'; END IF;
    INSERT INTO identity.web_taiko_bindings(run_id,partition_key,id,user_id,taiko_id,source,is_current,
      verified_title,verified_titleplate_id,mydon_showcase_layout,created_at,updated_at)
    VALUES(r,'runtime',nextval('identity.taiko_binding_id_seq'),u,t,'wahlap',0,title,plate,'nickname',localtimestamp,localtimestamp)

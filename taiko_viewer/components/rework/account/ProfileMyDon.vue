@@ -47,7 +47,7 @@ const LAYOUTS: { value: MyDonShowcaseLayout; key: string }[] = [
       <ReworkState v-else-if="pending" kind="loading" compact :lines="5" />
       <ReworkState v-else-if="!imageUrl && !failed && !showcase?.hasUserdata" kind="empty" compact :title="p('showcaseNeedUserdata')" />
       <div v-else-if="imageUrl && !imageFailed" class="mydon-frame">
-        <img :src="imageUrl" :alt="p('myDon')" class="mydon-image" decoding="async" @error="emit('imageError')" />
+        <img :key="imageUrl" :src="imageUrl" :alt="p('myDon')" class="mydon-image" decoding="async" @error="emit('imageError')" />
       </div>
       <ReworkState v-else kind="empty" compact :title="p('myDonFailed')" />
     </div>

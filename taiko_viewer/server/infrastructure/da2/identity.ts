@@ -105,16 +105,16 @@ export const identity = {
 
   async binding(userId: number): Promise<BindingRow | null> {
     return transaction('identity', async (sql, run) => {
-      const rows = await sql`SELECT b.*,m.nickname AS display_name, count(*) OVER() AS binding_count,
+      const rows = await sql`SELECT b.*,m.nickname AS display_name,
         EXISTS (SELECT FROM identity.web_taiko_binding_revocations r WHERE r.run_id=b.run_id AND r.binding_id=b.id) AS revoked
         FROM identity.web_taiko_bindings b JOIN identity.web_user_accounts a ON b.run_id=a.run_id AND b.user_id=a.id
         LEFT JOIN identity.taiko_manual_accounts m ON m.run_id=b.run_id AND m.taiko_id=b.manual_account_id
         WHERE b.run_id=${run} AND b.user_id=${numericId(userId)}
-        ORDER BY b.is_current DESC,b.id LIMIT 2`;
+          AND b.is_current=1 LIMIT 2`;
       if (!rows.length || rows[0].revoked) return null;
-      if (Number(rows[0].binding_count) > 128 || Number(rows[1]?.is_current))
+      if (rows.length !== 1)
         throw Error('Ambiguous current binding');
-      const { run_id, partition_key, revoked, binding_count, ...row } = rows[0];
+      const { run_id, partition_key, revoked, ...row } = rows[0];
       return {
         ...row,
         id: numericId(row.id),

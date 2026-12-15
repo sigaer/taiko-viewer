@@ -1,5 +1,5 @@
 import { product } from '../infrastructure/da2/product.ts';
-import { closePostgres,postgresMode,requireTarget,transaction } from "../infrastructure/da2/connection.ts";
+import { closePostgres,postgresMode,requireTarget } from "../infrastructure/da2/connection.ts";
 import { identity } from "../infrastructure/da2/identity.ts";
 import { validateAccountSchema, clearAccountSchemaValidation, type AccountSchemaScope } from "./account-schema-runtime";
 import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
@@ -72,5 +72,5 @@ export const closeAccountDb = async () => {
 
 /** Runtime validation is read-only. Administrative schema changes are explicit. */
 export const ensureAccountSchema = (scope: AccountSchemaScope = "legacy") =>
-  postgresMode() ? transaction("identity", async () => {}) : validateAccountSchema(getAccountDb(), scope);
+  postgresMode() ? Promise.resolve(requireTarget()) : validateAccountSchema(getAccountDb(), scope);
 export type DbRow<T> = T & RowDataPacket;

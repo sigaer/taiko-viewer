@@ -108,7 +108,7 @@ const scoreSongPath = (row: SongRow) => row.isCustom || !catalogSongIds.value.ha
 
 const profileRead = useAsyncData<ProfilePayload>(
   `account-song-profile:${identity.value}`,
-  async (_app, { signal }) => { const context = identity.value; return { ...await apiFetch<ProfilePayload>("/api/account/bindings", { signal, retry: 0 }), identity: context }; },
+  async (_app, { signal }) => { const context = identity.value; return { ...await apiFetch<ProfilePayload>("/api/account/bindings?summary=1", { signal, retry: 0 }), identity: context }; },
   { lazy: true, default: () => ({ bindings: [], currentBinding: null }) }
 );
 const { data: profileData, error: profileError, status: profileStatus, refresh: refreshProfile, clear: clearProfile } = profileRead;

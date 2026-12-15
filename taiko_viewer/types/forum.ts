@@ -146,6 +146,7 @@ export type ForumMeSummary = {
     updatedAt: string;
   } | null;
   pendingBinding: {
+    verificationId?: number;
     taikoId: string;
     originalTitle: string;
     originalTitleplateId: number;

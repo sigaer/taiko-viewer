@@ -55,11 +55,11 @@ test('image and selector keep the active binding, layout and saved slot order', 
 
 test('layout-only saves preserve slots and stale updates abort before deletion', async () => {
   const state = globalThis.myDon;
-  state.rows.push(slots,{count:1},{count:0});
+  state.rows.push(slots,[{owned:true}],{count:1},[{owned:true}],{count:0});
   state.responses.push(options,options);
   await updateMyDonShowcaseSettings(9,undefined,'nickname');
   await assert.rejects(updateMyDonShowcaseSettings(9,['B'],'full'),{statusCode:409});
-  assert.equal(state.queries.length,3);
+  assert.equal(state.queries.length,5);
   assert.ok(state.queries.every(([sql]) => !sql.includes('DELETE')));
 });
 
@@ -72,4 +72,10 @@ test('missing worker data and binding changes cannot produce a successful empty 
   state.current = {...binding,id:2};
   await assert.rejects(getMyDonShowcaseSettings(9),{statusCode:409});
   assert.equal(state.calls.length,2);
+});
+
+test('a late image request cannot render the newly selected binding under the old URL', async () => {
+  await assert.rejects(getMyDonImageBuffer(9, '2'), {statusCode:409});
+  assert.deepEqual(globalThis.myDon.queries, []);
+  assert.deepEqual(globalThis.myDon.calls, []);
 });

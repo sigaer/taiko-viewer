@@ -16,9 +16,10 @@ export function profileSnapshot(userId: number) {
       FROM identity.web_taiko_bindings b LEFT JOIN identity.taiko_manual_accounts m
       ON m.run_id=b.run_id AND m.taiko_id=b.manual_account_id
       WHERE b.run_id=${run} AND b.user_id=${user} ORDER BY b.is_current DESC,b.id LIMIT 129`;
-    if (rows.length > 128 || rows.some((r) => r.revoked) || Number(rows[1]?.is_current))
+    if (rows.length > 128 || rows.some((r) => r.revoked) ||
+        (rows.length && rows.filter(r => Number(r.is_current) === 1).length !== 1))
       throw Error('Unresolved profile identity');
-    const [pending] = await sql`SELECT taiko_id,original_title,original_titleplate_id,
+    const [pending] = await sql`SELECT id,taiko_id,original_title,original_titleplate_id,
       expires_at AT TIME ZONE 'Asia/Shanghai' AS expires_at FROM identity.web_taiko_binding_verifications
       WHERE run_id=${run} AND user_id=${user} AND expires_at>localtimestamp`;
     const [qq] = await sql`SELECT qq_number,status,verified_at AT TIME ZONE 'Asia/Shanghai' AS verified_at,

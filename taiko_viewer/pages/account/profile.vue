@@ -98,7 +98,7 @@ const copy = computed(() => (void locale.value, Object.fromEntries(
 
 const { data, pending, refresh } = useAsyncData<ProfilePayload>(
   "account-profile",
-  () => apiFetch("/api/account/profile"),
+  (_app, { signal }) => apiFetch("/api/account/profile", { signal }),
   {
     default: () => ({
       user: {
@@ -126,6 +126,7 @@ const profile = computed(() => data.value);
 // A response belongs to the account, challenge and input that started it.
 // Cancellation does not roll back a server operation that already committed.
 const bindingGeneration = useState("account-binding-generation", () => 0);
+let displayedBinding = bindingGeneration.value;
 type BindingAction = {
   controller: AbortController;
   context: string;
@@ -219,7 +220,7 @@ const {
   refresh: refreshMyDonShowcase
 } = useAsyncData<MyDonShowcasePayload>(
   "account-mydon-showcase",
-  () => apiFetch("/api/account/my-don/showcase"),
+  (_app, { signal }) => apiFetch("/api/account/my-don/showcase", { signal }),
   {
     default: () => ({
       bindingId: null,
@@ -319,15 +320,22 @@ const getShowcaseSlotOptions = (slotIndex: number) => {
   );
 };
 
+watch(myDonUrl, () => { myDonErrored.value = false; }, { flush: "sync" });
 const refreshProfile = async () => {
   // Manual detach/delete also increments the score generation. Refresh the
   // binding before the image can be requested with the new generation.
   displayedGeneration = scoreGeneration.value;
-  myDonTick.value += 1;
-  myDonErrored.value = false;
+  displayedBinding = bindingGeneration.value;
+  const before = profile.value?.currentBinding?.id;
   await Promise.all([refresh(), refreshMyDonShowcase()]);
+  if (before === profile.value?.currentBinding?.id) myDonTick.value++;
   await fetchCurrentUser(true).catch(() => {});
 };
+
+// A second tab may have selected a new binding while a read was in flight.
+watch(useState("account-other-tab", () => 0), () => {
+  if (accountUser.value) void refreshProfile().catch(() => {});
+});
 
 const persistMyDonShowcase = async (
   titleNames: string[] | undefined,
@@ -342,6 +350,7 @@ const persistMyDonShowcase = async (
       method: "POST",
       body
     });
+    if (payload.bindingId !== profile.value?.currentBinding?.id) return;
     myDonShowcaseData.value = payload;
     applyShowcaseSelection(payload.selectedTitles);
     myDonShowcaseLayout.value = payload.layoutMode;
@@ -458,10 +467,16 @@ const runManualAction = async (body: Record<string, unknown>) => {
   }
 };
 
+let draftCreation: { nickname: string; user: number; requestId: string } | undefined;
 const createManual = async () => {
-  if (!manualNickname.value.trim()) return;
-  const result = await runManualAction({ action: "create", nickname: manualNickname.value.trim() });
+  const nickname = manualNickname.value.trim();
+  const user = profile.value?.user.id;
+  if (!nickname || !user || manualLoading.value) return;
+  if (draftCreation?.nickname !== nickname || draftCreation.user !== user)
+    draftCreation = { nickname, user, requestId: crypto.randomUUID().replaceAll("-", "") };
+  const result = await runManualAction({ action: "create", nickname, requestId: draftCreation.requestId });
   if (!result) return;
+  draftCreation = undefined;
   manualNickname.value = "";
   ElMessage.success(copy.value.manualCreated);
   await refreshProfile();
@@ -569,7 +584,7 @@ const confirmBinding = async (taikoId?: string | null) => {
   try {
     await apiFetch("/api/account/bindings/confirm", {
       method: "POST",
-      body: { taikoId: target },
+      body: { taikoId: target, verificationId: profile.value?.pendingBinding?.verificationId },
       signal: action.controller.signal,
       onResponse: ({ response }) => {
         action.acceptsOwnGeneration = response.ok && ownsBindingAction(action);
@@ -594,7 +609,7 @@ const confirmBinding = async (taikoId?: string | null) => {
 
 const switchBinding = async (bindingId: number) => {
   const binding = profile.value?.bindings.find((item) => item.id === bindingId);
-  if (binding?.isCurrent || switchingId.value === bindingId) return;
+  if (!binding || binding.isCurrent || switchingId.value !== null) return;
   switchingId.value = bindingId;
   try {
     await apiFetch("/api/account/bindings/current", {
@@ -743,7 +758,7 @@ const profileFailed = computed(() => !pending.value && Boolean(profileError.valu
 watch(sessionExpired, (expired) => { if (expired) void fetchCurrentUser(true).catch(() => {}); });
 // The page is kept alive: coming back after signing in again (or after a failed read) re-reads with the page's own
 // refreshProfile(), instead of showing the cached sign-in prompt / failure. A successful page is not re-read (as before).
-onActivated(() => { if (sessionExpired.value || profileFailed.value || displayedGeneration !== scoreGeneration.value) void refreshProfile().catch(() => {}); });
+onActivated(() => { if (sessionExpired.value || profileFailed.value || displayedGeneration !== scoreGeneration.value || displayedBinding !== bindingGeneration.value) void refreshProfile().catch(() => {}); });
 
 const profileSections = computed(() => [
   { id: PROFILE_SECTIONS.identity, label: copy.value.sectionIdentity },

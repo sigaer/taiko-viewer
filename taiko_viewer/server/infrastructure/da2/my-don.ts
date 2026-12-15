@@ -11,7 +11,7 @@ export function readShowcase(binding: BindingRow) {
       LEFT JOIN identity.web_taiko_binding_mydon_showcase_titles t
         ON t.run_id=b.run_id AND t.binding_id=b.id
       WHERE b.run_id=${run} AND b.user_id=${binding.user_id} AND b.id=${binding.id}
-        AND b.taiko_id=${binding.taiko_id} AND NOT EXISTS (
+        AND b.taiko_id=${binding.taiko_id} AND b.is_current=1 AND NOT EXISTS (
           SELECT FROM identity.web_taiko_binding_revocations r WHERE r.run_id=b.run_id AND r.binding_id=b.id)
       ORDER BY t.slot_index,t.id`;
     if (!rows.length) throw changed();
@@ -28,10 +28,8 @@ export function replaceShowcase(binding: BindingRow, titles: string[] | null, la
     if (!target.owned) throw changed();
     const changedRows = await sql`UPDATE identity.web_taiko_bindings b SET mydon_showcase_layout=${layout}
       WHERE b.run_id=${run} AND b.user_id=${binding.user_id} AND b.id=${binding.id}
-        AND b.taiko_id=${binding.taiko_id} AND b.is_current=${binding.is_current}
+        AND b.taiko_id=${binding.taiko_id} AND b.is_current=1
         AND b.mydon_showcase_layout=${binding.mydon_showcase_layout}
-        AND b.id=(SELECT id FROM identity.web_taiko_bindings WHERE run_id=${run}
-          AND user_id=${binding.user_id} ORDER BY is_current DESC,id LIMIT 1)
         AND NOT EXISTS (SELECT FROM identity.web_taiko_binding_revocations r
           WHERE r.run_id=b.run_id AND r.binding_id=b.id)`;
     if (changedRows.count !== 1) throw changed();

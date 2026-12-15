@@ -109,67 +109,40 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
       onnotice: () => {},
     });
   connections.set(domain, connection);
-  return (await connection.begin(async (sql) => {
-    if (acceptance) {
-      const internal = database === 'taiko_da2' && pin && process.env.TAIKO_DA2_MODE === 'production'
-        && process.env.TAIKO_DA2_INTERNAL_RUN === run && process.env.NITRO_HOST === '127.0.0.1';
-      const writable = rollbackOnly || internal || (pin && ['taiko_da2_wave4', 'taiko_da2_wave5'].includes(database));
-      if (rollbackOnly) await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE`;
-      else if (writable) await sql`SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE`;
-      else await sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`;
-      const [server] = await sql`SELECT current_database() AS db, current_setting('cluster_name') AS cluster,
-        current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login,
-        current_setting('transaction_read_only') AS ro`;
-      if (
-        server.db !== database ||
-        server.cluster !== 'taiko-da2' ||
-        server.listeners !== '' ||
-        server.addr !== null ||
-        server.login !== 'taiko_viewer' ||
-        server.ro !== (writable ? 'off' : 'on')
-      )
-        throw Error('Unexpected DA2 acceptance cluster');
-    } else {
+  const writable = !acceptance || rollbackOnly || Boolean(pin && process.env.TAIKO_DA2_MODE === 'production'
+    && process.env.TAIKO_DA2_INTERNAL_RUN === run && process.env.NITRO_HOST === '127.0.0.1');
+  const isolation = rollbackOnly ? 'isolation level repeatable read read write'
+    : writable ? 'isolation level read committed read write' : 'isolation level repeatable read read only';
+  return (await connection.begin(isolation, async (sql) => {
+    if (!acceptance) {
       const [server] = await sql`SELECT current_database() AS db, current_setting('data_directory') AS directory,
-      current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login`;
-      if (
-        server.db !== database ||
-        server.directory !== host + '/db' ||
-        server.listeners !== '' ||
-        server.addr !== null ||
-        server.login !== 'da2_admin'
-      )
-        throw Error('Unexpected DA2 cluster');
+        current_setting('listen_addresses') AS listeners, inet_server_addr() AS addr, session_user AS login`;
+      if (server.db !== database || server.directory !== host + '/db' || server.listeners !== ''
+          || server.addr !== null || server.login !== 'da2_admin') throw Error('Unexpected DA2 cluster');
     }
-    if (domain === 'identity') await sql`SET LOCAL ROLE da2_identity_app`;
-    else if (domain === 'product') await sql`SET LOCAL ROLE da2_product_app`;
-    else if (domain === 'annual') await sql`SET LOCAL ROLE da2_annual_app`;
-    else if (domain === 'catalog') await sql`SET LOCAL ROLE da2_catalog_app`;
-    else if (domain === 'community') await sql`SET LOCAL ROLE da2_community_app`;
-    else if (domain === 'ugc') await sql`SET LOCAL ROLE da2_ugc_app`;
-    else if (domain === 'control') await sql`SET LOCAL ROLE da2_control_app`;
-    else if (domain === 'admin') await sql`SET LOCAL ROLE da2_admin_app`;
-    else throw Error('Unsupported DA2 domain');
-    if (pin) {
-      const [identity] = await sql`SELECT da2_endpoint.system_id() AS id`;
-      const [grant] = await sql`SELECT da2_endpoint.authorized_run()::text AS id`;
-      if (grant?.id !== run) throw Error('DA2 business grant mismatch');
-      if (identity?.id !== pin) throw Error('DA2 production system identifier mismatch');
-    }
-    await sql`SET LOCAL search_path = pg_catalog`;
-    await sql`SET LOCAL TIME ZONE 'Asia/Shanghai'`;
-    await sql`SELECT set_config('taiko.run_id',${run},true)`;
-    // The migration lead activates the private run explicitly. A partial/quarantined run cannot serve.
-    const [state] = await sql`SELECT bool_and(status='verified') AS healthy,
-        bool_or(partition_key='runtime') AS active FROM ${sql(domain + '.partition')} JOIN ${sql(domain + '.migration_run')} USING(run_id)
-        WHERE run_id=${run} AND source_system='runtime'`;
-    if (!state?.healthy || !state.active) throw Error('Unverified DA2 run');
-    if (acceptance) {
-      const [match] =
-        await sql`SELECT schema_version=(SELECT max(version) FROM ${sql(domain + '.schema_history')}) AS current
-        FROM ${sql(domain + '.migration_run')} WHERE run_id=${run}`;
-      if (!match?.current) throw Error('DA2 schema mismatch');
-    }
+    const role = 'da2_' + domain + '_app';
+    if (!['identity','product','annual','catalog','community','ugc','admin','control'].includes(domain))
+      throw Error('Unsupported DA2 domain');
+    await sql`SET LOCAL ROLE ${sql(role)}`;
+    // Set the transaction scope before querying RLS-protected tables. Keep the
+    // dynamic grant, role and active run check on every checkout of a pooled client.
+    const [server] = await sql`SELECT set_config('taiko.run_id',${run},true),
+      set_config('search_path','pg_catalog',true),set_config('TimeZone','Asia/Shanghai',true),
+      current_user AS role,current_database() AS db,current_setting('cluster_name') AS cluster,
+      current_setting('listen_addresses') AS listeners,inet_server_addr() AS addr,session_user AS login,
+      current_setting('transaction_read_only') AS ro
+      ${pin ? sql`,da2_endpoint.system_id() AS pin,da2_endpoint.authorized_run()::text AS grant_id` : sql``}`;
+    if (server.role !== role || (acceptance && (server.db !== database || server.cluster !== 'taiko-da2'
+        || server.listeners !== '' || server.addr !== null || server.login !== 'taiko_viewer'
+        || server.ro !== (writable ? 'off' : 'on')))) throw Error('Unexpected DA2 service identity');
+    if (pin && (server.grant_id !== run || server.pin !== pin)) throw Error('DA2 business grant mismatch');
+    const [state] = await sql`SELECT 1 FROM ${sql(domain + '.migration_run')} r
+      WHERE run_id=${run} AND source_system='runtime'
+        AND EXISTS(SELECT FROM ${sql(domain + '.partition')} p
+          WHERE p.run_id=r.run_id AND partition_key='runtime' AND status='verified')
+        AND NOT EXISTS(SELECT FROM ${sql(domain + '.partition')} p WHERE p.run_id=r.run_id AND status<>'verified')
+        ${acceptance ? sql`AND schema_version=(SELECT max(version) FROM ${sql(domain + '.schema_history')})` : sql``}`;
+    if (!state) throw Error('Unverified DA2 run');
     return action(sql, run);
   })) as T;
 }

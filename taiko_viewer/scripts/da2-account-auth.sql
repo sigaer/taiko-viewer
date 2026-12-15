@@ -85,6 +85,10 @@ BEGIN
     ORDER BY b.is_current DESC,b.slot_index,b.row_id
   LOOP
     PERFORM pg_advisory_xact_lock(hashtextextended(r::text||'/source/'||legacy.id,0));
+    IF (SELECT count(*) FROM identity.web_taiko_bindings WHERE run_id=r AND user_id=u)>=128 THEN
+      skipped_count := skipped_count+1;
+      CONTINUE;
+    END IF;
     make_current := NOT current_exists AND legacy.is_current=1;
     INSERT INTO identity.web_taiko_bindings(run_id,partition_key,id,user_id,taiko_id,source,is_current,
       mydon_showcase_layout,created_at,updated_at)

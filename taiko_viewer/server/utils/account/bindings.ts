@@ -29,10 +29,10 @@ export const startBindingVerification = async (userId: number, taikoIdInput: unk
   return prepareViewerBindingVerification(userId, taikoId, readBindingTitle, BIND_VERIFY_TTL_MS);
 };
 
-export const confirmBindingVerification = (userId: number, taikoIdInput: unknown) => {
+export const confirmBindingVerification = (userId: number, taikoIdInput: unknown, verificationId?: unknown) => {
   const taikoId = normalizeTaikoId(taikoIdInput);
   ensureNonEmpty(taikoId, "请输入鼓众广场 ID");
-  return confirmViewerBindingVerification(userId, taikoId, readBindingTitle);
+  return confirmViewerBindingVerification(userId, taikoId, readBindingTitle, verificationId);
 };
 
 export const switchCurrentBinding = (userId: number, bindingIdInput: unknown) =>

@@ -115,7 +115,7 @@ export const useHomeState = () => {
           authenticated: Boolean(accountUser.value),
           user: accountUser.value ? (accountUser.value as unknown as Record<string, unknown>) : null
         }),
-        binding: () => { if (!current()) throw new Error("stale-home-request"); return apiFetch("/api/account/bindings"); },
+        binding: () => { if (!current()) throw new Error("stale-home-request"); return apiFetch("/api/account/bindings?summary=1"); },
         scores: () => {
           if (!current()) throw new Error("stale-home-request");
           return apiFetch("/api/account/songs", {

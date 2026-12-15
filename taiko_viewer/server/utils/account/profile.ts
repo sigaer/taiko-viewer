@@ -25,9 +25,10 @@ export async function getAccountProfile(userId: number) {
   const snapshot = await profileSnapshot(userId);
   if (!snapshot) throw createError({ statusCode: 404, statusMessage: "用户不存在" });
   const { account, bindings: rows, pending, qq } = snapshot;
-  const expected = rows[0] && captureBindingIdentity(rows[0]);
+  const selected = rows.find(row => row.is_current === 1);
+  const expected = selected && captureBindingIdentity(selected);
   const bindings = rows.map(sanitizeBinding);
-  const current = bindings[0] || null;
+  const current = bindings.find(binding => binding.isCurrent) || null;
   const prove = async () => {
     const fresh = await identity.binding(userId);
     if (expected) assertBindingIdentity(expected, fresh);
@@ -41,7 +42,7 @@ export async function getAccountProfile(userId: number) {
     return {
       user: { ...sanitizePublicUser(account), titles: titles.get(userId) || [] },
       bindings, currentBinding,
-      pendingBinding: pending ? { taikoId: pending.taiko_id, originalTitle: pending.original_title,
+      pendingBinding: pending ? { verificationId: Number(pending.id), taikoId: pending.taiko_id, originalTitle: pending.original_title,
         originalTitleplateId: pending.original_titleplate_id, expiresAt: toIso(pending.expires_at) } : null,
       qqBinding: qq ? { qqNumber: qq.qq_number, status: qq.status,
         verifiedAt: qq.verified_at ? toIso(qq.verified_at) : null, createdAt: toIso(qq.created_at) } : null,

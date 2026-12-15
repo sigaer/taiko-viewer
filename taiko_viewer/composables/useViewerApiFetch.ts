@@ -8,6 +8,7 @@ const createLocaleHeaders = (baseHeaders: HeadersInit | undefined, locale: strin
 
 export const useViewerApiFetch = () => {
   const { locale } = useI18n();
+  const nuxt = useNuxtApp();
   const requestHeaders = import.meta.server ? useRequestHeaders(["cookie", "accept-language"]) : undefined;
 
   // Binding mutations invalidate the Home resolver without adding a Goal GET.
@@ -21,18 +22,22 @@ export const useViewerApiFetch = () => {
       ...options,
       headers: createLocaleHeaders(options.headers || requestHeaders, locale.value)
     });
-    if (options.method && String(options.method).toUpperCase() !== "GET" && typeof request === "string" && /^\/api\/account\/(bindings|manual|qq)(?:\/|$)/.test(request)) {
-      homeResolvedUserId.value = null;
-      bindingGeneration.value += 1;
+    if (typeof request === "string" && options.method && String(options.method).toUpperCase() !== "GET") {
+      const manual = request === "/api/account/manual";
+      const action = manual ? (options.body as { action?: string })?.action : undefined;
+      const binding = /^\/api\/account\/(bindings|qq)(?:\/|$)/.test(request)
+        || (manual && ["create", "claim", "detach", "delete-account", "rename"].includes(action || ""));
+      const sync = /^\/api\/account\/sync(?:\/|$)/.test(request);
+      const score = sync || request.startsWith("/api/account/songs/")
+        || action === "score-upsert" || action === "score-delete";
+      if (binding || score || request === "/api/account/growth/goal/evaluate-current") {
+        homeResolvedUserId.value = null;
+        if (binding) bindingGeneration.value++;
+        if (sync || request.endsWith("/evaluate-current")) homeGeneration.value++;
+        if (score || (binding && manual)) scoreGeneration.value++;
+        if (import.meta.client && (binding || score)) nuxt.$notifyAccountChange?.(binding ? "bindings" : "scores");
+      }
     }
-    // A completed sync request invalidates the cached score-presence check.
-    // Its response still determines success/failure in the existing sync UI.
-    if (options.method && String(options.method).toUpperCase() !== "GET" && typeof request === "string" && (/^\/api\/account\/sync(?:\/|$)/.test(request) || request === "/api/account/growth/goal/evaluate-current")) {
-      homeResolvedUserId.value = null;
-      homeGeneration.value += 1;
-    }
-    if (typeof request === "string" && options.method && String(options.method).toUpperCase() !== "GET"
-      && /^\/api\/account\/(sync|songs|manual)(?:\/|$)/.test(request)) scoreGeneration.value += 1;
     return result;
   };
 };

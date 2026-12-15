@@ -1,16 +1,13 @@
 import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs';
 
+let checkedSocket = false;
+
 export function acceptanceTarget() {
   const env = process.env;
   const host = '/run/taiko-da2-pg';
   const port = 55432;
-  const writing = env.TAIKO_DA2_WRITE_TRIAL !== undefined;
-  const browser = env.TAIKO_DA2_WRITE_TRIAL === 'wave5';
-  const trialRun = browser ? 'b19487b5-992e-466c-8851-c7fab839db21' : 'e417d258-bd3e-47da-8b61-2bb15e43e03b';
-  if (writing && ((!browser && env.TAIKO_DA2_WRITE_TRIAL !== 'wave4') || env.TAIKO_DA2_MODE !== 'production'
-      || env.TAIKO_DA2_RUN_ID !== trialRun || env.NITRO_HOST !== '127.0.0.1'))
-    throw Error('Invalid write trial');
-  const database = browser ? 'taiko_da2_wave5' : writing ? 'taiko_da2_wave4' : 'taiko_da2';
+  if (env.TAIKO_DA2_WRITE_TRIAL !== undefined) throw Error('Trial databases are retired');
+  const database = 'taiko_da2';
   const pin = env.TAIKO_DA2_SYSTEM_ID;
   const run = env.TAIKO_DA2_RUN_ID || '';
   if (
@@ -21,11 +18,12 @@ export function acceptanceTarget() {
     env.NODE_ENV !== 'production' ||
     Object.keys(env).some((k) => /^(DA2_TEST_|TAIKO_DB_|PG|TAIKO_ALLOW_TEST_DB_MUTATION$)/.test(k)) ||
     !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/.test(run) ||
-    realpathSync(host) !== host ||
+    (!checkedSocket && (realpathSync(host) !== host ||
     (statSync(host).mode & 0o007) !== 0 ||
-    !statSync(host + '/.s.PGSQL.' + port).isSocket()
+    !statSync(host + '/.s.PGSQL.' + port).isSocket()))
   )
     throw Error('Invalid DA2 acceptance environment');
+  checkedSocket = true;
   return { host, port, database, run, pin, key: JSON.stringify([host, port, database, run, pin]), acceptance: true };
 }
 

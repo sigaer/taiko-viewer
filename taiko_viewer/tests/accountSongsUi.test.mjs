@@ -8,17 +8,17 @@ import ts from 'typescript';
 import {component,mount} from './fixtures/batch2ComponentHarness.mjs';
 const settle=async()=>{for(let i=0;i<12;i++)await nextTick();};
 async function fixture(fn){
- const keys=['useState','useI18n','useLocalePath','useViewerApiFetch','useViewerSeo','definePageMeta','useAsyncData','useAccountRequestGuard','__batch2Messages','useAccountDataRefresh'];const before=new Map(keys.map(k=>[k,globalThis[k]]));
+ const keys=['useNuxtApp','useState','useI18n','useLocalePath','useViewerApiFetch','useViewerSeo','definePageMeta','useAsyncData','useAccountRequestGuard','__batch2Messages','useAccountDataRefresh'];const before=new Map(keys.map(k=>[k,globalThis[k]]));
  const states=new Map([['account-user',ref({id:1})],['account-binding-generation',ref(0)]]),pending=[],messages=[],emits=[],readCalls=[],readRequests=[],held=new Set();
  let firstProfileHook=null;
  let confirmResolve,failRead=false,failCatalog=false,current={id:1,taikoId:'synthetic-A',isManual:false,source:'wahlap'};
  const row={songNo:1455,level:4,title:'Synthetic',titleJp:'Synthetic',highScore:980000,bestScoreRank:5,goodCnt:700,okCnt:7,ngCnt:1,poundCnt:25,stageCnt:12,clearCnt:10,fullComboCnt:3,dondafulComboCnt:0,comboCnt:700,isLocked:false};
- Object.assign(globalThis,{useAccountDataRefresh,useState:(k,init)=>{if(!states.has(k))states.set(k,ref(init?.()));return states.get(k);},useI18n:()=>({t:k=>k,locale:ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},__batch2Messages:{ElMessage:{success:m=>messages.push(['success',m]),error:m=>messages.push(['error',m])},ElMessageBox:{confirm:()=>new Promise(resolve=>{confirmResolve=resolve;})}}});
+ Object.assign(globalThis,{useAccountDataRefresh,useState:(k,init)=>{if(!states.has(k))states.set(k,ref(init?.()));return states.get(k);},useNuxtApp:()=>({}),useI18n:()=>({t:k=>k,locale:ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},__batch2Messages:{ElMessage:{success:m=>messages.push(['success',m]),error:m=>messages.push(['error',m])},ElMessageBox:{confirm:()=>new Promise(resolve=>{confirmResolve=resolve;})}}});
  globalThis.useViewerApiFetch=()=>async(path,options={})=>{
   if(options.method)return new Promise((resolve,reject)=>pending.push({path,options,resolve,reject}));
   readCalls.push(path);
   if(held.has(path))return new Promise((resolve,reject)=>readRequests.push({path,options,resolve,reject}));
-  if(path==='/api/account/bindings'){const hook=firstProfileHook;firstProfileHook=null;hook?.();return {bindings:[current],currentBinding:current};}
+  if(path==='/api/account/bindings?summary=1'){const hook=firstProfileHook;firstProfileHook=null;hook?.();return {bindings:[current],currentBinding:current};}
   if(path==='/api/content/songs'){if(failCatalog)throw {statusCode:503,data:{message:'Synthetic catalog failure'}};return {songs:[{id:1455,song_name:'Synthetic',level_4:10}]};}
   if(failRead)throw {statusCode:503,data:{message:'Synthetic scores failure'}};
   return {currentBinding:current,total:1,page:1,pageSize:25,items:[{...row}]};
@@ -82,7 +82,7 @@ test('manual create/edit completes before its own real API generation broadcast,
   for(const mode of ['edit','create']){
    props.mode=mode;props.modelValue=true;await settle();if(mode==='create')m.handleCatalogSelect({song});
    const generation=states.get('account-binding-generation').value,events=emits.length,op=m.submit();assert.equal(pending[0].path,'/api/account/manual');assert.equal(pending[0].options.body.action,'score-upsert');pending.shift().resolve({});await op;
-   assert.equal(states.get('account-binding-generation').value,generation+1);assert.equal(emits.length,events+1);assert.equal(props.modelValue,false);assert.equal(m.saving,false);assert.equal(messages.at(-1)[0],'success');
+   assert.equal(states.get('account-binding-generation').value,generation);assert.equal(states.get('account-score-generation').value,mode==='edit'?1:2);assert.equal(emits.length,events+1);assert.equal(props.modelValue,false);assert.equal(m.saving,false);assert.equal(messages.at(-1)[0],'success');
   }
   props.mode='edit';props.modelValue=true;await settle();let op=m.submit(),late=pending.shift(),count=messages.length,events=emits.length;states.get('account-binding-generation').value++;late.resolve({});await op;assert.equal(messages.length,count);assert.equal(emits.length,events);
   props.modelValue=false;await settle();props.modelValue=true;await settle();const generation=states.get('account-binding-generation').value;op=m.submit();pending.shift().reject({data:{statusMessage:'Synthetic manual save failure'}});await op;assert.equal(states.get('account-binding-generation').value,generation);assert.equal(m.saving,false);assert.equal(messages.at(-1)[1],'Synthetic manual save failure');
@@ -104,7 +104,7 @@ test('scores invalidate on sync generation, defer cached reads and reload the cu
  deactivate();states.get('account-home-generation').value++;await settle();assert.equal(m.rows.length,0);assert.equal(m.profileStatus,'idle');assert.equal(readCalls.length,before);
  binding({id:2,taikoId:'synthetic-B',isManual:false,source:'wahlap'});states.get('account-binding-generation').value++;
  activate();await settle();assert.equal(m.currentBinding.id,2);assert.equal(m.rows.length,1);assert.equal(m.resultReady,true);
- const data=m.songsData;activate();await settle();assert.equal(m.songsData,data,'unchanged activation retains its current result');assert.deepEqual(readCalls.slice(before),['/api/account/bindings','/api/account/songs']);
+ const data=m.songsData;activate();await settle();assert.equal(m.songsData,data,'unchanged activation retains its current result');assert.deepEqual(readCalls.slice(before),['/api/account/bindings?summary=1','/api/account/songs']);
 }));
 
 test('late scores cannot replace the refreshed current account and binding after sync',async()=>fixture(async({mount,states,held,readRequests,row})=>{
@@ -120,7 +120,7 @@ test('late scores cannot replace the refreshed current account and binding after
 test('sync during initial score-page setup recovers current data without leaving a stale profile',async()=>fixture(async({mount,states,onFirstProfile,readCalls})=>{
  onFirstProfile(()=>{states.get('account-home-generation').value++;});
  const m=await mount('pages/account/songs.vue');await settle();assert.equal(m.resultReady,true);assert.equal(m.rows.length,1);
- assert.equal(readCalls.filter(p=>p==='/api/account/bindings').length,2);
+ assert.equal(readCalls.filter(p=>p==='/api/account/bindings?summary=1').length,2);
 }));
 
 test('leaving scores cancels only its GET; catalog and a submitted score write survive', async () => fixture(async ({ mount, pending, held, readRequests, deactivate, activate }) => {

@@ -174,7 +174,9 @@ export const updateMyDonShowcaseSettings = async (
   };
 };
 
-export const getMyDonImageBuffer = (userId: number) => withPersonalScoreRead(userId, async binding => {
+export const getMyDonImageBuffer = (userId: number, expected?: unknown) => withPersonalScoreRead(userId, async binding => {
+  if (expected !== undefined && String(expected) !== String(binding.id))
+    throw createError({statusCode: 409, statusMessage: "profile-changed"});
   const {layout, titles} = await readShowcase(binding);
   const selected = dedupeTitleNames(titles).slice(0, MAX_MY_DON_SHOWCASE_TITLES);
   const image = await computeChannel("chart", [

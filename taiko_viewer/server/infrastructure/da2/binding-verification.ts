@@ -11,6 +11,7 @@ const errors: Record<string, [number, string]> = {
   TB404: [404, '未找到该绑定记录'],
   TB409: [409, '该鼓众 ID 已被其他账号绑定'],
   TB410: [409, '绑定验证记录已变化，请重新开始验证'],
+  TB412: [409, '绑定账号数量已达上限'],
   TB411: [409, '这是最后一个绑定 ID，请再次确认后再删除'],
   '23505': [409, '绑定验证记录已变化，请重新开始验证'],
 };
@@ -42,10 +43,11 @@ export async function prepareViewerBindingVerification(user: number, taikoId: st
   validate(user, taikoId);
   await write(async sql => { await sql`SELECT * FROM identity.viewer_binding_target(${user},${taikoId})`; });
   const { title, titleplateId } = titleInfo(await read(taikoId));
-  await write(async sql => {
-    await sql`SELECT identity.prepare_viewer_binding(${user},${taikoId},${title},${titleplateId},${ttl})`;
+  const verificationId = await write(async sql => {
+    const [row] = await sql`SELECT identity.prepare_viewer_binding(${user},${taikoId},${title},${titleplateId},${ttl}) AS id`;
+    return numericId(row.id);
   });
-  return { taikoId, originalTitle: title, originalTitleplateId: titleplateId,
+  return { verificationId, taikoId, originalTitle: title, originalTitleplateId: titleplateId,
     message: `已记录当前称号「${title || '（空）'}」，请前往鼓众广场修改称号后再回来确认。` };
 }
 
@@ -63,21 +65,24 @@ async function snapshot(sql: Tx, run: string, user: number, taikoId: string) {
     return { id, original, challenge, target };
   }
   if (!pending && target.binding_id) {
-    const [saved] = await sql`SELECT c.verified_hash,c.challenge_hash,b.verified_title,b.verified_titleplate_id
+    const [saved] = await sql`SELECT c.verification_id,c.verified_hash,c.challenge_hash,b.verified_title,b.verified_titleplate_id
       FROM identity.web_taiko_binding_confirmations c JOIN identity.web_taiko_bindings b
         ON b.run_id=c.run_id AND b.id=c.binding_id AND b.user_id=c.user_id AND b.taiko_id=c.taiko_id AND b.source=c.source
       WHERE c.run_id=${run} AND c.user_id=${user} AND c.taiko_id=${taikoId}
       ORDER BY c.verification_id DESC LIMIT 1`;
     if (saved && saved.verified_hash === digest([saved.verified_title || '',Number(saved.verified_titleplate_id)])) {
-      return { receipt: saved };
+      return { id: numericId(saved.verification_id), receipt: saved };
     }
   }
   return reject(400, '未找到有效的绑定验证记录，请重新开始验证');
 }
 
-export async function confirmViewerBindingVerification(user: number, taikoId: string, read: ReadTitle) {
+export async function confirmViewerBindingVerification(user: number, taikoId: string, read: ReadTitle, verificationId?: unknown) {
   validate(user, taikoId);
   const initial = await write((sql, run) => snapshot(sql, run, user, taikoId));
+  // Old pages have only the Taiko ID. A newer tab must never confirm a
+  // replacement challenge, even if the same player was looked up again.
+  if (verificationId !== undefined && String(verificationId) !== String(initial.id)) reject(...errors.TB410);
   if (initial.receipt) return { ok: true };
   // Do not hold any transaction while the external service is consulted.
   const { title, titleplateId } = titleInfo(await read(taikoId));
@@ -90,7 +95,7 @@ export async function confirmViewerBindingVerification(user: number, taikoId: st
       if (current.receipt.challenge_hash === initial.challenge && current.receipt.verified_hash === verified) return;
       reject(...errors.TB410);
     }
-    if (initial.challenge !== current.challenge) reject(...errors.TB410);
+    if (initial.id !== current.id || initial.challenge !== current.challenge) reject(...errors.TB410);
     await sql`SELECT identity.confirm_viewer_binding(${user},${taikoId},${initial.id},${initial.target.binding_id},
       ${initial.target.provider},${title},${titleplateId},${initial.challenge},${verified})`;
   });

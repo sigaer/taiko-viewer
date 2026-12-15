@@ -77,7 +77,7 @@ const fetchAnnual = async () => {
 
 const fetchBindings = async () => {
   try {
-    const payload = await apiFetch<{ bindings: VersionSummaryBinding[]; currentBinding: VersionSummaryBinding | null }>("/api/account/bindings");
+    const payload = await apiFetch<{ bindings: VersionSummaryBinding[]; currentBinding: VersionSummaryBinding | null }>("/api/account/bindings?summary=1");
     return { bindings: payload.bindings || [], currentBinding: payload.currentBinding || null, error: "" };
   } catch (error) {
     return { bindings: [], currentBinding: null, error: await resolveViewerError(error, t("annualSummary.state.loadFailed")) };
