@@ -15,6 +15,7 @@ export function publishedConstants() {
       !source ||
       source.row_count < 2 ||
       source.row_count > 100001 ||
+      !(Number(source.byte_size) > 0) ||
       Number(source.byte_size) > 32 * 1024 * 1024 ||
       !Array.isArray(source.attributes) ||
       source.attributes.join(',') !== header
@@ -22,8 +23,12 @@ export function publishedConstants() {
       throw Error('Invalid V2 revision');
     }
     const charts =
-      await sql`SELECT * FROM catalog.v2_chart WHERE run_id=${run} ORDER BY ordinal LIMIT 100001`;
+      await sql`SELECT c.*, s.attributes->>'shelf_status' AS shelf_status
+        FROM catalog.v2_chart c JOIN catalog.item s
+          ON s.run_id=c.run_id AND s.name='song_data.json' AND s.song_id=c.song_id::text
+        WHERE c.run_id=${run} ORDER BY c.ordinal LIMIT 100001`;
     if (charts.length !== source.row_count - 1) throw Error('Incomplete V2 export');
+    if (!charts.some(chart => chart.shelf_status === '0')) throw Error('Missing on-shelf V2 charts');
     const seen = new Set<string>();
     const rows: V2ConstantsItem[] = charts.map((chart, index) => {
       const key = [chart.song_id, chart.difficulty].join('/');
@@ -40,6 +45,7 @@ export function publishedConstants() {
       if (
         chart.ordinal !== index + 1 ||
         !(chart.song_id > 0) ||
+        !['0', '1', '2'].includes(chart.shelf_status) ||
         !(chart.total_notes > 0) ||
         !chart.title ||
         !['hard', 'oni', 'edit'].includes(chart.difficulty) ||
@@ -63,7 +69,8 @@ export function publishedConstants() {
         rhythm: chart.rhythm,
       };
     });
-    // A sealed export does not establish the upstream freshness or TJA branch.
-    return { rows, generatedAt: new Date(source.created_at).toISOString(), fetchedAt: '', stale: true };
+    // The verified PG release is authoritative. Only the remote cache uses stale
+    // for fallback results. No remote fetch took place, so leave fetchedAt empty.
+    return { rows, generatedAt: new Date(source.created_at).toISOString(), fetchedAt: '', stale: false };
   });
 }
