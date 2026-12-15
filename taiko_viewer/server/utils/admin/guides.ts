@@ -1,5 +1,5 @@
 import { createError } from "h3";
-import { recordAdminAction } from "./audit";
+import { recordCommittedAdminAction } from "./audit";
 import { fetchTaikoAdminResult } from "./auth";
 
 export type RemoteGuideMusic = {
@@ -229,7 +229,7 @@ export const createGuideMusic = async (
     body
   });
   invalidateGuideAdminCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -262,7 +262,7 @@ export const updateGuideMusic = async (
     body
   });
   invalidateGuideAdminCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -297,7 +297,7 @@ export const deleteGuideMusic = async (
     }
   });
   invalidateGuideAdminCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -332,7 +332,7 @@ export const createGuideDifficulty = async (
     body
   });
   invalidateGuideAdminCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -370,7 +370,7 @@ export const updateGuideDifficulty = async (
     body
   });
   invalidateGuideAdminCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -400,7 +400,7 @@ export const deleteGuideDifficulty = async (
     }
   });
   invalidateGuideAdminCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,

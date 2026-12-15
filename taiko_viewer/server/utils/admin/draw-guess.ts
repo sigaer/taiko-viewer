@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import sharp from "sharp";
 import { createError } from "h3";
 import { createAdminBackupSnapshot } from "./backup";
-import { recordAdminAction } from "./audit";
+import { recordCommittedAdminAction } from "./audit";
 import { ensureDir, getAdminManagedPaths, getFileMtimeMs, readOptionalJsonFile, writeFileAtomic } from "./shared";
 import { exportAdminSongs } from "./songs";
 
@@ -359,7 +359,7 @@ export const createAdminDrawGuess = async (input: {
       throw error;
     }
   }
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(input.actor.id),
     actorName: input.actor.username,
@@ -429,7 +429,7 @@ export const updateAdminDrawGuess = async (input: {
     data.records[index] = nextRecord;
     await writeDrawGuessDb(data);
   }
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(input.actor.id),
     actorName: input.actor.username,
@@ -485,7 +485,7 @@ export const deleteAdminDrawGuess = async (actor: { id: number; username: string
     await writeDrawGuessDb(data);
     await unlink(imagePath).catch(() => undefined);
   }
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,

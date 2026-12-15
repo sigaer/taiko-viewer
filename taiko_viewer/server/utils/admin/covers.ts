@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { createError } from "h3";
 import { buildSongCoverPath } from "~/utils/songCover";
 import { createAdminBackupSnapshot } from "./backup";
-import { recordAdminAction } from "./audit";
+import { recordCommittedAdminAction } from "./audit";
 import {
   buildCoverDerivativeKeys,
   coverObjectExists,
@@ -150,7 +150,7 @@ export const uploadAdminCover = async (input: {
   const { objectKeys, cacheTaskId } = await uploadCoverObjects(input.songId, derivatives);
   await writeFileAtomic(filePath, nextBuffer);
   invalidateAdminSongCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(input.actor.id),
     actorName: input.actor.username,
@@ -203,7 +203,7 @@ export const deleteAdminCover = async (actor: { id: number; username: string }, 
   const { cacheTaskId } = await deleteCoverObject(songId);
   if (existed) await unlink(filePath);
   invalidateAdminSongCache();
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,

@@ -53,11 +53,13 @@ export async function getDeveloperAnalysisByUserid(event:H3Event,useridInput:unk
   const id=String(useridInput||'').trim();
   if(!id||id.length>128)throw createError({statusCode:400,statusMessage:'成绩账号标识无效'});
   return await privateSourceResponse(event,'current',async()=>{
-   const before=await readCurrent(event,id);
+   const merged=postgresMode()&&isMergedSource(id)
+     ? await readAuthorizedMergedSource(event,id,'current',false,kind) : null;
+   const before=merged?merged.current:await readCurrent(event,id);
    if(!before||typeof before!=='object'||!Array.isArray(before.songs))throw new PublicationUnavailableError();
    if(before.songs.length>20000)throw new PublicationUnavailableError();
    const revision=digest({songs:before.songs,meta:before._meta??null});
-   const result = postgresMode()
+   const result = merged ? merged.analysis : postgresMode()
      ? JSON.parse((await computeChannel('developer', [id, kind])).toString('utf8'))
      : await runPython(kind,before.songs);
    const after=await readCurrent(event,id);

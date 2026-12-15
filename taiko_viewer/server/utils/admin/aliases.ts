@@ -2,7 +2,7 @@ import {editableDataset,publishDataset} from '../../infrastructure/da2/admin-cat
 import { postgresMode, transaction } from '../../infrastructure/da2/connection.ts';
 import { createError } from "h3";
 import { createAdminBackupSnapshot } from "./backup";
-import { recordAdminAction } from "./audit";
+import { recordCommittedAdminAction } from "./audit";
 import { getAdminManagedPaths, readJsonFile, readOptionalJsonFile, writeFileAtomic } from "./shared";
 import { exportAdminSongs } from "./songs";
 
@@ -157,7 +157,7 @@ export const createAdminAlias = async (
   };
   target.aliases = [...(target.aliases || []), alias];
   await writeAliasEntries(entries,nextEntries, actor, `create-alias-${songId}`);
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -199,7 +199,7 @@ export const updateAdminAlias = async (
   };
   target.aliases[aliasIndex] = newAlias;
   await writeAliasEntries(entries,entries, actor, `update-alias-${songId}`);
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -241,7 +241,7 @@ export const deleteAdminAlias = async (
     nextEntries.push(target);
   }
   await writeAliasEntries(entries,nextEntries, actor, `delete-alias-${songId}`);
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,

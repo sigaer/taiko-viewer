@@ -81,12 +81,10 @@ const purgeCoverCache = async (songId: number) => {
       })
     );
     return String(response.body?.taskId || "");
-  } catch (error) {
-    throw createError({
-      statusCode: 502,
-      statusMessage: "OSS 已更新，但封面边缘缓存刷新失败，请重试",
-      cause: error
-    });
+  } catch {
+    // OSS has committed. Complete the local asset and audit even when ESA is unavailable.
+    console.warn("[cover] 边缘缓存刷新未成功", {songId});
+    return null;
   }
 };
 

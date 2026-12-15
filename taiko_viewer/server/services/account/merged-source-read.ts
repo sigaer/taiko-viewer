@@ -23,7 +23,7 @@ function composition(data:BotBindingData){
   const index=Math.max(0,data.rows.findIndex(row=>row.is_current===1));
   return {sources:official.map(row=>row.id),profileSource:official[Math.min(index,official.length-1)]!.id};
 }
-async function mergedFromPostgres(event:H3Event,principal:string,input:unknown,kind:'current'|'history',raw:boolean) {
+async function mergedFromPostgres(event:H3Event,principal:string,input:unknown,kind:'current'|'history',raw:boolean,analysis?:'rating'|'recommendations') {
   const capture = async () => {
     const bindings=await readPrincipalBindings(event,principal);
     const members=composition(bindings);
@@ -38,7 +38,7 @@ async function mergedFromPostgres(event:H3Event,principal:string,input:unknown,k
     return {bindings, grants, ...members};
   };
   const original=await capture();
-  const args=[kind,raw?'raw':'normal',original.profileSource,...original.sources];
+  const args=[analysis??kind,raw?'raw':'normal',original.profileSource,...original.sources];
   const {views,ruleRevision,derived}=JSON.parse((await computeChannel('merged',args)).toString('utf8'));
   if (!Array.isArray(views) || views.length!==original.sources.length ||
       views.some((v,i)=>v.identity!==original.sources[i]) || !derived || !ruleRevision) throw unavailable();
@@ -47,13 +47,13 @@ async function mergedFromPostgres(event:H3Event,principal:string,input:unknown,k
   return kind==='current'?derived:{ok:true,taikoId:String(input),...derived};
 }
 /** All Source SH -> principal gate -> SQL. SQL never waits for a Source lease. */
-export async function readAuthorizedMergedSource(event:H3Event,input:unknown,kind:'current'|'history',rawHistory=false){
+export async function readAuthorizedMergedSource(event:H3Event,input:unknown,kind:'current'|'history',rawHistory=false,analysis?:'rating'|'recommendations'){
   let worker:MergedWorker|undefined,connection:PoolConnection|undefined,discard=false,admitted=false,gateHeld=false;
   let lockName='';
   try{
     let principal:string;
     try{principal=mergedSourcePrincipal(input);}catch{throw principalFailure(400,'合并账号标识无效。');}
-    if (postgresMode()) return await mergedFromPostgres(event,principal,input,kind,rawHistory);
+    if (postgresMode()) return await mergedFromPostgres(event,principal,input,kind,rawHistory,analysis);
     await ensureAccountSchema("source");const db=getAccountDb(),paths=Object.freeze(getRuntimePaths()),actor=await captureActor(event,db);
     const ticket=await capturePrincipalForActor(db,actor,principal,'bind_read');
     await provePrincipalAccess(db,ticket);

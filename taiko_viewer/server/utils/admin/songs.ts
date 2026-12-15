@@ -7,7 +7,7 @@ import { createError } from "h3";
 import type { SongCatalogItem, RatingContentItem } from "~/types/content";
 import { getRatingEntries } from "~/server/services/content";
 import { createAdminBackupSnapshot } from "./backup";
-import { recordAdminAction } from "./audit";
+import { recordCommittedAdminAction } from "./audit";
 import { getAdminManagedPaths, readJsonFile, readOptionalJsonFile, writeFileAtomic } from "./shared";
 import { getGuideDependencySummary } from "./guides";
 
@@ -275,7 +275,7 @@ export const createAdminSong = async (
   }
   const nextSongs = [...songs, nextSong];
   await persistSongCatalog(songs,nextSongs, actor, `create-song-${nextSong.id}`);
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -305,7 +305,7 @@ export const updateAdminSong = async (
     ...nextSong
   };
   await persistSongCatalog(songs,nextSongs, actor, `update-song-${nextSong.id}`);
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,
@@ -325,7 +325,7 @@ export const deleteAdminSong = async (actor: { id: number; username: string }, s
   const songs = await readSongCatalogRaw();
   const nextSongs = songs.filter((item) => Number(item.id) !== songId);
   await persistSongCatalog(songs,nextSongs, actor, `delete-song-${songId}`);
-  await recordAdminAction({
+  await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),
     actorName: actor.username,

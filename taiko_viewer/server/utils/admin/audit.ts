@@ -71,6 +71,12 @@ export const recordAdminAction = async (input: AdminActionLogInput) => {
   return result.insertId;
 };
 
+/** External changes and published resources are already durable at this point. */
+export async function recordCommittedAdminAction(input: AdminActionLogInput) {
+  try { await recordAdminAction(input); }
+  catch { console.warn("[admin] 操作已提交，审计记录写入失败", {source:input.source,target:input.targetType,action:input.action}); }
+}
+
 export const listAdminActionLogs = async (query: {
   page?: unknown;
   pageSize?: unknown;
