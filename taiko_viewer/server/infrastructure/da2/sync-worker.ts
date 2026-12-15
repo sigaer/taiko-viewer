@@ -14,6 +14,8 @@ export type SyncOutcome = {
   results: unknown[];
   originalBytes: number;
   compressedBytes: number;
+  logId?: number;
+  completedAt?: string;
 };
 
 function decode(output: string, request: SyncWorkerRequest): SyncOutcome {
@@ -31,7 +33,8 @@ function decode(output: string, request: SyncWorkerRequest): SyncOutcome {
     [originalBytes, compressedBytes].some((n) => !Number.isSafeInteger(n) || n < 0 || n > 4294967295)
   )
     throw unknownSync();
-  return { status, targetIds, results, originalBytes, compressedBytes };
+  const {logId, completedAt} = payload.result;
+  return { status, targetIds, results, originalBytes, compressedBytes, logId, completedAt };
 }
 
 /** No legacy credentials, Python search paths, receiver service or inherited runtime roots. */

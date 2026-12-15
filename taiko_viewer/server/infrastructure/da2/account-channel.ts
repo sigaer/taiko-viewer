@@ -37,6 +37,8 @@ export function openScoreWrite(identity: string, lifetime: number) {
   return openChannel('write', { ...proof, lifetime });
 }
 
+export class RequestNotSent extends Error {}
+
 export function accountRequest<T>(action: string, body: object = {}) {
   return new Promise<T>((resolve, reject) => {
     const socket = openChannel(action, body);
@@ -47,7 +49,9 @@ export function accountRequest<T>(action: string, body: object = {}) {
       data += part;
       if (data.length > 16 * 1024 * 1024) socket.destroy(unavailable());
     });
-    socket.once('error', () => reject(unavailable()));
+    let connected = false;
+    socket.once('connect', () => { connected = true; });
+    socket.once('error', () => reject(action === 'sync' && !connected ? new RequestNotSent() : unavailable()));
     socket.once('end', () => {
       try {
         const result = JSON.parse(data);

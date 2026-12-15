@@ -1,3 +1,4 @@
+import { RequestNotSent } from './account-channel.ts';
 import { createHash } from 'node:crypto';
 import { createError } from 'h3';
 import { enterPrivateWorker, leavePrivateWorker } from '../account/private-worker-admission.ts';
@@ -59,18 +60,21 @@ async function load(sql: Tx, run: string, userId: number, id?: number): Promise<
   };
 }
 
-export const lastSyncLog = (userId: number) => transaction('product', (sql, run) => load(sql, run, userId));
+export const lastSyncLog = (userId: number) => transaction('product', async (sql, run) => {
+  await reconcile(sql,run,userId);
+  return load(sql,run,userId);
+});
 
 async function record(sql: Tx, run: string, result: SyncOutcome, userId: number, taikoId: string) {
   const ids = await writeDocument(sql, 'product', run, result.targetIds);
   const outcomes = await writeDocument(sql, 'product', run, result.results);
-  await sql`SELECT pg_advisory_xact_lock(hashtextextended(${run + '/logs'},0))`;
   const [row] = await sql`INSERT INTO product.web_data_sync_logs
     (run_id,partition_key,id,user_id,taiko_id,status,target_ids_json_document,result_json_document,
       original_bytes,compressed_bytes,created_at,updated_at)
-    SELECT ${run},'runtime',coalesce(max(id),0)+1,${numericId(userId)},${taikoId},${result.status},${ids},
-      ${outcomes},${result.originalBytes},${result.compressedBytes},now(),now()
-    FROM product.web_data_sync_logs WHERE run_id=${run} RETURNING id`;
+    VALUES (${run},'runtime',coalesce(${result.logId ?? null}::numeric,nextval('product.sync_log_seq')),
+      ${numericId(userId)},${taikoId},${result.status},${ids},${outcomes},${result.originalBytes},${result.compressedBytes},
+      coalesce(${result.completedAt ?? null}::timestamptz,now()),coalesce(${result.completedAt ?? null}::timestamptz,now()))
+    RETURNING id`;
   const log = await load(sql, run, userId, numericId(row.id));
   if (!log) throw unknownSync();
   return log;
@@ -80,12 +84,49 @@ export function insertLog(result: SyncOutcome & { userId: number; taikoId: strin
   return transaction('product', (sql, run) => record(sql, run, result, result.userId, result.taikoId));
 }
 
-/** A committed empty receipt is required by score.authorized_sync before Bot can acquire.
- * Unknown effects remain blocked across process restarts until reconciled. */
+// The worker durably records its outcome with the score. The public log
+// can be regenerated after a socket interruption or a failed log projection.
+async function finish(sql: Tx, run: string, userId: number, id: string, taikoId: string, result: SyncOutcome) {
+  const log = await record(sql, run, result, userId, taikoId);
+  const saved = await sql`UPDATE product.web_data_sync_receipts SET log_id=${log.id}, log_hash=${logHash(log)}
+    WHERE run_id=${run} AND request_id=${id} AND user_id=${userId} AND taiko_id=${taikoId} AND log_id IS NULL`;
+  if (saved.count !== 1) throw unknownSync();
+  return log;
+}
+
+async function reconcile(sql: Tx, run: string, userId: number) {
+  const rows = await sql`SELECT request_id,taiko_id,outcome FROM product.web_data_sync_receipts
+    WHERE run_id=${run} AND user_id=${userId} AND log_id IS NULL AND outcome IS NOT NULL FOR UPDATE`;
+  for (const {request_id,taiko_id,outcome} of rows) {
+    await finish(sql,run,userId,request_id,taiko_id,{...outcome,
+      targetIds:JSON.parse(outcome.targetIdsJson),results:JSON.parse(outcome.resultsJson)});
+  }
+}
+
+async function recover(request: SyncWorkerRequest, result?: SyncOutcome) {
+  const {requestId,requestHash,userId,binding} = request;
+  return transaction('product', async (sql,run) => {
+    const [receipt] = await sql`SELECT log_id,log_hash,outcome FROM product.web_data_sync_receipts
+      WHERE run_id=${run} AND request_id=${requestId} AND request_hash=${requestHash}
+        AND user_id=${userId} AND taiko_id=${binding.taiko_id} FOR UPDATE`;
+    if (!receipt) throw unknownSync();
+    if (receipt.log_id) {
+      const prior = await load(sql,run,userId,numericId(receipt.log_id));
+      if (!prior || prior.taiko_id !== binding.taiko_id || logHash(prior)!==receipt.log_hash) throw unknownSync();
+      return prior;
+    }
+    const saved = receipt.outcome;
+    const value = saved ? {...saved, targetIds:JSON.parse(saved.targetIdsJson),results:JSON.parse(saved.resultsJson)} : result;
+    if (!value) throw unknownSync();
+    return finish(sql,run,userId,requestId,binding.taiko_id,value);
+  });
+}
+
 async function reserve(request: SyncWorkerRequest, cooldownMs: number) {
   const { requestId, requestHash, userId, binding } = request;
   return transaction('product', async (sql, run) => {
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(${run + '/sync/' + userId},0))`;
+    await reconcile(sql,run,userId);
     const [receipt] = await sql`SELECT * FROM product.web_data_sync_receipts
       WHERE run_id=${run} AND request_id=${requestId} FOR SHARE`;
     if (receipt) {
@@ -147,16 +188,30 @@ export async function syncOnce(request: SyncWorkerRequest, cooldownMs: number, c
   try {
     const prior = await reserve(request, cooldownMs);
     if (prior) return prior;
-    const result = await invokeWorker(request, credential);
-    return await transaction('product', async (sql, run) => {
-      const log = await record(sql, run, result, request.userId, request.binding.taiko_id);
-      const saved =
-        await sql`UPDATE product.web_data_sync_receipts SET log_id=${log.id},log_hash=${logHash(log)}
-        WHERE run_id=${run} AND request_id=${request.requestId} AND request_hash=${request.requestHash}
-          AND user_id=${request.userId} AND taiko_id=${request.binding.taiko_id} AND log_id IS NULL`;
-      if (saved.count !== 1) throw unknownSync();
-      return log;
-    });
+    let result: SyncOutcome | undefined;
+    try {
+      result = await invokeWorker(request, credential);
+      return await recover(request, result);
+    } catch (error) {
+      if (error instanceof RequestNotSent) {
+        await transaction("product", async (sql) => {
+          await sql`SELECT product.release_unsent(${request.requestId},${request.requestHash},
+            ${request.userId},${request.binding.taiko_id})`;
+        });
+        throw createError({statusCode:503,statusMessage:"成绩服务暂不可用，请稍后重试"});
+      }
+      if (!result) return recover(request);
+      // The returned ID and timestamp were allocated and committed in the
+      // source transaction. Never fabricate a log for an unknown operation.
+      if (!result.logId || !result.completedAt) throw error;
+      console.warn('[account-sync] log projection pending');
+      return {
+        id: result.logId, user_id: request.userId, taiko_id: request.binding.taiko_id,
+        status: result.status, target_ids_json: JSON.stringify(result.targetIds),
+        result_json: JSON.stringify(result.results), original_bytes: result.originalBytes,
+        compressed_bytes: result.compressedBytes, created_at: result.completedAt, updated_at: result.completedAt
+      };
+    }
   } finally {
     leavePrivateWorker();
   }

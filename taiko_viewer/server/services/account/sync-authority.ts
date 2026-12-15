@@ -44,9 +44,8 @@ export async function dispatchOwnedAccountSync(userId: number, db: ReturnType<ty
       userId, binding: requestBody.binding, targetIds };
     if ("binding" in db) {
       assertBindingIdentity(expected, await db.binding(userId));
-      const log = await syncOnce(request, SYNC_COOLDOWN_MS, credential);
-      assertBindingIdentity(expected, await db.binding(userId));
-      return log;
+      // PG validates this binding before acquisition and again before commit.
+      return await syncOnce(request, SYNC_COOLDOWN_MS, credential);
     }
     // The worker alone holds EX. A parent EX around this private IPC would
     // deadlock its child's acquisition; the final proof uses a fresh SH.

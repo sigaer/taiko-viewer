@@ -116,8 +116,6 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
     return { revision, provenance };
   }).catch(() => null);
   const logRow = await dispatchOwnedAccountSync(userId, db, currentBinding, requestedIds, payload.requestId, readSessionTokenFromEvent(event));
-  if ("binding" in db && (await requireAccountUser(event)).id !== userId)
-    throw createError({statusCode:401,statusMessage:"请重新登录"});
   // The owned worker receipt proves acquisition preceded downstream dispatch;
   // even partial/failed delivery can have published local scores. Check the
   // actual observation under the evaluator's SH lease, never log.status/mtime.
