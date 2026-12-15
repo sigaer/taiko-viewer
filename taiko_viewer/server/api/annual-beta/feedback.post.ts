@@ -1,6 +1,5 @@
 import {betaStore} from '~/server/services/annual-beta/store';
-import { stat } from 'node:fs/promises';
-import { getUserdataPath } from '~/server/internal/account/shared';
+import { currentScoreUpdatedAt } from '~/server/services/taiko-domain/publication';
 import { findAnnualBinding } from '~/server/services/account/annual-summary/repository';
 import { randomUUID } from 'node:crypto';
 import {readBody,createError} from 'h3';
@@ -27,7 +26,7 @@ export default defineEventHandler(async event=>{
  }
  const slide=slides.has(body.slideKey)?body.slideKey:'opening';
  const binding=row?await findAnnualBinding(row.binding_id,user.id):null;
- const dataUpdatedAt=binding?await stat(getUserdataPath(binding.taiko_id)).then(value=>value.mtime.toISOString()).catch(()=>null):null;
+ const dataUpdatedAt=binding?await currentScoreUpdatedAt(binding.taiko_id).catch(()=>null):null;
  const context={participant_id:ctx.participantId,user_id:user.id,summary_id:summary?.summaryId||null,algorithm_version:summary?.provenance?.algorithmVersion||ANNUAL_ALGORITHM_VERSION,app_version:pkg.version,locale:ctx.locale,slide_key:slide,data_updated_at:dataUpdatedAt,metric_key:slide==='final'?'finalTitle':null,displayed_value:slide==='final'?{titleKey:summary?.finalTitle?.titleKey,standingKey:summary?.finalTitle?.standingPresentation?.titleKey||null}:null};
  const id=randomUUID();
  const store=betaStore();

@@ -1,3 +1,4 @@
+import { readSessionTokenFromEvent } from "~/server/internal/account/shared";
 import { readBody } from "h3";
 import { createAccountSong, requireAccountUser } from "~/server/utils/account";
 
@@ -10,6 +11,6 @@ export default defineEventHandler(async (event) => {
     values: body?.values || {},
     title: body?.title,
     titleJp: body?.titleJp
-  });
+  }, readSessionTokenFromEvent(event));
   return { ok: true, item };
 });

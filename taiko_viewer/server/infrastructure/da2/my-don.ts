@@ -24,6 +24,8 @@ export function readShowcase(binding: BindingRow) {
 
 export function replaceShowcase(binding: BindingRow, titles: string[] | null, layout: string) {
   return transaction('identity', async (sql, run) => {
+    const [target] = await sql`SELECT identity.lock_owned_binding(${run},${binding.user_id},${binding.id},true) AS owned`;
+    if (!target.owned) throw changed();
     const changedRows = await sql`UPDATE identity.web_taiko_bindings b SET mydon_showcase_layout=${layout}
       WHERE b.run_id=${run} AND b.user_id=${binding.user_id} AND b.id=${binding.id}
         AND b.taiko_id=${binding.taiko_id} AND b.is_current=${binding.is_current}

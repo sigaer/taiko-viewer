@@ -1,3 +1,6 @@
+import { tokenAction, withWriteOwner } from '../../infrastructure/da2/account-channel.ts';
+import { readSessionTokenFromEvent, type BindingRow } from '../../internal/account/shared.ts';
+import { withDomainScoreWrite } from '../../services/taiko-domain/publication.ts';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import type { H3Event } from "h3";
 import { createError } from "h3";
@@ -39,9 +42,11 @@ export const getAccountSyncOverview = async (event: H3Event) => {
       getSyncCooldownState(user.id), getLastSyncLogRow(user.id),
       binding && !requiresBindingReverification(binding) ? userdataFileExists(binding.taiko_id) : false
     ]);
-    // Upstream acquisition is deliberately disabled in rehearsal.
+    const access = binding && canManageExternalScoreToken(binding) && !requiresBindingReverification(binding)
+      ? await tokenAction(binding, readSessionTokenFromEvent(event), 'status') : null;
+    if (binding) assertBindingIdentity(binding, await getCurrentBindingRow(user.id));
     return {currentBinding:binding ? sanitizeBinding(binding) : null,hasUserdata,
-      canSyncFromWahlap:false,scoreTokenAvailable:false,scoreToken:null,targets:toPublicSyncTargets(await loadSyncTargets()),
+      canSyncFromWahlap:Boolean(access?.available),scoreTokenAvailable:Boolean(access),scoreToken:access?.status ?? null,targets:toPublicSyncTargets(await loadSyncTargets()),
       cooldownRemainingSeconds:cooldown.remainingSeconds,cooldownUntil:cooldown.availableAt,
       lastSync:toPublicSyncLog(log)};
   }
@@ -110,7 +115,7 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
     const { revision, provenance } = await readGoalSnapshot(currentBinding.taiko_id, true);
     return { revision, provenance };
   }).catch(() => null);
-  const logRow = await dispatchOwnedAccountSync(userId, db, currentBinding, requestedIds, payload.requestId);
+  const logRow = await dispatchOwnedAccountSync(userId, db, currentBinding, requestedIds, payload.requestId, readSessionTokenFromEvent(event));
   if ("binding" in db && (await requireAccountUser(event)).id !== userId)
     throw createError({statusCode:401,statusMessage:"请重新登录"});
   // The owned worker receipt proves acquisition preceded downstream dispatch;
@@ -125,6 +130,18 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
     log: toPublicSyncLog(logRow)
   };
 };
+
+async function writeImport<T>(event: H3Event, binding: BindingRow, task: (binding: BindingRow) => Promise<T>) {
+  if (!postgresMode()) return withViewerCurrentSource(binding.user_id, "write", current => task(current!));
+  if (requiresBindingReverification(binding)) throw createError({statusCode:409,statusMessage:"请重新验证绑定"});
+  return withWriteOwner(binding, readSessionTokenFromEvent(event), () =>
+    withDomainScoreWrite(binding.taiko_id, () => task(binding)));
+}
+
+async function recordImport(payload: Parameters<typeof insertSyncLog>[0]) {
+  try { return await insertSyncLog(payload); }
+  catch { console.warn("[account-sync] import log unavailable after publication"); return null; }
+}
 
 export const importKinokoScores = async (event: H3Event, payload: Record<string, unknown>, now = new Date()) => {
   const user = await requireAccountUser(event);
@@ -154,9 +171,9 @@ export const importKinokoScores = async (event: H3Event, payload: Record<string,
     });
   }
   if (!fetched.songs.length) throwNoKinokoRecords(fetched.timeSummary);
-  const summary = await withViewerCurrentSource(user.id, "write", async binding => {
+  const summary = await writeImport(event, currentBinding, async binding => {
     assertBindingIdentity(expected, binding);
-    if ((await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
+    if (!postgresMode() && (await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
     const userdata = (await userdataFileExists(taikoId))
       ? await readUserdata(taikoId)
       : { profile: { userid: taikoId }, songs: [] };
@@ -164,7 +181,7 @@ export const importKinokoScores = async (event: H3Event, payload: Record<string,
     if (!result.added && !result.updated) throwKinokoUnchanged();
     rebuildUserdataAchievement(userdata);
     if (result.added || result.updated) await writeUserdataWithHistory(taikoId, userdata, "kinoko-import");
-    if ((await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
+    if (!postgresMode() && (await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
     return result;
   });
 
@@ -180,7 +197,7 @@ export const importKinokoScores = async (event: H3Event, payload: Record<string,
     decompressedBytes: fetched.receivedBytes,
     songCount: summary.total
   };
-  const logRow = await insertSyncLog({
+  const logRow = await recordImport({
     userId: user.id,
     taikoId,
     status: "success",
@@ -231,9 +248,9 @@ export const importKinokoScoreHistory = async (event: H3Event, payload: Record<s
   }
 
   if (!fetched.records.length) throwNoKinokoRecords(fetched.timeSummary);
-  const summary = await withViewerCurrentSource(user.id, "write", async binding => {
+  const summary = await writeImport(event, currentBinding, async binding => {
     assertBindingIdentity(expected, binding);
-    if ((await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
+    if (!postgresMode() && (await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
     const existed = await userdataFileExists(taikoId);
     const userdata = existed
       ? await readUserdata(taikoId)
@@ -246,7 +263,7 @@ export const importKinokoScoreHistory = async (event: H3Event, payload: Record<s
       rebuildUserdataAchievement(userdata);
       await writeUserdataWithHistory(taikoId, userdata, "kinoko-history-current");
     }
-    if ((await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
+    if (!postgresMode() && (await requireAccountUser(event)).id !== user.id) throw createError({ statusCode: 401, statusMessage: "请重新登录" });
     return { history, current };
   });
 
@@ -262,7 +279,7 @@ export const importKinokoScoreHistory = async (event: H3Event, payload: Record<s
     decompressedBytes: fetched.receivedBytes,
     songCount: summary.history.uniqueRecords
   };
-  const logRow = await insertSyncLog({
+  const logRow = await recordImport({
     userId: user.id,
     taikoId,
     status: "success",

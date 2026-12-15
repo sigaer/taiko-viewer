@@ -32,7 +32,7 @@ export async function captureAccountSyncOwner(userId: number) {
   } catch (error) { throw sourceLifecycleFailure(error); }
 }
 
-export async function dispatchOwnedAccountSync(userId: number, db: ReturnType<typeof accountStore>, binding: BindingRow, targetIds: string[], suppliedRequestId?: unknown) {
+export async function dispatchOwnedAccountSync(userId: number, db: ReturnType<typeof accountStore>, binding: BindingRow, targetIds: string[], suppliedRequestId?: unknown, credential?: string) {
   try {
     const requestId = suppliedRequestId === undefined ? randomUUID().replaceAll("-", "") :
       typeof suppliedRequestId === "string" ? suppliedRequestId.trim().replaceAll("-", "") : "";
@@ -44,7 +44,7 @@ export async function dispatchOwnedAccountSync(userId: number, db: ReturnType<ty
       userId, binding: requestBody.binding, targetIds };
     if ("binding" in db) {
       assertBindingIdentity(expected, await db.binding(userId));
-      const log = await syncOnce(request, SYNC_COOLDOWN_MS);
+      const log = await syncOnce(request, SYNC_COOLDOWN_MS, credential);
       assertBindingIdentity(expected, await db.binding(userId));
       return log;
     }

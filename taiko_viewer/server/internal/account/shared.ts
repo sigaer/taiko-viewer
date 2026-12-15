@@ -1,3 +1,4 @@
+import { wahlapSearch } from "../../infrastructure/da2/account-channel.ts";
 import { readSongLocks } from "../../infrastructure/da2/song-locks.ts";
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { accountStore } from "../../utils/account-db.ts";
@@ -457,40 +458,7 @@ export const fetchBindPlayerProfile = async (taikoIdInput: unknown, allowNicknam
     throw createError({ statusCode: 400, statusMessage: "请输入有效的鼓众 ID 或昵称" });
   }
 
-  const auth = await loadWahlapCookie();
-  if (!auth) {
-    throw createError({ statusCode: 500, statusMessage: "未配置鼓众 cookie，暂时无法验证绑定" });
-  }
-
-  const response = await fetch("https://wl-taiko.wahlap.net/api/user/search/player", {
-    method: "POST",
-    headers: {
-      "User-Agent": "Mozilla/5.0",
-      "Content-Type": "application/json",
-      Referer: "https://servicewechat.com/wxeafab0667490cd23/21/page-frame.html",
-      Authorization: auth
-    },
-    signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({ keyword: taikoId, page: 1, pageSize: 10 })
-  });
-
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw createError({
-        statusCode: 503,
-        statusMessage: "鼓众 cookie 已失效，请更新 /home/sigaer/taiko/config.json 中的 cookie 或设置 TAIKO_WAHLAP_COOKIE 后重试"
-      });
-    }
-    throw createError({ statusCode: 502, statusMessage: `读取鼓众资料失败，HTTP ${response.status}` });
-  }
-
-  const data = await response.json();
-  if (Number(data?.statusCode || 0) === 401 || String(data?.message || "").trim() === "Unauthorized") {
-    throw createError({
-      statusCode: 503,
-      statusMessage: "鼓众 cookie 已失效，请更新 /home/sigaer/taiko/config.json 中的 cookie 或设置 TAIKO_WAHLAP_COOKIE 后重试"
-    });
-  }
+  const data = await wahlapSearch(taikoId);
   const players = Array.isArray(data?.data?.players) ? data.data.players : [];
   if (allowNickname && !/^[0-9]{1,25}$/.test(taikoId) && players.length >= 10) {
     throw createError({ statusCode: 409, statusMessage: "搜索结果较多，请使用数字鼓众 ID 验证" });

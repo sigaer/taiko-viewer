@@ -219,13 +219,13 @@ const submitSync = async () => {
     } else {
       ElMessage.error(feedback.message);
     }
-    await refresh();
+    await refresh().catch(() => {});
   } catch (error: any) {
     if (!actionScope.current(ticket)) return;
     completion.value = { status: "failed" };
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.syncFailed);
     syncNotice.value = { level: "error", message: error?.data?.statusMessage || error?.message || copy.value.syncFailed };
-    await refresh();
+    await refresh().catch(() => {});
   } finally {
     if (actionScope.current(ticket)) submitting.value = false;
   }
@@ -268,13 +268,13 @@ const importFromKinoko = async () => {
     importNotice.value = response.partial
       ? { level: "warning", message: String(response.message || "") }
       : { level: "success", message: copy.value.kinokoDone.replace("{added}", String(response.summary.added)).replace("{updated}", String(response.summary.updated)).replace("{unchanged}", String(response.summary.unchanged)) };
-    await refresh();
+    await refresh().catch(() => {});
   } catch (error: any) {
     if (!actionScope.current(ticket)) return;
     completion.value = { status: "failed" };
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.syncFailed);
     importNotice.value = { level: "error", message: error?.data?.statusMessage || error?.message || copy.value.syncFailed };
-    await refresh();
+    await refresh().catch(() => {});
   } finally {
     if (actionScope.current(ticket)) importingKinoko.value = false;
   }
@@ -319,13 +319,13 @@ const importHistoryFromKinoko = async () => {
     importNotice.value = response.partial
       ? { level: "warning", message: String(response.message || "") }
       : { level: "success", message: copy.value.kinokoHistoryDone.replace("{imported}", String(response.summary.history.importedRecords)).replace("{skipped}", String(response.summary.history.skippedRecords)).replace("{files}", String(response.summary.history.snapshotFiles)) };
-    await refresh();
+    await refresh().catch(() => {});
   } catch (error: any) {
     if (!actionScope.current(ticket)) return;
     completion.value = { status: "failed" };
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.syncFailed);
     importNotice.value = { level: "error", message: error?.data?.statusMessage || error?.message || copy.value.syncFailed };
-    await refresh();
+    await refresh().catch(() => {});
   } finally {
     if (actionScope.current(ticket)) importingKinokoHistory.value = false;
   }
@@ -361,7 +361,7 @@ const manageScoreToken = async (action: "issue" | "revoke") => {
     if (!actionScope.current(ticket)) return;
     issuedScoreToken.value = action === "issue" ? String(response.token || "") : "";
     ElMessage.success(action === "issue" ? copy.value.scoreTokenIssued : copy.value.scoreTokenRevoked);
-    await refresh();
+    await refresh().catch(() => {});
   } catch (error: any) {
     if (!actionScope.current(ticket)) return;
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.scoreTokenUnavailable);

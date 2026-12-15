@@ -1,3 +1,5 @@
+import { switchBinding } from "../../infrastructure/da2/binding-write";
+import { postgresMode } from "../../infrastructure/da2/connection";
 import { randomUUID } from "node:crypto";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { createError } from "h3";
@@ -115,6 +117,7 @@ export async function switchViewerBinding(userId: number, bindingIdInput: unknow
   const bindingId = ids(userId, bindingIdInput);
   try {
     await ensureAccountSchema("source");
+    if (postgresMode()) return await switchBinding(userId, bindingId);
     const db = getAccountDb(), connection = await db.getConnection();
     try {
       await connection.beginTransaction();

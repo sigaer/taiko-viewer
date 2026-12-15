@@ -1,3 +1,4 @@
+import { openScoreWrite } from '../da2/account-channel.ts';
 import { createConnection } from 'node:net';
 import { postgresMode, requireTarget } from '../da2/connection.ts';
 import { isolatedWorker } from '../da2/worker-environment.ts';
@@ -34,6 +35,7 @@ export type PublicationLease = {
   currentOnly?: PublicationReference;
   alive: () => boolean;
   fileTimes: (key:string) => Promise<{mtime:number;ctime:number}>;
+  lockCharts?: (charts: number[][]) => Promise<void>;
   put: (key: string, body: string) => Promise<PublicationReference>;
   remove: (key: string) => Promise<void>;
   backup: (backupKey: string) => Promise<SourceBackupReceipt>;
@@ -57,10 +59,10 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
   const child = (() => {
     if (process.env.TAIKO_DA2_MODE !== undefined) {
       requireTarget();
-      if (options.mode !== 'read' || process.env.TAIKO_DA2_MODE !== 'production')
+      if (process.env.TAIKO_DA2_MODE !== 'production')
         throw new PublicationUnavailableError();
-      const socket = createConnection('/run/taiko-da2-read.sock');
-      socket.write(JSON.stringify({ run: process.env.TAIKO_DA2_RUN_ID, pin: process.env.TAIKO_DA2_SYSTEM_ID,
+      const socket = options.mode === 'write' ? openScoreWrite(options.identity, lifetime) : createConnection('/run/taiko-da2-read.sock');
+      if (options.mode === 'read') socket.write(JSON.stringify({ run: process.env.TAIKO_DA2_RUN_ID, pin: process.env.TAIKO_DA2_SYSTEM_ID,
         identity: options.identity, lifetime }) + '\n');
       return { stdin: socket, stdout: socket, stderr: null, events: socket, kill: (_signal: NodeJS.Signals) => socket.destroy() };
     }
@@ -167,6 +169,9 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
         const response=await send({method:'file-times',key}),times=response.times as {mtime:number;ctime:number}|undefined;
         if(!times||!Number.isFinite(times.mtime)||!Number.isFinite(times.ctime))throw new PublicationUnavailableError();
         return times;
+      },
+      async lockCharts(charts) {
+        if ((await send({ method: "lock-charts", charts })).locked !== true) throw new PublicationUnavailableError();
       },
       async put(key, body) {
         const response = await send({ method: "put", key, body });

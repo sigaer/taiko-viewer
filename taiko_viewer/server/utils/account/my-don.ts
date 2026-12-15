@@ -110,12 +110,15 @@ export const getMyDonShowcaseSettings = async (userId: number): Promise<MyDonSho
 export const updateMyDonShowcaseSettings = async (
   userId: number,
   titleNamesInput: unknown,
-  layoutModeInput: unknown
+  layoutModeInput: unknown,
+  bindingId?: unknown
 ): Promise<MyDonShowcaseSettings> => {
   const binding = await getCurrentBindingRow(userId);
   if (!binding) {
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
+  if (bindingId !== undefined && String(bindingId) !== String(binding.id))
+    throw createError({statusCode:409, statusMessage:"profile-changed"});
   if (!(await userdataFileExists(binding.taiko_id))) {
     throw createError({ statusCode: 400, statusMessage: "当前绑定还没有可用成绩数据，暂时无法自定义称号展示" });
   }

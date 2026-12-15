@@ -1,3 +1,16 @@
+import { withWriteOwner } from "../../infrastructure/da2/account-channel";
+import { currentScoreScope } from "../../services/taiko-domain/publication";
+import type { BindingRow } from "../../internal/account/binding-read";
+
+function editScores<T>(binding: BindingRow, credential: string, task: () => Promise<T>) {
+  return withWriteOwner(binding, credential, () => withUserdataWriteLock(binding.taiko_id, task));
+}
+
+async function lockEditedCharts(id: string, charts: number[][]) {
+  const lease = currentScoreScope(id)?.lease;
+  if (!lease?.lockCharts) throw createError({statusCode:503,statusMessage:"成绩服务暂不可用"});
+  await lease.lockCharts(charts);
+}
 import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { setSongLock } from "../../infrastructure/da2/song-locks.ts";
 import { createError } from "h3";
@@ -182,7 +195,7 @@ export const getAccountSongScores = async (userId: number, songNoInput: unknown)
 
 export const updateAccountSong = async (
   userId: number,
-  payload: { songNo: unknown; level: unknown; values: EditableSongFields }
+  payload: { songNo: unknown; level: unknown; values: EditableSongFields }, credential = ""
 ) => {
   const binding = await getCurrentBindingRow(userId);
   if (!binding) {
@@ -192,7 +205,7 @@ export const updateAccountSong = async (
   const { songNo, level } = assertSongIdentity(payload.songNo, payload.level);
   const sanitized = sanitizeSongValues(payload.values);
 
-  return withUserdataWriteLock(binding.taiko_id, async () => {
+  return editScores(binding, credential, async () => {
     const liveBinding = await getCurrentBindingRow(userId);
     if (!liveBinding || liveBinding.id !== binding.id || liveBinding.taiko_id !== binding.taiko_id || liveBinding.source !== binding.source) throw createError({ statusCode: 409, statusMessage: "绑定已变更，请重新加载" });
     const userdata = await readUserdata(binding.taiko_id);
@@ -232,7 +245,7 @@ export const createAccountSong = async (
     values: EditableSongFields;
     title?: unknown;
     titleJp?: unknown;
-  }
+  }, credential = ""
 ) => {
   const binding = await getCurrentBindingRow(userId);
   if (!binding) {
@@ -244,7 +257,7 @@ export const createAccountSong = async (
   const customTitleJp = String(payload.titleJp || "").trim();
   const sanitized = sanitizeSongValues(payload.values);
 
-  return withUserdataWriteLock(binding.taiko_id, async () => {
+  return editScores(binding, credential, async () => {
     const liveBinding = await getCurrentBindingRow(userId);
     if (!liveBinding || liveBinding.id !== binding.id || liveBinding.taiko_id !== binding.taiko_id || liveBinding.source !== binding.source) throw createError({ statusCode: 409, statusMessage: "绑定已变更，请重新加载" });
     const userdata = await readUserdata(binding.taiko_id);
@@ -280,7 +293,9 @@ export const createAccountSong = async (
 
     await validateSongAccuracy(songNo, level, newSong);
 
-    if (binding.source !== "manual") {
+    if (binding.source !== "manual" && postgresMode()) {
+      await lockEditedCharts(binding.taiko_id, [[songNo, level]]);
+    } else if (binding.source !== "manual") {
       const previouslyLocked = (await getLockMap(userId, binding.taiko_id)).has(`${songNo}:${level}`);
       await ensureSongLocked(userId, binding.taiko_id, songNo, level);
       if (!previouslyLocked) onScoreRollback(binding.taiko_id, () => removeSongLock(userId, binding.taiko_id, songNo, level));
@@ -294,12 +309,13 @@ export const createAccountSong = async (
     );
 
     const lockedKeys = await getLockMap(userId, binding.taiko_id);
+    if (binding.source !== "manual" && postgresMode()) lockedKeys.add(`${songNo}:${level}`);
     return toSongRow(newSong, meta, lockedKeys);
   });
 };
 
 /** Import the scoreInfo payload produced by userdata/songscore.json. */
-export const importAccountSongs = async (userId: number, payload: unknown) => {
+export const importAccountSongs = async (userId: number, payload: unknown, credential = "") => {
   const binding = await getCurrentBindingRow(userId);
   if (!binding) throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
 
@@ -331,7 +347,7 @@ export const importAccountSongs = async (userId: number, payload: unknown) => {
   }
   if (!normalized.size) throw createError({ statusCode: 400, statusMessage: "没有可导入的有效成绩记录" });
 
-  return withUserdataWriteLock(binding.taiko_id, async () => {
+  return editScores(binding, credential, async () => {
     const liveBinding = await getCurrentBindingRow(userId);
     if (!liveBinding || liveBinding.id !== binding.id || liveBinding.taiko_id !== binding.taiko_id || liveBinding.source !== binding.source) throw createError({ statusCode: 409, statusMessage: "绑定已变更，请重新加载" });
     const previouslyLocked = binding.source === "manual" ? new Set<string>() : await getLockMap(userId, binding.taiko_id);
@@ -366,7 +382,9 @@ export const importAccountSongs = async (userId: number, payload: unknown) => {
     }
     if (binding.source === "manual") rebuildUserdataAchievement(userdata);
     await writeUserdataWithHistory(binding.taiko_id, userdata, "web-score-import");
-    if (binding.source !== "manual") {
+    if (binding.source !== "manual" && postgresMode()) {
+      await lockEditedCharts(binding.taiko_id, Array.from(normalized.values(), v => [v.songNo, v.level]));
+    } else if (binding.source !== "manual") {
       await ensureAccountSchema();
       const db = getAccountDb();
       for (const entry of normalized.values()) {

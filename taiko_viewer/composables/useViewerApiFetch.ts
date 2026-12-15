@@ -14,6 +14,7 @@ export const useViewerApiFetch = () => {
   // Capture Nuxt state during setup; do not call composables after the await.
   const homeResolvedUserId = useState<number | null>("home-state-resolved-user-id", () => null);
   const bindingGeneration = useState("account-binding-generation", () => 0);
+  const scoreGeneration = useState("account-score-generation", () => 0);
   const homeGeneration = useState("account-home-generation", () => 0);
   return async <T>(request: Parameters<typeof $fetch<T>>[0], options: ViewerApiFetchOptions = {}) => {
     const result = await $fetch<T>(request, {
@@ -30,6 +31,8 @@ export const useViewerApiFetch = () => {
       homeResolvedUserId.value = null;
       homeGeneration.value += 1;
     }
+    if (typeof request === "string" && options.method && String(options.method).toUpperCase() !== "GET"
+      && /^\/api\/account\/(sync|songs|manual)(?:\/|$)/.test(request)) scoreGeneration.value += 1;
     return result;
   };
 };

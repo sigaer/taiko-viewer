@@ -39,6 +39,8 @@ useViewerSeo(() => ({
 // The response types (ProfilePayload, MyDonShowcase*) moved unchanged to utils/rework/account.ts (slice E1).
 
 const myDonTick = ref(0);
+const scoreGeneration = useState("account-score-generation", () => 0);
+let displayedGeneration = scoreGeneration.value;
 const myDonErrored = ref(false);
 const beta = useAnnualBeta();
 const bindingInput = ref("");
@@ -232,7 +234,7 @@ const {
 );
 const myDonUrl = computed(() => {
   if (!profile.value?.currentBinding) return "";
-  return `/api/account/my-don?t=${myDonTick.value}`;
+  return `/api/account/my-don?binding=${profile.value.currentBinding.id}&t=${scoreGeneration.value}-${myDonTick.value}`;
 });
 
 const normalizeShowcaseTitleNames = (values: Array<string | null | undefined>) => {
@@ -312,7 +314,8 @@ const getShowcaseSlotOptions = (slotIndex: number) => {
 
 const refreshProfile = async () => {
   await Promise.all([refresh(), refreshMyDonShowcase()]);
-  await fetchCurrentUser(true);
+  await fetchCurrentUser(true).catch(() => {});
+  displayedGeneration = scoreGeneration.value;
   myDonTick.value += 1;
   myDonErrored.value = false;
 };
@@ -324,7 +327,7 @@ const persistMyDonShowcase = async (
 ) => {
   showcaseSaving.value = true;
   try {
-    const body: { titleNames?: string[]; layoutMode: MyDonShowcaseLayout } = { layoutMode };
+    const body: { titleNames?: string[]; layoutMode: MyDonShowcaseLayout; bindingId?: number | null } = { layoutMode, bindingId: myDonShowcaseData.value?.bindingId };
     if (titleNames !== undefined) body.titleNames = titleNames;
     const payload = await apiFetch<MyDonShowcasePayload>("/api/account/my-don/showcase", {
       method: "POST",
@@ -376,7 +379,7 @@ const uploadAvatarFile = async (file: File) => {
       body: formData
     });
     ElMessage.success(copy.value.avatarUpdated);
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
     return true;
   } catch (error: any) {
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.avatarUploadFailed);
@@ -423,7 +426,7 @@ const removeAvatar = async () => {
       method: "DELETE"
     });
     ElMessage.success(copy.value.avatarReset);
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.avatarDeleteFailed);
   } finally {
@@ -540,7 +543,7 @@ const prepareBinding = async () => {
     });
     if (!ownsBindingAction(action)) return;
     ElMessage.success(result.message);
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     if (!ownsBindingAction(action)) return;
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.prepareFailed);
@@ -566,7 +569,7 @@ const confirmBinding = async (taikoId?: string | null) => {
     if (!ownsBindingAction(action)) return;
     ElMessage.success(copy.value.confirmSuccess);
     bindingInput.value = "";
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     if (!ownsBindingAction(action)) return;
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.confirmFailed);
@@ -590,7 +593,7 @@ const switchBinding = async (bindingId: number) => {
       body: { bindingId }
     });
     ElMessage.success(copy.value.switchSuccess);
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.switchFailed);
   } finally {
@@ -637,7 +640,7 @@ const deleteBinding = async (binding: NonNullable<ProfilePayload["bindings"]>[nu
       }
     });
     ElMessage.success(copy.value.deleteSuccess);
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.deleteFailed);
   } finally {
@@ -656,7 +659,7 @@ const prepareQqBinding = async () => {
     qqVerifyCodeResult.value = { expiresAt: result.expiresAt };
     qqVerifyCode.value = "";
     ElMessage.success(result.message);
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.qqPrepareFailed);
   } finally {
@@ -675,7 +678,7 @@ const confirmQqBinding = async () => {
     ElMessage.success(result.message);
     qqVerifyCode.value = "";
     qqVerifyCodeResult.value = null;
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.qqConfirmFailed);
   } finally {
@@ -702,7 +705,7 @@ const removeQqBinding = async () => {
     });
     ElMessage.success(result.message);
     qqVerifyCodeResult.value = null;
-    await refreshProfile();
+    await refreshProfile().catch(() => {});
   } catch (error: any) {
     ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.qqUnbindFailed);
   } finally {
@@ -731,7 +734,7 @@ const profileFailed = computed(() => !pending.value && Boolean(profileError.valu
 watch(sessionExpired, (expired) => { if (expired) void fetchCurrentUser(true).catch(() => {}); });
 // The page is kept alive: coming back after signing in again (or after a failed read) re-reads with the page's own
 // refreshProfile(), instead of showing the cached sign-in prompt / failure. A successful page is not re-read (as before).
-onActivated(() => { if (sessionExpired.value || profileFailed.value) void refreshProfile().catch(() => {}); });
+onActivated(() => { if (sessionExpired.value || profileFailed.value || displayedGeneration !== scoreGeneration.value) void refreshProfile().catch(() => {}); });
 
 const profileSections = computed(() => [
   { id: PROFILE_SECTIONS.identity, label: copy.value.sectionIdentity },
