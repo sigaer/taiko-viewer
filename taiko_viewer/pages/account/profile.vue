@@ -270,7 +270,9 @@ watch(
     applyShowcaseSelection(titles);
     myDonShowcaseLayout.value = layoutMode || "nickname";
   },
-  { immediate: true, deep: true }
+  // SSR must also apply the saved slots when the parallel request resolves.
+  // A queued watcher runs only on the client and leaves empty titles in SSR.
+  { immediate: true, deep: true, flush: "sync" }
 );
 
 const availableShowcaseTitles = computed(() => myDonShowcaseData.value?.availableTitles || []);
