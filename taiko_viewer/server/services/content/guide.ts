@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { readGuideTag, saveGuideTag } from '../../infrastructure/da2/guide-cache.ts';
 import type {
   GuidePagePayload,
   GuideSummaryTable,
@@ -78,7 +80,7 @@ const loadGuideTagCache = async (cacheKey: string) => {
   let pending = guideTagLoadPromises.get(cacheKey);
   if (!pending) {
     pending = (async () => {
-      const cached = await readPersistentCache<GuideTagItemsPayload>(`guide-tag-${cacheKey}`);
+      const cached = postgresMode() ? await readGuideTag(cacheKey) : await readPersistentCache<GuideTagItemsPayload>(`guide-tag-${cacheKey}`);
       if (!cached) return;
       const fetchedAt = Date.parse(cached.savedAt);
       if (!Number.isFinite(fetchedAt) || Date.now() - fetchedAt > GUIDE_MAX_STALE_MS) return;
@@ -132,7 +134,8 @@ const refreshGuideTagItems = (
       expiresAt: fetchedAt + getGuideCacheTtlMs(),
       data: payload
     });
-    await writePersistentCache(`guide-tag-${cacheKey}`, payload, new Date(fetchedAt).toISOString());
+    if (postgresMode()) await saveGuideTag(cacheKey, payload, fetchedAt);
+    else await writePersistentCache(`guide-tag-${cacheKey}`, payload, new Date(fetchedAt).toISOString());
     return payload;
   })().finally(() => guideTagRefreshPromises.delete(cacheKey));
   guideTagRefreshPromises.set(cacheKey, pending);
