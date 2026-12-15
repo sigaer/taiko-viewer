@@ -59,7 +59,7 @@ async function load(sql: Tx, run: string, userId: number, id?: number, taikoId?:
     ${taikoId === undefined ? sql`` : sql`AND taiko_id=${taikoId}`}
     ORDER BY created_at DESC,id DESC LIMIT 1`;
   if (!row) return null;
-  if (row.target_ids != null) return logRow(row, canonical(row.target_ids), canonical(row.results));
+  if (row.target_ids != null) return logRow(row, canonical(row.target_ids), row.signed_results ?? canonical(row.results));
 
   const targets = await readDocument(sql, 'product', run, row.partition_key, row.target_ids_json_document);
   const results = await readDocument(sql, 'product', run, row.partition_key, row.result_json_document);
