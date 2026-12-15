@@ -31,6 +31,8 @@ type CatalogSuggestion = {
 
 const props = defineProps<{
   modelValue: boolean;
+  bindingId: number;
+  taikoId: string;
   mode: SongEditorMode;
   songCatalog: SongCatalogItem[];
   initialSong?: SongEditorRow | null;
@@ -375,7 +377,8 @@ const submit = async () => {
           : "/api/account/songs/update",
       {
       method: "POST",
-      body: props.isManual ? { action: "score-upsert", ...body } : body,
+      headers: { "x-viewer-binding-id": String(props.bindingId) },
+      body: props.isManual ? { action: "score-upsert", taikoId: props.taikoId, ...body } : body,
       // ofetch has parsed a successful response here, before our API wrapper
       // broadcasts its own manual-write invalidation. Finish this view's
       // callback while the captured identity is still valid; external changes

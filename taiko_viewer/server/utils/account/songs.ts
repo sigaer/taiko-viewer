@@ -193,11 +193,21 @@ export const getAccountSongScores = async (userId: number, songNoInput: unknown)
   return { items };
 };
 
+// A second tab may have selected another binding while the editor was open.
+// The worker proves the same binding again under the write lock.
+async function scoreBinding(userId: number, expected?: string) {
+  const binding = await getCurrentBindingRow(userId);
+  if (expected !== undefined && String(binding?.id) !== expected) {
+    throw createError({ statusCode: 409, statusMessage: "绑定已变更，请重新加载" });
+  }
+  return binding;
+}
+
 export const updateAccountSong = async (
   userId: number,
-  payload: { songNo: unknown; level: unknown; values: EditableSongFields }, credential = ""
+  payload: { songNo: unknown; level: unknown; values: EditableSongFields }, credential = "", expectedBinding?: string
 ) => {
-  const binding = await getCurrentBindingRow(userId);
+  const binding = await scoreBinding(userId, expectedBinding);
   if (!binding) {
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
@@ -245,9 +255,9 @@ export const createAccountSong = async (
     values: EditableSongFields;
     title?: unknown;
     titleJp?: unknown;
-  }, credential = ""
+  }, credential = "", expectedBinding?: string
 ) => {
-  const binding = await getCurrentBindingRow(userId);
+  const binding = await scoreBinding(userId, expectedBinding);
   if (!binding) {
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
@@ -315,8 +325,8 @@ export const createAccountSong = async (
 };
 
 /** Import the scoreInfo payload produced by userdata/songscore.json. */
-export const importAccountSongs = async (userId: number, payload: unknown, credential = "") => {
-  const binding = await getCurrentBindingRow(userId);
+export const importAccountSongs = async (userId: number, payload: unknown, credential = "", expectedBinding?: string) => {
+  const binding = await scoreBinding(userId, expectedBinding);
   if (!binding) throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
 
   const root = payload && typeof payload === "object" ? payload as Record<string, any> : {};
@@ -404,10 +414,10 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
 
 export const setAccountSongLock = async (
   userId: number,
-  payload: { songNo: unknown; level: unknown; locked: unknown }
+  payload: { songNo: unknown; level: unknown; locked: unknown }, expectedBinding?: string
 ) => {
   await ensureAccountSchema();
-  const binding = await getCurrentBindingRow(userId);
+  const binding = await scoreBinding(userId, expectedBinding);
   if (!binding) {
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }

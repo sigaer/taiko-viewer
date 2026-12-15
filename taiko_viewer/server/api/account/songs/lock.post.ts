@@ -1,4 +1,4 @@
-import { readBody } from "h3";
+import { getHeader, readBody } from "h3";
 import { requireAccountUser, setAccountSongLock } from "~/server/utils/account";
 
 export default defineEventHandler(async (event) => {
@@ -8,5 +8,5 @@ export default defineEventHandler(async (event) => {
     songNo: body?.songNo,
     level: body?.level,
     locked: body?.locked
-  });
+  }, getHeader(event, "x-viewer-binding-id"));
 });

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 
-const props = defineProps<{ modelValue: boolean }>();
+const props = defineProps<{ modelValue: boolean; bindingId: number }>();
 const emit = defineEmits<{ "update:modelValue": [value: boolean]; imported: [] }>();
 const apiFetch = useViewerApiFetch();
 const requestGuard = useAccountRequestGuard();
@@ -51,7 +51,9 @@ const submit = async () => {
   const request = requestGuard.capture();
   importing.value = true;
   try {
-    const result = await apiFetch<{ created: number; updated: number }>("/api/account/songs/import", { method: "POST", body: parsed.value.value });
+    const result = await apiFetch<{ created: number; updated: number }>("/api/account/songs/import", {
+      method: "POST", body: parsed.value.value, headers: { "x-viewer-binding-id": String(props.bindingId) }
+    });
     if (!requestGuard.current(request)) return;
     ElMessage.success(`${copy.value.success}（${Number(result.created || 0) + Number(result.updated || 0)}）`);
     visible.value = false;

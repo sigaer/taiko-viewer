@@ -1,5 +1,5 @@
 import { readSessionTokenFromEvent } from "~/server/internal/account/shared";
-import { readBody } from "h3";
+import { getHeader, readBody } from "h3";
 import { requireAccountUser, updateAccountSong } from "~/server/utils/account";
 
 export default defineEventHandler(async (event) => {
@@ -9,6 +9,6 @@ export default defineEventHandler(async (event) => {
     songNo: body?.songNo,
     level: body?.level,
     values: body?.values || {}
-  }, readSessionTokenFromEvent(event));
+  }, readSessionTokenFromEvent(event), getHeader(event, "x-viewer-binding-id"));
   return { ok: true, item };
 });

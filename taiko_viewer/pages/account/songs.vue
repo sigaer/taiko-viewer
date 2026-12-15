@@ -251,12 +251,13 @@ const handleEditorSaved = async () => {
 };
 
 const toggleLock = async (row: SongRow, value: boolean) => {
-  if (!resultReady.value || lockingKey.value || currentBinding.value?.isManual) return;
+  if (!resultReady.value || lockingKey.value || !currentBinding.value || currentBinding.value.isManual) return;
   const request = guard.capture();
   const key = `${row.songNo}:${row.level}`;
   lockingKey.value = key;
   try {
     await apiFetch("/api/account/songs/lock", {
+      headers: { "x-viewer-binding-id": String(currentBinding.value.id) },
       method: "POST",
       body: {
         songNo: row.songNo,
@@ -342,6 +343,8 @@ const deleteScore = async (row: SongRow) => {
     v-if="currentBinding && resultReady && editorMounted"
     :key="`editor:${identity}:${currentBinding.id}`"
     v-model="editorVisible"
+    :binding-id="currentBinding.id"
+    :taiko-id="currentBinding.taikoId"
     :mode="editorMode"
     :initial-song="editingSong"
     :song-catalog="songCatalog"
@@ -353,6 +356,7 @@ const deleteScore = async (row: SongRow) => {
     v-if="currentBinding && resultReady && importMounted"
     :key="`import:${identity}:${currentBinding.id}`"
     v-model="importVisible"
+    :binding-id="currentBinding.id"
     @imported="handleImported"
     @closed="importMounted = false"
   />
