@@ -1,3 +1,5 @@
+import {mentionedUsers,notify} from '../../infrastructure/da2/forum-actions.ts';
+import {discussion} from '../../infrastructure/da2/discussion.ts';
 import { forumProfile, blockedAuthors } from '../../infrastructure/da2/discussion.ts';
 import { badges, marks, unread, interactionStats, relationship } from '../../infrastructure/da2/social.ts';
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
@@ -662,6 +664,7 @@ export const getSectionBySlug = async (slug: string) => {
 };
 
 export const getThreadRowById = async (threadId: number) => {
+  if (postgresMode()) return threadId>0 ? (await discussion(threadId))?.row??null : null;
   await ensureForumSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<ThreadRow>[]>(
@@ -820,8 +823,10 @@ export const createNotification = async (payload: {
   threadId?: number | null;
   postId?: number | null;
 }) => {
-  await ensureForumSchema();
   if (!FORUM_NOTIFICATION_TYPES.includes(payload.type)) return;
+  if (postgresMode()) return notify({...payload,body:clipText(payload.body,255)})
+    .catch(()=>console.warn("[forum] 通知暂时无法写入"));
+  await ensureForumSchema();
   const db = getAccountDb();
   const [existingRows] = await db.execute<DbRow<{ id: number }>[]>(
     `SELECT id FROM forum_notifications
@@ -870,12 +875,11 @@ export const createMentionNotifications = async (payload: {
   postId?: number | null;
 }) => {
   if (!payload.usernames.length) return;
-  const db = getAccountDb();
-  const placeholders = payload.usernames.map(() => "?").join(", ");
-  const [rows] = await db.execute<DbRow<{ id: number; username: string }>[]>(
-    `SELECT id, username FROM web_user_accounts WHERE username IN (${placeholders})`,
-    payload.usernames
-  );
+  const rows = postgresMode()
+    ? await mentionedUsers(payload.usernames).catch(()=>{ console.warn("[forum] 提及对象读取失败"); return []; })
+    : (await getAccountDb().execute<DbRow<{ id: number; username: string }>[]>(
+        `SELECT id, username FROM web_user_accounts WHERE username IN (${payload.usernames.map(()=>"?").join(", ")})`,
+        payload.usernames))[0];
   for (const row of rows) {
     if (row.id === payload.actorUserId) continue;
     await createNotification({

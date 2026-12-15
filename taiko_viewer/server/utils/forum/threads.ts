@@ -1,3 +1,4 @@
+import * as actions from '../../infrastructure/da2/forum-actions.ts';
 import { moderate,publish } from '../../infrastructure/da2/community-write.ts';
 import { threadPage, discussion } from '../../infrastructure/da2/discussion.ts';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
@@ -47,7 +48,7 @@ import {
 
 export const listForumSections = async () => {
   if (postgresMode()) return (await sections()).map(sanitizeSection);
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const db = getAccountDb();
   const [rows] = await db.execute<DbRow<SectionRow>[]>(
     `SELECT s.*,
@@ -219,7 +220,9 @@ export const getForumThreadDetail = async (event: H3Event, threadIdInput: unknow
   if (postgresMode()) {
     const detail = await discussion(threadId, viewer?.id);
     if (!detail) throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
-    // The acceptance connection is read-only. A page view never schedules a delayed write.
+    const views = await actions.countView(threadId).catch(()=>console.warn("[forum] 浏览统计更新失败"));
+    if (typeof views==="number") detail.row.view_count=views;
+    if (viewer) await recordThreadHistory(viewer.id,threadId).catch(()=>console.warn("[forum] 浏览历史更新失败"));
     return renderThread(detail.row, detail.posts, viewer?.id);
   }
   const db = getAccountDb();
@@ -411,13 +414,12 @@ export const createForumThreadCore = async (options: {
   const derivedCover = contentBlocks.find((block) => block.type === "image")?.imageUrl || "";
   const coverImageUrl = clipText(String(payload.coverImageUrl || derivedCover || "").trim(), 1024);
   const songBinding = await validateSongBinding(payload);
+  let threadId:number;
   if(postgresMode()){
-    const threadId=await publish(actorUserId,payload.requestId,{section:section.id,kind:threadType,title,summary,
+    threadId=await publish(actorUserId,payload.requestId,{section:section.id,kind:threadType,title,summary,
       blocks:JSON.stringify(contentBlocks),cover:coverImageUrl,tags:JSON.stringify(tags),
       song:songBinding.songId,difficulty:songBinding.difficultyType,level:songBinding.level});
-    return {threadId,title,sectionSlug,threadType};
-  }
-
+  } else {
   const db = getAccountDb();
   const [result] = await db.execute<ResultSetHeader>(
     `INSERT INTO forum_threads
@@ -438,7 +440,8 @@ export const createForumThreadCore = async (options: {
       songBinding.level
     ]
   );
-  const threadId = result.insertId;
+  threadId = result.insertId;
+  }
   await createMentionNotifications({
     actorUserId,
     usernames: extractMentions(paragraphTexts),
@@ -466,7 +469,7 @@ export const createForumThread = async (event: H3Event, payload: Record<string, 
 };
 
 export const createForumReply = async (event: H3Event, threadIdInput: unknown, payload: Record<string, unknown>) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   await ensureForumProfile(user.id);
   const threadId = sanitizeInt(threadIdInput, 0);
@@ -487,12 +490,18 @@ export const createForumReply = async (event: H3Event, threadIdInput: unknown, p
     .trim();
   const replySnippet = bodyText || "发来了一条图片回复";
   const parentPostId = sanitizeInt(payload.parentPostId, 0);
-  const db = await getAccountDb().getConnection();
-  let parentPost: PostRow | null = null;
+  let parentPost: Pick<PostRow,"author_user_id"> | null = null;
   let floorNo = 0;
   let rootPostId: number | null = null;
 
   let createdPostId: number;
+  if (postgresMode()) {
+    const result=await actions.reply(user.id,threadId,parentPostId,bodyText,JSON.stringify(contentBlocks));
+    createdPostId=result.id;
+    if (result.author) parentPost={author_user_id:result.author};
+  } else {
+  const db = await getAccountDb().getConnection();
+  let parent:PostRow|null=null;
   try {
     await db.beginTransaction();
     const [current] = await db.execute<DbRow<ThreadRow>[]>(
@@ -509,11 +518,12 @@ export const createForumReply = async (event: H3Event, threadIdInput: unknown, p
         "SELECT * FROM forum_posts WHERE id = ? AND thread_id = ? AND status = 'published' LIMIT 1",
         [parentPostId, threadId]
       );
-      parentPost = rows[0] || null;
-      if (!parentPost) {
+      parent = rows[0] || null;
+      parentPost = parent;
+      if (!parent) {
         throw createError({ statusCode: 404, statusMessage: "回复目标不存在" });
       }
-      rootPostId = parentPost.root_post_id || parentPost.id;
+      rootPostId = parent.root_post_id || parent.id;
     } else {
       const [rows] = await db.execute<DbRow<{ maxFloor: number | null }>[]>(
         "SELECT MAX(floor_no) AS maxFloor FROM forum_posts WHERE thread_id = ? AND parent_post_id IS NULL",
@@ -526,7 +536,7 @@ export const createForumReply = async (event: H3Event, threadIdInput: unknown, p
       `INSERT INTO forum_posts
         (thread_id, author_user_id, parent_post_id, root_post_id, floor_no, body_text, content_blocks_json, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'published')`,
-      [threadId, user.id, parentPost ? parentPost.id : null, rootPostId, floorNo, bodyText, JSON.stringify(contentBlocks)]
+      [threadId, user.id, parent ? parent.id : null, rootPostId, floorNo, bodyText, JSON.stringify(contentBlocks)]
     );
     createdPostId = result.insertId;
     await db.execute(
@@ -544,6 +554,7 @@ export const createForumReply = async (event: H3Event, threadIdInput: unknown, p
     db.release();
   }
 
+  }
   if (parentPost) {
     if (parentPost.author_user_id !== user.id) {
       await createNotification({
@@ -597,11 +608,24 @@ export const createForumReply = async (event: H3Event, threadIdInput: unknown, p
   return await getForumThreadDetail(event, threadId);
 };
 
+async function likeAndNotify(user:{id:number;username:string},id:number,post:boolean) {
+  const {liked,likeCount,title,threadId,author}=await actions.like(user.id,id,post);
+  if (liked && author!==user.id) await createNotification({
+    userId:author,actorUserId:user.id,type:"like",
+    title:post?`你的回复收到赞：${title}`:`你的帖子收到赞：${title}`,
+    body:post?`${user.username} 赞了你在《${clipText(title,20)}》中的回复`:`${user.username} 赞了你的帖子《${clipText(title,20)}》`,
+    messageKey:post?"forum.notificationMessages.likeReply":"forum.notificationMessages.likeThread",
+    messageParams:{threadTitle:title,actorUsername:user.username},threadId,postId:post?id:null
+  });
+  return {liked,likeCount};
+}
+
 export const toggleForumThreadLike = async (event: H3Event, threadIdInput: unknown) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   await ensureForumProfile(user.id);
   const threadId = sanitizeInt(threadIdInput, 0);
+  if (postgresMode()) return likeAndNotify(user,threadId,false);
   const thread = await getThreadRowById(threadId);
   if (!thread || thread.status !== "published") {
     throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
@@ -646,10 +670,11 @@ export const toggleForumThreadLike = async (event: H3Event, threadIdInput: unkno
 };
 
 export const toggleForumPostLike = async (event: H3Event, postIdInput: unknown) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   await ensureForumProfile(user.id);
   const postId = sanitizeInt(postIdInput, 0);
+  if (postgresMode()) return likeAndNotify(user,postId,true);
   const db = getAccountDb();
   const [postRows] = await db.execute<DbRow<PostRow & { thread_title: string }>[]>(
     `SELECT p.*, t.title AS thread_title
@@ -707,10 +732,11 @@ export const toggleForumThreadFavorite = async (
   threadIdInput: unknown,
   enabledInput?: unknown
 ) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   await ensureForumProfile(user.id);
   const threadId = sanitizeInt(threadIdInput, 0);
+  if (postgresMode()) return actions.favorite(user.id,threadId,enabledInput);
   const thread = await getThreadRowById(threadId);
   if (!thread || thread.status !== "published") {
     throw createError({ statusCode: 404, statusMessage: "帖子不存在" });
@@ -809,7 +835,7 @@ const assertAuthorWrite = (decision: AuthorWriteDecision) => {
 };
 
 const loadAuthorThread = async (event: H3Event, threadIdInput: unknown) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   await ensureForumProfile(user.id);
   const threadId = sanitizeInt(threadIdInput, 0);
@@ -827,12 +853,13 @@ const loadAuthorThread = async (event: H3Event, threadIdInput: unknown) => {
 type AuthorPostRow = PostRow & { thread_status: string; thread_is_locked: number };
 
 const loadAuthorPost = async (event: H3Event, postIdInput: unknown) => {
-  await ensureForumSchema();
+  if (!postgresMode()) await ensureForumSchema();
   const user = await requireAccountUser(event);
   await ensureForumProfile(user.id);
   const postId = sanitizeInt(postIdInput, 0);
   let post: AuthorPostRow | null = null;
-  if (postId > 0) {
+  if (postId>0 && postgresMode()) post=await actions.authorPost(postId) as AuthorPostRow|null;
+  else if (postId > 0) {
     const [rows] = await getAccountDb().execute<DbRow<AuthorPostRow>[]>(
       `SELECT p.*, t.status AS thread_status, t.is_locked AS thread_is_locked
        FROM forum_posts p
@@ -880,6 +907,10 @@ export const updateForumThreadByAuthor = async (event: H3Event, threadIdInput: u
   const tags = normalizeTags(payload.tags);
   const derivedCover = contentBlocks.find((block) => block.type === "image")?.imageUrl || "";
   const coverImageUrl = clipText(String(payload.coverImageUrl || derivedCover || "").trim(), 1024);
+  if (postgresMode()) {
+    await actions.editThread(user.id,threadId,{title,summary,blocks:JSON.stringify(contentBlocks),cover:coverImageUrl,tags:JSON.stringify(tags)});
+    return getForumThreadDetail(event,threadId);
+  }
   const [result] = await getAccountDb().execute<ResultSetHeader>(
     `UPDATE forum_threads
      SET title = ?, summary = ?, content_blocks_json = ?, cover_image_url = ?, tags_json = ?, updated_at = NOW()
@@ -894,6 +925,10 @@ export const updateForumThreadByAuthor = async (event: H3Event, threadIdInput: u
 
 export const deleteForumThreadByAuthor = async (event: H3Event, threadIdInput: unknown) => {
   const { user, threadId } = await loadAuthorThread(event, threadIdInput);
+  if (postgresMode()) {
+    await actions.editThread(user.id,threadId);
+    return {ok:true};
+  }
   const [result] = await getAccountDb().execute<ResultSetHeader>(
     `UPDATE forum_threads SET status = ?, updated_at = NOW()
      WHERE id = ? AND author_user_id = ? AND status = 'published' AND is_locked = 0`,
@@ -914,6 +949,10 @@ export const updateForumPostByAuthor = async (event: H3Event, postIdInput: unkno
     .filter(Boolean)
     .join("\n")
     .trim();
+  if (postgresMode()) {
+    await actions.editPost(user.id,postId,post.thread_id,{body:bodyText,blocks:JSON.stringify(contentBlocks)});
+    return getForumThreadDetail(event,post.thread_id);
+  }
   const [result] = await getAccountDb().execute<ResultSetHeader>(
     `UPDATE forum_posts p
      INNER JOIN forum_threads t ON t.id = p.thread_id
@@ -929,6 +968,10 @@ export const updateForumPostByAuthor = async (event: H3Event, postIdInput: unkno
 
 export const deleteForumPostByAuthor = async (event: H3Event, postIdInput: unknown) => {
   const { user, postId, post } = await loadAuthorPost(event, postIdInput);
+  if (postgresMode()) {
+    await actions.editPost(user.id,postId,post.thread_id);
+    return getForumThreadDetail(event,post.thread_id);
+  }
   const db = await getAccountDb().getConnection();
   try {
     await db.beginTransaction();
