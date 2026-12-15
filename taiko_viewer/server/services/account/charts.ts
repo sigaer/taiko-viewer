@@ -2,13 +2,11 @@ import { getTaikoPython, getTaikoPythonEnv } from "~/server/utils/taiko-python";
 import { withPersonalScoreRead } from "./personal";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { access } from "node:fs/promises";
-import { constants as fsConstants } from "node:fs";
+import { computeChannel } from "../../infrastructure/da2/compute-channel.ts";
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import {
   execFileAsync,
-  getCurrentBindingRow,
-  getRuntimePaths,
-  getUserdataPath
+  getRuntimePaths
 } from "~/server/internal/account/shared";
 
 const DIM_ALIASES: Record<string, string> = {
@@ -66,23 +64,6 @@ const PYTHON_CHART_HELPERS = [
   "    return image.getvalue() if hasattr(image, 'getvalue') else image"
 ].join("\n");
 
-const ensureBindingWithUserdata = async (userId: number) => {
-  const binding = await getCurrentBindingRow(userId);
-  if (!binding) {
-    throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
-  }
-  const userdataPath = getUserdataPath(binding.taiko_id);
-  try {
-    await access(userdataPath, fsConstants.R_OK);
-  } catch {
-    throw createError({
-      statusCode: 404,
-      statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据"
-    });
-  }
-  return binding;
-};
-
 export const runPythonImage = async (pythonCode: string, args: string[] = [], input?: string) => {
   const { repoRoot, userdataDir } = getRuntimePaths();
   const processResult = execFileAsync(getTaikoPython(), ["-I", "-c", pythonCode, ...args], {
@@ -107,9 +88,8 @@ export const toJpeg = async (pngBuffer: Buffer) => {
 export const getB30ImageBuffer = async (
   userId: number,
   options: { n?: number; dim?: string; dynamicOrigin?: boolean }
-) => {
-  const binding = await ensureBindingWithUserdata(userId);
-  const N = Math.min(50, Math.max(1, Number(options.n) || 30));
+) => withPersonalScoreRead(userId, async binding => {
+  const N = Math.trunc(Math.min(50, Math.max(1, Number(options.n) || 30)));
   const dimKey = options.dim ? resolveB30Dim(options.dim) : undefined;
   if (options.dim && !dimKey) {
     throw createError({
@@ -119,6 +99,10 @@ export const getB30ImageBuffer = async (
   }
   const dynamicOrigin = Boolean(options.dynamicOrigin);
   const taikoId = binding.taiko_id;
+
+  if (postgresMode()) {
+    return toJpeg(await computeChannel("chart", [taikoId, "best", String(N), dimKey || "", dynamicOrigin ? "1" : "0"]));
+  }
 
   if (!options.dim && !dynamicOrigin) {
     const code = [
@@ -160,7 +144,7 @@ export const getB30ImageBuffer = async (
 
   const png = await runPythonImage(code, [taikoId, String(N), "top", dynamicOrigin ? "1" : "0"]);
   return toJpeg(png);
-};
+});
 
 export const getTrendImageBuffer = async (
   userId: number,
@@ -171,13 +155,17 @@ export const getTrendImageBuffer = async (
     barMode?: boolean;
     showAll?: boolean;
   }
-) => {
-  const binding = await ensureBindingWithUserdata(userId);
-  const N = Math.min(50, Math.max(1, Number(options.n) || 20));
-  const maxDays = Math.min(365, Math.max(1, Number(options.maxDays) || 30));
+) => withPersonalScoreRead(userId, async binding => {
+  const N = Math.trunc(Math.min(50, Math.max(1, Number(options.n) || 20)));
+  const maxDays = Math.trunc(Math.min(365, Math.max(1, Number(options.maxDays) || 30)));
   const selectedDim = options.dim ? resolveTrendDim(options.dim) : "";
   const barMode = Boolean(options.barMode);
   const showAll = Boolean(options.showAll);
+  if (postgresMode()) {
+    return toJpeg(await computeChannel("chart", [
+      binding.taiko_id, "trend", String(N), String(maxDays), selectedDim || "", barMode ? "1" : "0", showAll ? "1" : "0"
+    ]));
+  }
 
   const code = [
     PYTHON_CHART_HELPERS,
@@ -201,7 +189,7 @@ export const getTrendImageBuffer = async (
 
   const png = await runPythonImage(code, [binding.taiko_id, kwargs]);
   return toJpeg(png);
-};
+});
 
 const RECOMMEND_DIM_ALIASES: Record<string, string> = {
   rating: "rating",
@@ -244,7 +232,7 @@ export const getRecommendImageBuffer = async (
   userId: number,
   options: { n?: number; dim?: string }
 ) => withPersonalScoreRead(userId, async binding => {
-  const limit = Math.min(50, Math.max(1, Number(options.n) || 20));
+  const limit = Math.trunc(Math.min(50, Math.max(1, Number(options.n) || 20)));
   const resolved = options.dim ? resolveRecommendDim(options.dim) : { dimKey: "rating", dimLabel: "rating" };
   if (!resolved) {
     throw createError({
@@ -253,7 +241,10 @@ export const getRecommendImageBuffer = async (
     });
   }
 
-  const { repoRoot, userdataDir } = getRuntimePaths();
+  if (postgresMode()) {
+    return toJpeg(await computeChannel("chart", [binding.taiko_id, "recommend", String(limit), resolved.dimKey, resolved.dimLabel]));
+  }
+  const { repoRoot } = getRuntimePaths();
   const jsonPath = `${repoRoot}/songs/rating_structured_with_ids.json`;
   const subtitle = `维度：${resolved.dimLabel}  数量：${limit}`;
   const code = [
@@ -289,12 +280,12 @@ export const getRecommendImageBuffer = async (
   return toJpeg(png);
 });
 
-export const getWordCloudImageBuffer = async (userId: number) => {
-  const binding = await ensureBindingWithUserdata(userId);
+export const getWordCloudImageBuffer = async (userId: number) => withPersonalScoreRead(userId, async binding => {
+  if (postgresMode()) return computeChannel("chart", [binding.taiko_id, "cloud"]);
   const code = [
     "from taiko_bot.offline.viewer import render_tcloud_image",
     "import sys",
     "sys.stdout.buffer.write(render_tcloud_image(int(sys.argv[1])))"
   ].join("; ");
   return runPythonImage(code, [binding.taiko_id]);
-};
+});
