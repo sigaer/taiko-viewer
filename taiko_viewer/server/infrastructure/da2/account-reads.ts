@@ -1,14 +1,15 @@
 import { numericId, transaction } from './connection.ts';
 import type { DeveloperApplicationRow } from '../../internal/account/shared.ts';
 
-export async function applications(query: { userId?: number; status?: string; limit?: number }) {
+export async function applications(query: { id?: number; userId?: number; status?: string; limit?: number }) {
   const rows = await transaction('product', async (sql, run) => {
+    const id = query.id ? sql`AND id=${numericId(query.id)}` : sql``;
     const user = query.userId ? sql`AND user_id=${numericId(query.userId)}` : sql``;
     const state = query.status ? sql`AND status=${query.status}` : sql``;
     return sql`SELECT id,user_id,status,reply_email,reason,image_urls_json,review_note,reviewed_by_user_id,
        reviewed_at AT TIME ZONE 'Asia/Shanghai' AS reviewed_at,
        created_at AT TIME ZONE 'Asia/Shanghai' AS created_at,updated_at AT TIME ZONE 'Asia/Shanghai' AS updated_at
-       FROM product.web_developer_applications WHERE run_id=${run} ${user} ${state}
+       FROM product.web_developer_applications WHERE run_id=${run} ${id} ${user} ${state}
        ORDER BY created_at DESC,id DESC LIMIT ${Math.max(1, Math.min(50, query.limit || 10))}`;
   });
   if (!rows.length) return [];

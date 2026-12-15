@@ -1,3 +1,4 @@
+import {completeLink} from '../../infrastructure/da2/oidc-link';
 import { createHash, randomBytes } from "node:crypto";
 import type { H3Event } from "h3";
 import { createError, deleteCookie, getCookie, getHeader, getRouterParam, readBody, sendRedirect, setCookie, setHeader } from "h3";
@@ -14,16 +15,10 @@ import { type AccountEmailProfile, profileFromIdToken } from "./account-profile"
 import { assertOurTaikoSubject, lookupOurTaikoProfile, OurTaikoProfileError } from "./ourtaiko-profile";
 import { completeOurTaikoLink } from "./remote-link";
 
-type FailureCode = "invalid_transaction" | "session_changed" | "email_required" | "email_conflict" | "identity_conflict" | "provider_unavailable" | "existing_viewer_required";
-class OidcFailure extends Error {
-  constructor(readonly code: FailureCode) { super(code); }
-}
-type Transaction = {
-  state_hash: string; browser_hash: string; provider_id: string; config_hash: string;
-  nonce: string; verifier: string; purpose: "login" | "link"; target_user_id: number | null;
-  recovery_subject: Buffer | string | null; recovery_external_id: string | null;
-  session_hash: string | null; return_path: string; locale: string;
-};
+import { OidcFailure, type Transaction } from "./transaction";
+import { postgresMode, requireTarget } from "../../infrastructure/da2/connection";
+import { identity as pgIdentity } from "../../infrastructure/da2/identity";
+import * as pgOidc from "../../infrastructure/da2/oidc-login";
 const cookieName = (id: string) => `stv_oidc_${id}`;
 const recoveryCookie = "stv_oidc_recovery";
 const recoveryCookieOptions = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/api/account/oidc", maxAge: 600 };
@@ -33,6 +28,7 @@ async function readRecovery(event: H3Event, provider: OidcProvider) {
   const raw = getCookie(event, recoveryCookie) || "";
   const [state, browser, ...extra] = raw.split(".");
   if (extra.length || !/^[A-Za-z0-9_-]{20,128}$/.test(state || "") || !/^[a-f0-9]{64}$/.test(browser || "")) return null;
+  if (postgresMode()) return pgOidc.match(sha256(state),sha256(browser),provider.id,fingerprint(provider),true);
   const [rows] = await getAccountDb().execute<DbRow<Transaction>[]>(`SELECT * FROM web_oidc_transactions
     WHERE state_hash=? AND browser_hash=? AND provider_id=? AND config_hash=? AND purpose='login'
     AND consumed_at IS NOT NULL AND expires_at>NOW() AND recovery_subject IS NOT NULL AND recovery_external_id IS NOT NULL`,
@@ -40,13 +36,14 @@ async function readRecovery(event: H3Event, provider: OidcProvider) {
   return rows[0] || null;
 }
 async function exactSessionUser(event: H3Event) {
+  if (postgresMode()) return (await pgIdentity.browser(getCookie(event,SESSION_COOKIE_NAME)||""))?.subject;
   const [rows] = await getAccountDb().execute<DbRow<{ id: string }>[]>(
     "SELECT CAST(user_id AS CHAR) id FROM web_user_sessions WHERE session_token=? AND expires_at>NOW()",
     [getCookie(event, SESSION_COOKIE_NAME) || ""]);
   return rows[0]?.id;
 }
 const fingerprint = (provider: OidcProvider) => sha256(JSON.stringify(provider));
-const schema = () => validateSchemaTables(getAccountDb(), OIDC_TABLES.map(schemaRequirement), "oidc");
+const schema = () => postgresMode() ? requireTarget() : validateSchemaTables(getAccountDb(), OIDC_TABLES.map(schemaRequirement), "oidc");
 const noStore = (event: H3Event) => {
   setHeader(event, "cache-control", "no-store");
   setHeader(event, "referrer-policy", "no-referrer");
@@ -63,11 +60,11 @@ export async function oidcBindingStatus(event: H3Event) {
   if (!providers.length) return { providers: [] };
   const user = await requireAccountUser(event);
   await schema();
-  const [rows] = await getAccountDb().execute<DbRow<{ issuer: Buffer; status: string; remote_link_status: string; error_code: string | null; outcome: string | null; lease_expired: number | null; service_id: string | null }>[]>(
+  const rows = postgresMode() ? await pgOidc.links(user.id) : (await getAccountDb().execute<DbRow<{ issuer: Buffer; status: string; remote_link_status: string; error_code: string | null; outcome: string | null; lease_expired: number | null; service_id: string | null }>[]>(
     `SELECT i.issuer, i.status, i.remote_link_status, a.error_code, a.outcome, a.lease_until<=NOW() lease_expired, a.service_id FROM web_external_identities i
       LEFT JOIN web_oidc_remote_link_attempts a ON a.attempt_id=(SELECT attempt_id FROM web_oidc_remote_link_attempts
         WHERE operation_id=i.remote_link_operation_id ORDER BY created_at DESC, attempt_id DESC LIMIT 1) WHERE i.user_id = ?`, [user.id]
-  );
+  ))[0];
   const ourtaiko = providers.find(p => p.id === "ourtaiko");
   const recovery = ourtaiko ? await readRecovery(event, ourtaiko) : null;
   const recoveryMatches = recovery && await exactSessionUser(event) === recovery.recovery_external_id;
@@ -108,6 +105,12 @@ export async function startOidc(event: H3Event) {
     state, nonce, code_challenge: await client.calculatePKCECodeChallenge(verifier), code_challenge_method: "S256",
     ...(body.purpose === "link" ? { prompt: "select_account" } : {})
   });
+  if (postgresMode()) {
+    await pgOidc.start({state_hash:sha256(state),browser_hash:sha256(browser),provider_id:provider.id,
+      config_hash:fingerprint(provider),nonce,verifier,purpose:body.purpose,target_user_id:user?.id||null,
+      session_hash:session?sha256(session):null,return_path:returnPath,locale,
+      recovery_subject:recovery?.recovery_subject||null,recovery_external_id:recovery?.recovery_external_id||null});
+  } else {
   const db = getAccountDb();
   // Bounded retention of secrets; expired rows are never accepted, even before cleanup.
   await db.execute("DELETE FROM web_oidc_transactions WHERE expires_at < DATE_SUB(NOW(), INTERVAL 1 DAY) LIMIT 100");
@@ -116,6 +119,7 @@ export async function startOidc(event: H3Event) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))`,
   [sha256(state), sha256(browser), provider.id, fingerprint(provider), nonce, verifier, body.purpose,
     user?.id || null, session ? sha256(session) : null, returnPath, locale, recovery?.recovery_subject || null, recovery?.recovery_external_id || null]);
+  }
   setCookie(event, cookieName(provider.id), browser, { httpOnly: true, secure: true, sameSite: "lax", path: `/api/account/oidc/${provider.id}`, maxAge: 600 });
   return { authorizationUrl: url.href };
 }
@@ -132,6 +136,7 @@ async function assertStartingSession(db: PoolConnection, event: H3Event, tx: Tra
 
 async function finishIdentity(event: H3Event, provider: OidcProvider, tx: Transaction, sub: string, profile: AccountEmailProfile | null) {
   if (fingerprint(oidcProvider(provider.id)) !== tx.config_hash) throw new OidcFailure("invalid_transaction");
+  if (postgresMode()) return pgOidc.finish(provider,tx,getCookie(event,SESSION_COOKIE_NAME)||"",sub,profile);
   const db = await getAccountDb().getConnection();
   let newSession: Awaited<ReturnType<typeof createAccountSession>> | undefined;
   let userId: number | undefined;
@@ -196,18 +201,27 @@ export async function callbackOidc(event: H3Event) {
     const state = incoming.searchParams.get("state") || "";
     const browser = getCookie(event, cookieName(provider.id)) || "";
     if (!/^[A-Za-z0-9_-]{20,128}$/.test(state) || !/^[a-f0-9]{64}$/.test(browser) || [...incoming.searchParams.keys()].some(k => incoming.searchParams.getAll(k).length !== 1)) throw new OidcFailure("invalid_transaction");
-    const db = getAccountDb();
+    const db = postgresMode()?null:getAccountDb();
+    const session = getCookie(event,SESSION_COOKIE_NAME)||"";
+    if (!db) {
+      tx=await pgOidc.match(sha256(state),sha256(browser),provider.id,fingerprint(provider))||undefined;
+      if (!tx) throw new OidcFailure("invalid_transaction");
+    } else {
     const [claimed] = await db.execute<ResultSetHeader>(`UPDATE web_oidc_transactions SET consumed_at = NOW()
       WHERE state_hash = ? AND browser_hash = ? AND provider_id = ? AND config_hash = ? AND consumed_at IS NULL AND expires_at > NOW()`,
     [sha256(state), sha256(browser), provider.id, fingerprint(provider)]);
     if (claimed.affectedRows !== 1) throw new OidcFailure("invalid_transaction");
     const [rows] = await db.execute<DbRow<Transaction>[]>("SELECT * FROM web_oidc_transactions WHERE state_hash = ?", [sha256(state)]);
     tx = rows[0];
+    }
     deleteCookie(event, cookieName(provider.id), { secure: true, httpOnly: true, sameSite: "lax", path: `/api/account/oidc/${provider.id}` });
     // Check before contacting the provider, and recheck under a session row lock
     // inside the final commit to reject logout/account switch during exchange.
+    if (!db) await pgOidc.check(tx,session);
+    else {
     const check = await db.getConnection();
     try { await assertStartingSession(check, event, tx); } finally { check.release(); }
+    }
     const config = await discoverOidc(provider);
     const currentUrl = new URL(provider.redirectUri);
     currentUrl.search = incoming.search;
@@ -232,24 +246,31 @@ export async function callbackOidc(event: H3Event) {
       // This is a read-only preflight, outside the final write transaction. If
       // that identity disappears, the final transaction cannot create without a profile.
       const [existing] = tx.purpose === "login"
-        ? await db.execute<DbRow<{ user_id: number }>[]>("SELECT user_id FROM web_external_identities WHERE issuer = ? AND subject = ?", [provider.issuer, sub])
+        ? !db ? [await pgOidc.existing(provider.issuer,sub)] : await db.execute<DbRow<{ user_id: number }>[]>("SELECT user_id FROM web_external_identities WHERE issuer = ? AND subject = ?", [provider.issuer, sub])
         : [[]];
       profile = existing.length ? null : await lookupOurTaikoProfile(provider, sub, true);
     } else profile = profileFromIdToken(claims);
     if (tx.purpose === "login" && profile?.externalId) {
       // Preserve only the verified subject and conflict hint. No OAuth tokens.
-      await db.execute("UPDATE web_oidc_transactions SET recovery_subject=?, recovery_external_id=? WHERE state_hash=?", [sub, profile.externalId, tx.state_hash]);
+      if (!db) await pgOidc.recoveryHint(tx.state_hash,sub,profile.externalId);
+      else await db.execute("UPDATE web_oidc_transactions SET recovery_subject=?, recovery_external_id=? WHERE state_hash=?", [sub, profile.externalId, tx.state_hash]);
       setCookie(event, recoveryCookie, `${state}.${browser}`, recoveryCookieOptions);
       throw new OidcFailure("existing_viewer_required");
     }
     const identity = await finishIdentity(event, provider, tx, sub, profile);
     issuedSession = identity.newSession;
-    const remoteStatus = await completeOurTaikoLink(provider, identity.userId, sub, async connection => {
+    const assertConfig = () => {
+      if (fingerprint(oidcProvider(provider.id)) !== tx!.config_hash) throw new OidcFailure("invalid_transaction");
+      return session;
+    };
+    const remoteStatus = !db ? await completeLink(provider,identity.userId,sub,tx,assertConfig) : await completeOurTaikoLink(provider, identity.userId, sub, async connection => {
       if (fingerprint(oidcProvider(provider.id)) !== tx!.config_hash) throw new OidcFailure("invalid_transaction");
       await assertStartingSession(connection, event, tx!);
     });
     // Remote HTTP never controls the target account or changes local identity.
     // Do not deliver a newly issued Session after logout during that request.
+    if (!db) await pgOidc.check(tx,assertConfig(),issuedSession?.sessionToken,identity.userId);
+    else {
     const finalCheck = await db.getConnection();
     try {
       await finalCheck.beginTransaction();
@@ -262,6 +283,7 @@ export async function callbackOidc(event: H3Event) {
       await finalCheck.commit();
     } catch (error) { await finalCheck.rollback(); throw error; }
     finally { finalCheck.release(); }
+    }
     if (issuedSession) setAccountSessionCookie(event, issuedSession);
     issuedSession = undefined;
     if (tx.purpose === "link") deleteCookie(event, recoveryCookie, recoveryCookieOptions);
@@ -269,7 +291,8 @@ export async function callbackOidc(event: H3Event) {
     return sendRedirect(event, provider.remoteLinkEnabled && remoteStatus !== "linked"
       ? `${tx.locale === "ja" ? "/ja" : ""}/account/profile` : safeOidcReturnPath(tx.return_path), 303);
   } catch (error) {
-    if (issuedSession) await getAccountDb().execute("DELETE FROM web_user_sessions WHERE session_token=?", [issuedSession.sessionToken]).catch(() => {});
+    if (issuedSession && postgresMode()) await pgIdentity.revoke(issuedSession.sessionToken).catch(()=>{});
+    else if (issuedSession) await getAccountDb().execute("DELETE FROM web_user_sessions WHERE session_token=?", [issuedSession.sessionToken]).catch(() => {});
     // Deliberately do not log protocol errors: providers can embed codes/tokens.
     const code = error instanceof OidcFailure || error instanceof OurTaikoProfileError ? error.code : "provider_unavailable";
     if (error instanceof OurTaikoProfileError && error.retryAfter !== undefined) setHeader(event, "retry-after", String(error.retryAfter));
