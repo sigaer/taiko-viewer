@@ -103,6 +103,16 @@ async function reconcile(sql: Tx, run: string, userId: number) {
   }
 }
 
+export async function recoverSyncLog(signal: AbortSignal) {
+  if (signal.aborted) return;
+  await transaction('product', async (sql,run) => {
+    const [row] = await sql`SELECT user_id FROM product.web_data_sync_receipts
+      WHERE run_id=${run} AND log_id IS NULL AND outcome IS NOT NULL
+      ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED`;
+    if (row && !signal.aborted) await reconcile(sql,run,numericId(row.user_id));
+  });
+}
+
 async function recover(request: SyncWorkerRequest, result?: SyncOutcome) {
   const {requestId,requestHash,userId,binding} = request;
   return transaction('product', async (sql,run) => {

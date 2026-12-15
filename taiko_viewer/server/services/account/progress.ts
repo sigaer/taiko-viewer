@@ -3,14 +3,13 @@ import {assertBindingIdentity,captureBindingIdentity} from '../../internal/accou
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { getTaikoPython, getTaikoPythonEnv } from "~/server/utils/taiko-python";
-import { access } from "node:fs/promises";
-import { constants as fsConstants } from "node:fs";
+import { withDomainScoreRead } from "../taiko-domain/publication";
 import { failProgressPython, failProgressOutput } from "./progress-errors";
 import {
   execFileAsync,
   getCurrentBindingRow,
   getRuntimePaths,
-  getUserdataPath
+  userdataFileExists
 } from "~/server/internal/account/shared";
 
 export type ProgressKind = "dani" | "constant" | "star" | "named";
@@ -63,10 +62,8 @@ const ensureBindingWithUserdata = async (userId: number) => {
   if (!binding) {
     throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
   }
-  if(postgresMode()) return binding;
-  try {
-    await access(getUserdataPath(binding.taiko_id), fsConstants.R_OK);
-  } catch {
+  const present = await withDomainScoreRead(binding.taiko_id, () => userdataFileExists(binding.taiko_id));
+  if (!present) {
     throw createError({
       statusCode: 404,
       statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据"
