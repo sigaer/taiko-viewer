@@ -74,7 +74,7 @@ export async function detail(id:number,user:number,staff:boolean,mark=true){
       ${sql(staff?'staff_last_read_at':'user_last_read_at')}=localtimestamp ${where} RETURNING ${dates}`
       :await sql`SELECT ${dates} FROM community.web_support_tickets ${where}`;
     if(!row) throw missing();
-    const rows=await sql`SELECT *,created_at AT TIME ZONE 'Asia/Shanghai' AS created_at FROM community.web_support_ticket_messages WHERE run_id=${run}
+    const rows=await sql`SELECT id,ticket_id,author_role,author_user_id,content,mail_status,mail_error,created_at AT TIME ZONE 'Asia/Shanghai' AS created_at FROM community.web_support_ticket_messages WHERE run_id=${run}
       AND ticket_id=${id} ORDER BY created_at,id`;
     return {row:ticket(row),messages:rows.map(r=>({...r,id:numericId(r.id),ticket_id:id,
       author_user_id:numericId(r.author_user_id)} as SupportTicketMessageRow))};

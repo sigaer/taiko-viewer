@@ -15,7 +15,14 @@ type Projection = {
 
 // The Viewer has no principal or score grants. The Bot exports a bounded
 // projection only, without QQ identifiers, history content or account secrets.
+// A failed sibling query can release the page-level lock while this socket
+// is still serving the request. Keep retries on the same projection.
+let projectionPending: Promise<Projection> | undefined;
 function readBotStats() {
+  return projectionPending ||= fetchBotStats().finally(() => { projectionPending = undefined; });
+}
+
+function fetchBotStats() {
   return new Promise<Projection>((resolve,reject)=>{
     const socket=createConnection('/run/taiko-da2-dashboard.sock');
     const chunks:Buffer[]=[];
