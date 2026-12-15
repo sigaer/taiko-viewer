@@ -1,5 +1,3 @@
-import OSS from "ali-oss";
-
 export const getOssRuntimeConfig = () => {
   const runtimeConfig = useRuntimeConfig();
   return {
@@ -13,7 +11,8 @@ export const getOssRuntimeConfig = () => {
   };
 };
 
-export const createOssClient = (config: ReturnType<typeof getOssRuntimeConfig>) => {
+export const createOssClient = async (config: ReturnType<typeof getOssRuntimeConfig>) => {
+  const { default: OSS } = await import("ali-oss");
   return new OSS({
     endpoint: config.endpoint,
     region: config.region || undefined,

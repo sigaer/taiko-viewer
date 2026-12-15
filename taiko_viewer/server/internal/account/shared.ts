@@ -9,7 +9,6 @@ export type { BindingRow } from "./binding-read.ts";
 import { execFile } from "node:child_process";
 import { createHash, randomBytes, scrypt as nodeScrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import nodemailer from "nodemailer";
 import { createOssClient, getOssRuntimeConfig } from "../../infrastructure/oss.ts";
 import type { H3Event, MultiPartData } from "h3";
 import { createError, getCookie, getHeader, readMultipartFormData } from "h3";
@@ -280,7 +279,8 @@ const getMailConfig = () => {
   };
 };
 
-const getMailer = () => {
+const getMailer = async () => {
+  const { default: nodemailer } = await import("nodemailer");
   const config = getMailConfig();
   if (config.host && config.user && config.pass) {
     return {
@@ -313,7 +313,7 @@ export const sendAccountMail = async (payload: {
   html: string;
   replyTo?: string;
 }) => {
-  const { from, transporter } = getMailer();
+  const { from, transporter } = await getMailer();
   await transporter.sendMail({
     from,
     to: payload.to,

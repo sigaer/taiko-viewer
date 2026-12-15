@@ -90,7 +90,8 @@ const purgeCoverCache = async (songId: number) => {
 
 const objectExists = async (objectKey: string) => {
   try {
-    await getOssClient().head(objectKey);
+    const client = await getOssClient();
+    await client.head(objectKey);
     return true;
   } catch (error) {
     if (getErrorStatus(error) === 404) return false;
@@ -101,7 +102,7 @@ const objectExists = async (objectKey: string) => {
 export const coverObjectExists = async (songId: number) => objectExists(getCoverObjectKey(songId));
 
 export const uploadCoverObjects = async (songId: number, derivatives: CoverDerivative[]) => {
-  const client = getOssClient();
+  const client = await getOssClient();
   await Promise.all(derivatives.map((item) => client.put(item.objectKey, item.buffer, {
     headers: {
       "Content-Type": item.contentType,
@@ -113,7 +114,7 @@ export const uploadCoverObjects = async (songId: number, derivatives: CoverDeriv
 };
 
 export const deleteCoverObject = async (songId: number) => {
-  const client = getOssClient();
+  const client = await getOssClient();
   const objectKeys = getCoverObjectKeys(songId);
   await Promise.all(objectKeys.map((objectKey) => client.delete(objectKey).catch((error) => {
     if (getErrorStatus(error) !== 404) throw error;

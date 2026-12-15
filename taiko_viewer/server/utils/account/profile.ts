@@ -69,7 +69,7 @@ export const uploadAvatarForUser = async (userId: number, file: MultiPartData) =
     .toBuffer();
 
   const ossConfig = requireConfiguredOss();
-  const client = getOssClient();
+  const client = await getOssClient();
   const key = `${ossConfig.avatarPrefix.replace(/^\/+|\/+$/g, "")}/${userId}/${Date.now()}.webp`;
   await client.put(key, buffer, {
     headers: {
@@ -95,7 +95,8 @@ export const removeAvatarForUser = async (userId: number) => {
   const avatarKey = await replaceAvatar(userId, null, null);
   if (avatarKey) {
     try {
-      await getOssClient().delete(avatarKey);
+      const client = await getOssClient();
+      await client.delete(avatarKey);
     } catch {
       // Ignore missing remote avatar.
     }

@@ -98,7 +98,7 @@ export const uploadDeveloperApplicationImages = async (userId: number, files: Mu
     throw createError({ statusCode: 400, statusMessage: `最多上传 ${DEVELOPER_APPLICATION_MAX_IMAGES} 张截图` });
   }
   const ossConfig = requireConfiguredOss();
-  const client = getOssClient();
+  const client = await getOssClient();
   const urls: string[] = [];
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index];

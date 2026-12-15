@@ -53,7 +53,7 @@ export const uploadForumImageBuffer = async (input: {
     .toBuffer();
   const meta = await sharp(buffer).metadata();
   const ossConfig = requireConfiguredOss();
-  const client = getOssClient();
+  const client = await getOssClient();
   const key = `forum/threads/${input.userId}/${Date.now()}.webp`;
   await client.put(key, buffer, {
     headers: {
