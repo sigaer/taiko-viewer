@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { access, readdir } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { createError } from "h3";
@@ -103,6 +105,7 @@ const sortSongRows = (items: Array<SongCatalogItem & Record<string, unknown>>) =
   });
 
 const readSongCatalogRaw = async () => {
+  if (postgresMode()) return (await catalogDataset<SongCatalogItem & Record<string, unknown>>("song_data.json", 16*1024*1024, 10000)).rows;
   const { songDataPath } = getAdminManagedPaths();
   return readJsonFile<Array<SongCatalogItem & Record<string, unknown>>>(songDataPath);
 };
@@ -115,7 +118,8 @@ const getSongRowsWithMetadata = async () => {
   const { coverDir } = getAdminManagedPaths();
   const [songs, aliasEntries, ratingEntries, guideSnapshot, coverFiles] = await Promise.all([
     readSongCatalogRaw(),
-    readOptionalJsonFile<SongAliasEntry[]>(getAdminManagedPaths().songAliasPath, []),
+    postgresMode() ? catalogDataset<SongAliasEntry>("song_alias.json", 4*1024*1024, 20000).then(data => data.rows)
+      : readOptionalJsonFile<SongAliasEntry[]>(getAdminManagedPaths().songAliasPath, []),
     getRatingEntries(),
     import("./guides").then((module) => module.getGuideAdminSnapshot()),
     readdir(coverDir).catch(() => [])
@@ -234,6 +238,7 @@ const persistSongCatalog = async (
   actor: { id: number; username: string },
   reason: string
 ) => {
+  if (postgresMode()) throw createError({ statusCode: 403, statusMessage: "当前曲库只读" });
   const { songDataPath } = getAdminManagedPaths();
   await createAdminBackupSnapshot({
     category: "mutations",

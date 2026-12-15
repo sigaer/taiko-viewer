@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { createError } from "h3";
 import { createAdminBackupSnapshot } from "./backup";
 import { recordAdminAction } from "./audit";
@@ -33,6 +35,7 @@ const toSongId = (value: unknown) => {
 };
 
 const readAliasEntries = async () => {
+  if (postgresMode()) return (await catalogDataset<SongAliasEntry>("song_alias.json", 4*1024*1024, 20000)).rows;
   const { songAliasPath } = getAdminManagedPaths();
   return readOptionalJsonFile<SongAliasEntry[]>(songAliasPath, []);
 };
@@ -42,6 +45,7 @@ const writeAliasEntries = async (
   actor: { id: number; username: string },
   reason: string
 ) => {
+  if (postgresMode()) throw createError({ statusCode: 403, statusMessage: "当前曲库只读" });
   const { songAliasPath } = getAdminManagedPaths();
   await createAdminBackupSnapshot({
     category: "mutations",

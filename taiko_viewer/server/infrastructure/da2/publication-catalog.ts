@@ -31,7 +31,7 @@ export async function catalogManifest(origin: string) {
     const result: Record<string, Record<string, string | number>> = {};
     for (const [id, filename] of exposed) {
       const row = byName.get(filename);
-      if (!row) continue;
+      if (!row || Number(row.byte_size) < 1) throw Error('Missing public dataset ' + id);
       result[id] = {
         filename,
         size: Number(row.byte_size),
@@ -40,8 +40,6 @@ export async function catalogManifest(origin: string) {
         url: origin + '/api/taiko/data/' + id,
       };
     }
-    if (!result.song_data || !result.rating_structured_with_ids)
-      throw Error('Missing required public datasets');
     return result;
   });
 }

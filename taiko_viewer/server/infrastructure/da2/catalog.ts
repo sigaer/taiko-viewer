@@ -7,12 +7,20 @@ export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBy
   return transaction('catalog', async (sql, run) => {
     const [source] = await sql`SELECT row_count,digest,byte_size FROM catalog.dataset
       WHERE run_id=${run} AND name=${name}`;
-    if (!source || Number(source.byte_size) > maxBytes || source.row_count > maxRows)
+    if (!source || source.row_count < 1 || Number(source.byte_size) < 1 || Number(source.byte_size) > maxBytes || source.row_count > maxRows)
       throw Error('Missing or oversized catalog dataset');
     const rows = await sql`SELECT ordinal,attributes FROM catalog.item
       WHERE run_id=${run} AND name=${name} ORDER BY ordinal LIMIT ${maxRows + 1}`;
     if (rows.length !== source.row_count || rows.some((row, index) => row.ordinal !== index))
       throw Error('Incomplete catalog dataset');
+    if (name === 'song_data.json' && (
+      rows.some(({attributes: song}) => !Number.isInteger(Number(song?.id)) || !['0','1','2'].includes(String(song?.shelf_status))) ||
+      !rows.some(({attributes: song}) => Number(song.shelf_status) === 0) ||
+      new Set(rows.map(row => Number(row.attributes.id))).size !== rows.length
+    )) throw Error('Invalid song catalog');
+    if (name === 'rating_structured_with_ids.json' &&
+        (rows.length < 2 || !Object.keys(rows[0].attributes?.const_table?.const_to_score ?? {}).length))
+      throw Error('Incomplete rating catalog');
     return { digest: String(source.digest), rows: rows.map((row) => row.attributes as T) };
   });
 }

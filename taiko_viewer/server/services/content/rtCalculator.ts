@@ -26,7 +26,7 @@ export async function getRtCalculatorPayload(songId: number): Promise<RtCalculat
   if (!song) throw createError({ statusCode: 404, statusMessage: '歌曲不存在' });
   const [rating, v2] = await Promise.all([
     getRatingTable(),
-    getSongV2ConstantsPayload(songId).catch(() => null)
+    postgresMode() ? getSongV2ConstantsPayload(songId) : getSongV2ConstantsPayload(songId).catch(() => null)
   ]);
   return { song: { id: songId, title: song.song_name, titleJa: song.song_name_jp || song.song_name },
     v1: buildV1RtCharts(rating, songId), v2: v2?.items || [], v2Unavailable: v2 === null };

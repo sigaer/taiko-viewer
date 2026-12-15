@@ -1,5 +1,5 @@
 import { createError } from "h3";
-import { getCurrentBindingRow, getRuntimePaths } from "~/server/internal/account/shared";
+import { getCurrentBindingRow } from "~/server/internal/account/shared";
 import { captureBindingIdentity, assertBindingIdentity } from "../../internal/account/binding-identity.ts";
 import { getDomainScoreReader } from "../taiko-domain/read.ts";
 import { withDomainScoreRead } from "../taiko-domain/publication.ts";
@@ -27,8 +27,7 @@ export const withPersonalScoreRead = async <T>(userId: number, task: (binding: N
 };
 
 export const getPersonalRatingSummary = (userId: number): Promise<PlayerRatingIntelligence> => withPersonalScoreRead(userId, async binding => {
-  const { repoRoot } = getRuntimePaths();
-  const payload = (await runPythonJson(["rating", binding.taiko_id, "--rating-data", `${repoRoot}/songs/rating_structured_with_ids.json`])) as Omit<PlayerRatingIntelligence, "current" | "scoreCount">;
+  const payload = (await runPythonJson(["rating", binding.taiko_id])) as Omit<PlayerRatingIntelligence, "current" | "scoreCount">;
   return { ...payload, current: payload.overallRating, scoreCount: payload.sampleCount };
 });
 
