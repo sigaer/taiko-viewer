@@ -1,12 +1,12 @@
 import { wahlapSearch } from "../../infrastructure/da2/account-channel.ts";
 import { readSongLocks } from "../../infrastructure/da2/song-locks.ts";
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
-import { accountStore } from "../../utils/account-db.ts";
+import { identity } from "../../infrastructure/da2/identity.ts";
 export { formatLocalTimestamp, writeUserdataWithHistory } from "../../infrastructure/taiko-publication/writer.ts";
 import { getRuntimePaths } from "../../infrastructure/runtime-paths.ts";
 import { requiresBindingReverification } from "./legacy-binding.ts";
 import { selectBindingPlayer } from "./binding-player.ts";
-import { readViewerCurrentBinding, type BindingRow, type BindingReadDb } from "./binding-read.ts";
+import type { BindingRow } from "./binding-read.ts";
 export type { BindingRow } from "./binding-read.ts";
 export { getRuntimePaths } from "../../infrastructure/runtime-paths.ts";
 import { access, readFile } from "node:fs/promises";
@@ -21,8 +21,6 @@ import sharp from "sharp";
 import type { H3Event, MultiPartData } from "h3";
 import { createError, getCookie, getHeader, readMultipartFormData } from "h3";
 import { getRatingEntries, getSongCatalog as loadSongCatalog } from "~/server/services/content/songs";
-import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
-import type { DbRow } from "~/server/utils/account-db";
 import { getDomainScoreReader } from "../../services/taiko-domain/read.ts";
 import { withDomainScoreRead, withDomainScoreWrite } from "../../services/taiko-domain/publication.ts";
 import type { LegacyScoreRecord as UserdataSong, LegacyScorePayload as UserdataPayload } from "../../domain/score-read-contract.ts";
@@ -56,22 +54,6 @@ export type SessionRow = {
   session_token: string;
   user_id: number;
   expires_at: Date | string;
-};
-
-export type VerifyRow = {
-  id: number;
-  user_id: number;
-  taiko_id: string;
-  original_title: string;
-  original_titleplate_id: number;
-  expires_at: Date | string;
-  created_at: string;
-};
-
-export type LockRow = {
-  song_no: number;
-  level: number;
-  is_locked: number;
 };
 
 export type SyncLogRow = {
@@ -474,52 +456,10 @@ export const extractBindTitleInfo = (profile: Record<string, unknown>) => {
   };
 };
 
-export const extractUserdataCurrentTitle = (payload: UserdataPayload) => {
-  const profile = (payload.profile || {}) as Record<string, unknown>;
-  return extractBindTitleInfo(profile).title;
-};
-
-export const enrichBindingWithCurrentTitle = async (binding: BindingSummary) => {
-  try {
-    const payload = await readUserdata(binding.taikoId);
-    const currentTitle = extractUserdataCurrentTitle(payload);
-    return {
-      ...binding,
-      currentTitle: currentTitle || binding.verifiedTitle
-    };
-  } catch {
-    return {
-      ...binding,
-      currentTitle: binding.verifiedTitle
-    };
-  }
-};
-
-export const getPendingBinding = async (userId: number, suppliedDb?: BindingReadDb) => {
-  await ensureAccountSchema();
-  const db = suppliedDb || getAccountDb();
-  const [rows] = await db.execute<DbRow<VerifyRow>[]>(
-    "SELECT * FROM web_taiko_binding_verifications WHERE user_id = ? AND expires_at > NOW() LIMIT 1",
-    [userId]
-  );
-  const row = rows[0];
-  if (!row) return null;
-  return {
-    taikoId: row.taiko_id,
-    originalTitle: row.original_title,
-    originalTitleplateId: row.original_titleplate_id,
-    expiresAt: toIso(row.expires_at)
-  } satisfies PendingBindingSummary;
-};
-
 export const setCurrentBindingById = async (userId: number, bindingId: number) =>
   (await import("../../services/account/binding-lifecycle.ts")).switchViewerBinding(userId, bindingId);
 
-export const getCurrentBindingRow = async (userId: number) => {
-  await ensureAccountSchema();
-  const db = accountStore();
-  return "binding" in db ? db.binding(userId) : readViewerCurrentBinding(db,userId);
-};
+export const getCurrentBindingRow = (userId: number) => identity.binding(userId);
 
 export const getSongCatalog = async () => {
   const list = (await loadSongCatalog()) as SongMeta[];
@@ -591,16 +531,7 @@ export const rebuildUserdataAchievement = (payload: UserdataPayload) => {
   return payload;
 };
 
-export const getLockMap = async (userId: number, taikoId: string) => {
-  if (postgresMode()) return readSongLocks(userId,taikoId);
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<LockRow>[]>(
-    "SELECT song_no, level, is_locked FROM web_song_locks WHERE user_id = ? AND taiko_id = ? AND is_locked = 1",
-    [userId, taikoId]
-  );
-  return new Set(rows.map((row) => `${row.song_no}:${row.level}`));
-};
+export const getLockMap = readSongLocks;
 
 export const getSongLevelLabel = (level: number) => {
   switch (level) {

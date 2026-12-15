@@ -16,12 +16,12 @@ const copy = computed(() => locale.value === "ja" ? {
   title: "成績をインポート", intro: "userdata の songscore.json を貼り付けるか、ファイルを選択してください。",
   paste: "JSON データ", choose: "ファイルを選択", hint: "songscore.json（JSON）", count: "件の有効な記録",
   invalid: "JSON を確認してください", empty: "有効な scoreInfo がありません", cancel: "キャンセル", submit: "インポート",
-  success: "成績をインポートしました", failed: "インポートに失敗しました"
+  success: "成績をインポートしました", added: "追加", changed: "更新", same: "変更なし", skipped: "無効", duplicates: "重複", failed: "インポートに失敗しました"
 } : {
   title: "导入成绩", intro: "粘贴 userdata 的 songscore.json，或选择 JSON 文件。",
   paste: "JSON 数据", choose: "选择文件", hint: "支持 songscore.json（JSON）", count: "条有效记录",
   invalid: "请检查 JSON 格式", empty: "没有找到有效的 scoreInfo 记录", cancel: "取消", submit: "开始导入",
-  success: "成绩导入完成", failed: "导入失败"
+  success: "成绩导入完成", added: "新增", changed: "更新", same: "无变化", skipped: "无效", duplicates: "重复", failed: "导入失败"
 });
 
 const visible = computed({ get: () => props.modelValue, set: (value) => emit("update:modelValue", value) });
@@ -51,11 +51,20 @@ const submit = async () => {
   const request = requestGuard.capture();
   importing.value = true;
   try {
-    const result = await apiFetch<{ created: number; updated: number }>("/api/account/songs/import", {
+    const result = await apiFetch<{ created: number; updated: number; unchanged: number; skipped: number; duplicates: number }>("/api/account/songs/import", {
       method: "POST", body: parsed.value.value, headers: { "x-viewer-binding-id": String(props.bindingId) }
     });
     if (!requestGuard.current(request)) return;
-    ElMessage.success(`${copy.value.success}（${Number(result.created || 0) + Number(result.updated || 0)}）`);
+    const labels = copy.value;
+    const details = [
+      labels.added + " " + result.created, labels.changed + " " + result.updated,
+      labels.same + " " + (result.unchanged || 0)
+    ];
+    if (result.duplicates) details.push(labels.duplicates + " " + result.duplicates);
+    if (result.skipped) details.push(labels.skipped + " " + result.skipped);
+    const message = labels.success + "（" + details.join("，") + "）";
+    if (result.skipped) ElMessage.warning(message);
+    else ElMessage.success(message);
     visible.value = false;
     emit("imported");
   } catch (error: any) {

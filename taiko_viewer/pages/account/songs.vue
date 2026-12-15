@@ -280,7 +280,7 @@ const toggleLock = async (row: SongRow, value: boolean) => {
 const deleteScore = async (row: SongRow) => {
   if (!resultReady.value || !currentBinding.value?.isManual) return;
   const request = guard.capture();
-  const taikoId = currentBinding.value.taikoId;
+  const { taikoId, id: bindingId } = currentBinding.value;
   try {
     await ElMessageBox.confirm(t("rework.scoreList.messages.deleteConfirm"), t("rework.scoreList.messages.delete"), { type: "warning" });
   } catch {
@@ -290,6 +290,7 @@ const deleteScore = async (row: SongRow) => {
   try {
     await apiFetch("/api/account/songs/delete", {
       method: "POST",
+      headers: { "x-viewer-binding-id": String(bindingId) },
       body: {
         taikoId,
         songNo: row.songNo,

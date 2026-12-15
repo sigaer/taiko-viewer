@@ -85,7 +85,7 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
             type="button"
             class="rw-btn rw-btn--sm"
             :class="{ 'is-busy': switchingId === binding.id }"
-            :disabled="switchingId === binding.id"
+            :disabled="switchingId !== null"
             :aria-busy="switchingId === binding.id"
             @click="emit('switch', binding.id)"
           >{{ p("switchCurrent") }}</button>

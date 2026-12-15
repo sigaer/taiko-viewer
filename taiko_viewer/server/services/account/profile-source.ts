@@ -1,25 +1,25 @@
-import type { BindingSummary } from "../../internal/account/shared";
-import { extractUserdataCurrentTitle } from "../../internal/account/shared";
-import { getDomainScoreReader } from "../taiko-domain/read.ts";
-import { scorePublication } from "../taiko-domain/publication.ts";
-import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
+import type { BindingSummary, UserdataSong } from "../../internal/account/shared";
+import { createError } from "h3";
+import { computeChannel } from "../../infrastructure/da2/compute-channel.ts";
 
-/** Optional title only: missing source keeps the verified public title. A
- * managed corrupt source remains an explicit failure, never a stale fallback.
- */
-export async function enrichAuthorizedCurrentTitle(binding: BindingSummary) {
-  let title = binding.verifiedTitle;
+async function current(args: string[]) {
   try {
-    const { current } = await getDomainScoreReader().readCurrent(binding.taikoId);
-    if (!current || typeof current !== "object" || Array.isArray(current)) {
-      if (scorePublication(binding.taikoId)) throw new PublicationUnavailableError();
-      return { ...binding, currentTitle: title };
-    }
-    title = extractUserdataCurrentTitle(current) || title;
-  } catch (error) {
-    const missing = error && typeof error === "object" && "code" in error && error.code === "ENOENT";
-    const invalidLegacy = error instanceof SyntaxError && !scorePublication(binding.taikoId);
-    if (!missing && !invalidLegacy) throw error;
+    const data = JSON.parse((await computeChannel("current", args)).toString("utf8"));
+    if (typeof data?.found !== "boolean") throw Error("Invalid current result");
+    return data;
+  } catch {
+    throw createError({ statusCode: 503, statusMessage: "成绩服务暂不可用" });
   }
-  return { ...binding, currentTitle: title };
+}
+
+export async function enrichAuthorizedCurrentTitle(binding: BindingSummary) {
+  const data = await current([binding.taikoId, "title"]);
+  return { ...binding, currentTitle: String(data.title || "").trim() || binding.verifiedTitle };
+}
+
+export async function currentSongs(source: string, songNo?: number) {
+  const data = await current([source, "songs", ...(songNo === undefined ? [] : [String(songNo)])]);
+  if (!data.found) throw createError({ statusCode: 404, statusMessage: "未找到当前绑定 ID 的成绩数据" });
+  if (!Array.isArray(data.songs)) throw createError({ statusCode: 503, statusMessage: "无效的成绩数据" });
+  return { songs: data.songs as UserdataSong[], songNo: Number(data.songNo) };
 }

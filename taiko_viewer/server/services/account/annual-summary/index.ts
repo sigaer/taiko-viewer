@@ -1,3 +1,4 @@
+import { enrichAuthorizedCurrentTitle } from "../profile-source.ts";
 import { getAccountDb, type DbRow } from "~/server/utils/account-db";
 import { botAnnualPaths, readBotAnnualSummary } from "./bot-store";
 import { readAnnualPolicy } from './policy';
@@ -15,7 +16,7 @@ import { readdir } from "node:fs/promises";
 import { createError } from "h3";
 import type { H3Event } from "h3";
 import {
-  enrichBindingWithCurrentTitle,
+
   getCurrentBindingRow,
   sanitizeBinding,
   readUserdata,
@@ -272,7 +273,7 @@ export const getAccountAnnualSummaryEnvelope = async (userId: number, versionInp
   return {
     availableVersions: [version],
     selectedVersion: version,
-    currentBinding: await enrichBindingWithCurrentTitle(sanitizeBinding(binding)),
+    currentBinding: await enrichAuthorizedCurrentTitle(sanitizeBinding(binding)),
     state: payload ? "ready" : "missing",
     refreshAvailable,
     inputFingerprint: payload ? latestRow?.input_fingerprint || "" : "",

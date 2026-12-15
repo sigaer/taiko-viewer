@@ -135,3 +135,14 @@ with laboratory() as conn:
         cur.execute("""INSERT INTO ugc.ugc_tags VALUES
            (%s,1,'rapid','timing','rhythm',1,'active'),(%s,2,'disabled','unused','other',2,'deprecated')""",
            (run,run))
+    # Login takes a row lock so a password reset cannot race the session insert.
+    # The production account role already has this limited column grant.
+    with conn.cursor() as cur:
+        cur.execute("GRANT UPDATE(updated_at) ON identity.web_user_accounts TO da2_identity_app")
+        cur.execute("""
+          ALTER TABLE product.web_data_sync_receipts ADD COLUMN IF NOT EXISTS outcome jsonb;
+          CREATE SEQUENCE IF NOT EXISTS product.sync_log_seq;
+          GRANT USAGE ON SEQUENCE product.sync_log_seq TO da2_product_app;
+          GRANT SELECT(outcome) ON product.web_data_sync_receipts TO da2_product_app;
+        """)
+    conn.commit()

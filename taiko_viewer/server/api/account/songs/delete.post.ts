@@ -1,5 +1,5 @@
 import { readSessionTokenFromEvent } from "~/server/internal/account/shared";
-import { readBody } from "h3";
+import { getHeader, readBody } from "h3";
 import { deleteManualScore, requireAccountUser } from "~/server/utils/account";
 
 export default defineEventHandler(async (event) => {
@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
     body?.taikoId,
     body?.songNo,
     body?.level,
-    body?.confirmed
+    body?.confirmed,
+    { bindingId: getHeader(event, "x-viewer-binding-id") }
   );
 });

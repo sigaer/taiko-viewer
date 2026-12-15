@@ -35,9 +35,9 @@ test('actual new chart creation preserves its SQL lock and commits its score on 
   assert.equal((await head(service)).sequence, 2);
 }));
 
-test('post-staging business failure compensates a new chart lock without publishing the score', async () => fixture(async (service, state) => {
+test('post-staging failure rolls back a new chart lock without publishing the score', async () => fixture(async (service, state) => {
   const before = await head(service);
-  state.failLockReadAt = 2;
+  state.failLockReadAt = 1;
   await assert.rejects(service.createAccountSong(1, payload(3)), /Synthetic lock lookup failure/);
   assert.equal(state.locks.size, 0);
   assert.equal((await head(service)).commitId, before.commitId);
@@ -45,7 +45,7 @@ test('post-staging business failure compensates a new chart lock without publish
 }));
 
 test('post-staging failure preserves an already existing lock', async () => fixture(async (service, state) => {
-  state.locks.add('3:4'); state.failLockReadAt = 2;
+  state.locks.add('3:4'); state.failLockReadAt = 1;
   await assert.rejects(service.createAccountSong(1, payload(3)), /Synthetic lock lookup failure/);
   assert.equal(state.locks.has('3:4'), true);
   assert.equal((await head(service)).sequence, 1);

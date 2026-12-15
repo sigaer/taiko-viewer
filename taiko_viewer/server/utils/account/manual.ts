@@ -4,13 +4,15 @@ import { createError, getHeader } from "h3";
 import { accountRequest, withManualWrite, type ManualActor as ManualOwner } from "../../infrastructure/da2/account-channel";
 import { blankManualUserdata, normalizeManualNickname as normalizeNickname } from "../../internal/account/manual-creation-data";
 import { normalizeManualIdentityKey } from "../../internal/account/manual-ownership";
-import { withDomainScoreRead } from "../../services/taiko-domain/publication";
+import { currentSongs } from "../../services/account/profile-source.ts";
+import { scoreIdentity, scoreValues, editScore } from "../../internal/account/score-edit.ts";
 import {
   formatLocalTimestamp,
   readUserdata,
   rebuildUserdataAchievement,
   type EditableSongFields,
-  type UserdataSong,
+  getChartComboMap,
+  getCurrentBindingRow,
   withUserdataWriteLock,
   writeUserdataWithHistory
 } from "~/server/internal/account/shared";
@@ -25,19 +27,6 @@ type ManualScoreInput = {
 
 const CLAIM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const CLAIM_TTL_MS = 10 * 60 * 1000;
-const MUTABLE_SCORE_KEYS = [
-  "high_score",
-  "best_score_rank",
-  "good_cnt",
-  "ok_cnt",
-  "ng_cnt",
-  "pound_cnt",
-  "combo_cnt",
-  "stage_cnt",
-  "clear_cnt",
-  "full_combo_cnt",
-  "dondaful_combo_cnt"
-] as const;
 
 const normalizeClaimCode = (value: unknown) =>
   String(value || "").trim().toUpperCase().replace(/[\s-]+/g, "");
@@ -89,8 +78,9 @@ export async function renameManualAccount(owner: ManualOwner, taikoId: string, n
   return edit(owner, taikoId, async () => {
     const userdata = await readUserdata(taikoId);
     const profile = (userdata.profile ||= {});
-    profile.mydon_name = nickname;
     const costume = ((profile.gameCostume ||= {}) as Record<string, unknown>);
+    if (profile.mydon_name === nickname && costume.mydon_name === nickname) return { ok: true, nickname };
+    profile.mydon_name = nickname;
     costume.mydon_name = nickname;
     await writeUserdataWithHistory(taikoId, userdata, "manual-rename");
     return {ok:true, nickname};
@@ -131,37 +121,14 @@ export async function permanentlyDeleteManualAccount(owner: ManualOwner, request
   return {ok:true, backup, operationId};
 }
 
-const normalizeScoreIdentity = (songNoInput: unknown, levelInput: unknown) => {
-  const songNo = Number(songNoInput || 0);
-  const level = Number(levelInput || 0);
-  if (!Number.isInteger(songNo) || songNo <= 0 || !Number.isInteger(level) || level < 1 || level > 5) {
-    throw createError({ statusCode: 400, statusMessage: "歌曲 ID 或难度无效" });
-  }
-  return { songNo, level };
-};
-
-const normalizeScoreValues = (values: EditableSongFields | undefined) => {
-  const output: Partial<UserdataSong> = {};
-  for (const key of MUTABLE_SCORE_KEYS) {
-    const raw = values?.[key];
-    if (raw === undefined || raw === null || raw === "") continue;
-    const value = Number(raw);
-    if (!Number.isInteger(value) || value < 0) {
-      throw createError({ statusCode: 400, statusMessage: `${key} 必须是非负整数` });
-    }
-    output[key] = value;
-  }
-  return output;
-};
-
 export const upsertManualScore = async (
   owner: ManualOwner,
   requestedTaikoId: unknown,
   input: ManualScoreInput
 ) => {
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  const { songNo, level } = normalizeScoreIdentity(input.songNo, input.level);
-  const values = normalizeScoreValues(input.values);
+  const { songNo, level } = scoreIdentity(input.songNo, input.level);
+  const values = scoreValues(input.values);
   return edit(owner, taikoId, async () => {
     const userdata = await readUserdata(taikoId);
     const songs = (userdata.songs ||= []);
@@ -179,17 +146,11 @@ export const upsertManualScore = async (
       };
       songs.push(song);
     }
-    Object.assign(song, values);
-    const totalJudgements =
-      Number(song.good_cnt || 0) + Number(song.ok_cnt || 0) + Number(song.ng_cnt || 0);
-    if (Number(song.combo_cnt || 0) > totalJudgements && totalJudgements > 0) {
-      throw createError({ statusCode: 400, statusMessage: "最大连击不能超过良、可、不可的总物量" });
+    const notes = (await getChartComboMap()).get(String(songNo) + ":" + level);
+    if (editScore(song, values, formatLocalTimestamp(), { created, notes })) {
+      rebuildUserdataAchievement(userdata);
+      await writeUserdataWithHistory(taikoId, userdata, "manual-score");
     }
-    const stamp = formatLocalTimestamp();
-    song.update_datetime = stamp;
-    if (values.high_score !== undefined) song.highscore_datetime = stamp;
-    rebuildUserdataAchievement(userdata);
-    await writeUserdataWithHistory(taikoId, userdata, "manual-score");
     return { ok: true, created, taikoId, item: song, manual: true };
   });
 };
@@ -201,16 +162,12 @@ export const getManualScore = async (
   levelInput: unknown
 ) => {
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  const { songNo, level } = normalizeScoreIdentity(songNoInput, levelInput);
-  return withDomainScoreRead(taikoId, async () => {
-    await getOwnerTaikoId(owner, taikoId);
-    const userdata = await readUserdata(taikoId);
-    const item = (userdata.songs || []).find(
-      (song) => Number(song.song_no) === songNo && Number(song.level) === level
-    );
-    if (!item) throw createError({ statusCode: 404, statusMessage: "未找到该谱面成绩" });
-    return { ok: true, taikoId, item, manual: true };
-  });
+  const { songNo, level } = scoreIdentity(songNoInput, levelInput);
+  const current = await currentSongs(taikoId, songNo);
+  await getOwnerTaikoId(owner, taikoId);
+  const item = current.songs.find(song => Number(song.song_no) === current.songNo && Number(song.level) === level);
+  if (!item) throw createError({ statusCode: 404, statusMessage: "未找到该谱面成绩" });
+  return { ok: true, taikoId, item, manual: true };
 };
 
 export const deleteManualScore = async (
@@ -218,12 +175,22 @@ export const deleteManualScore = async (
   requestedTaikoId: unknown,
   songNoInput: unknown,
   levelInput: unknown,
-  confirmed?: unknown
+  confirmed?: unknown,
+  current?: { bindingId?: string }
 ) => {
   if (confirmed !== true) throw createError({ statusCode: 409, statusMessage: "删除成绩需要二次确认" });
   const taikoId = await getOwnerTaikoId(owner, requestedTaikoId);
-  const { songNo, level } = normalizeScoreIdentity(songNoInput, levelInput);
+  const { songNo, level } = scoreIdentity(songNoInput, levelInput);
   return edit(owner, taikoId, async () => {
+    // The score page targets the current selection. Bot commands explicitly
+    // address an owned manual account, independent of the Viewer selection.
+    if (current && owner.kind === "viewer") {
+      const binding = await getCurrentBindingRow(owner.userId);
+      if (binding?.source !== "manual" || binding.taiko_id !== taikoId ||
+          (current.bindingId !== undefined && String(binding.id) !== current.bindingId)) {
+        throw createError({ statusCode: 409, statusMessage: "绑定已变更，请重新加载" });
+      }
+    }
     const userdata = await readUserdata(taikoId);
     const songs = userdata.songs || [];
     const index = songs.findIndex(

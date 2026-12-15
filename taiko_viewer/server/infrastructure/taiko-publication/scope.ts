@@ -8,7 +8,7 @@ export type SourceOptions = { root: string; repoRoot: string; identity: string; 
 type SourceScope = {
   root: string; repoRoot: string;
   identity: string; lease: PublicationLease; reader: ScoreReadPort; mode: "read" | "write";
-  staged: Map<string, PublicationReference | null>; rollback: Array<() => Promise<void>>;
+  staged: Map<string, PublicationReference | null>;
   replaceHistory: boolean;
   active: boolean;
 };
@@ -46,7 +46,7 @@ export async function verifyScoreBackup(identity: string, backupKey: string) {
 }
 export async function restoreScoreBackup(identity: string, backupKey: string, transactionId: string) {
   const scope = currentScoreScope(identity);
-  if (!scope || scope.mode !== "write" || scope.staged.size || scope.rollback.length) throw new PublicationUnavailableError();
+  if (!scope || scope.mode !== "write" || scope.staged.size) throw new PublicationUnavailableError();
   return scope.lease.restoreBackup(backupKey, transactionId);
 }
 /** Explicit durable publication for Infrastructure outbox coordinators. SQL
@@ -55,7 +55,7 @@ export async function restoreScoreBackup(identity: string, backupKey: string, tr
  */
 export async function publishScoreBatch(identity: string, transactionId: string) {
   const scope = currentScoreScope(identity);
-  if (!scope || scope.mode !== "write" || !scope.staged.size || scope.rollback.length ||
+  if (!scope || scope.mode !== "write" || !scope.staged.size ||
     !/^[a-f0-9]{32}$/.test(transactionId)) throw new PublicationUnavailableError();
   const view = await scope.lease.publish({ transactionId, replaceHistory: scope.replaceHistory });
   scope.staged.clear();
@@ -81,16 +81,10 @@ async function runScope<T>(options: SourceOptions, mode: "read" | "write", task:
   let result: T | undefined;
   let prepared = false;
   let confirmed = false;
-  let baseSequence = 0;
-  const compensate = async () => {
-    const actions = scope?.rollback.splice(0).reverse() || [];
-    for (const rollback of actions) await rollback().catch(() => console.error("[score-publication] compensating action failed"));
-  };
   try {
     return await withPublicationLease({ ...options, mode }, async lease => {
-      baseSequence = lease.view?.sequence || 0;
       const staged = new Map<string, PublicationReference | null>();
-      scope = { root: options.root, repoRoot: options.repoRoot, identity: options.identity, lease, staged, rollback: [], replaceHistory: false, mode, active: true, reader: undefined as unknown as ScoreReadPort };
+      scope = { root: options.root, repoRoot: options.repoRoot, identity: options.identity, lease, staged, replaceHistory: false, mode, active: true, reader: undefined as unknown as ScoreReadPort };
       scope.reader = createPublicationScoreReader({ ...options, readObject:lease.readObject, readDaily:lease.readDaily, currentOnly:lease.currentOnly, assertActive: () => assertScope(scope!), staged, view: () => lease.view, historyReplaced: () => scope!.replaceHistory });
       try {
         result = await scopes.run(scope, task);
@@ -101,23 +95,15 @@ async function runScope<T>(options: SourceOptions, mode: "read" | "write", task:
           confirmed = true;
         }
         return result;
-      } catch (error) {
-        // Before publication we still own EX. Finish this request's SQL
-        // compensation before a queued writer can observe those side effects.
-        if (!prepared && mode === "write" && lease.alive()) await scopes.run(scope, compensate);
-        throw error;
       } finally { scope.active = false; }
     });
   } catch (error) {
     // The child can die after the durable commit but before its response. Probe
     // our unique transaction only after the original lease has been closed.
-    if (!confirmed && mode === "write" && scope && ((prepared && scope.staged.size) || scope.rollback.length)) {
+    if (!confirmed && mode === "write" && scope && prepared && scope.staged.size) {
       try {
         await withPublicationLease({ ...options, mode: "write" }, async lease => {
-          confirmed = prepared && (lease.view?.commitId === transactionId || lease.view?.previousCommitId === transactionId);
-          // Verification and compensation share EX. A newer writer must not
-          // slip between the proof of rollback and destructive SQL cleanup.
-          if (!confirmed && (lease.view?.sequence || 0) <= baseSequence) await compensate();
+          confirmed = lease.view?.commitId === transactionId || lease.view?.previousCommitId === transactionId;
         });
       } catch { /* Unknown outcome stays an error; do not undo DB locks. */ }
     }
@@ -138,9 +124,4 @@ export async function removeScoreProjection(identity: string, key: string) {
   if (!scope || scope.mode !== "write") throw new PublicationUnavailableError();
   await scope.lease.remove(key);
   scope.staged.set(key, null);
-}
-export function onScoreRollback(identity: string, rollback: () => Promise<void>) {
-  const scope = currentScoreScope(identity);
-  if (!scope || scope.mode !== "write") throw new PublicationUnavailableError();
-  scope.rollback.push(rollback);
 }

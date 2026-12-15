@@ -1,6 +1,7 @@
 import {qaTempPrefix} from './qaPaths.mjs';
 // Real account helpers and endpoints' service functions, real center bridge,
-// synthetic filesystem and an allowlisted in-memory DB adapter only.
+// temporary scores and synthetic bindings. Stage chart locks on the worker
+// lease so failures before publish cannot expose a partial batch.
 import { build } from 'esbuild';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
@@ -18,19 +19,6 @@ export async function accountPublicationFixture(task) {
     inserts: 0, failInsertAt: 0, clock: '2026-10-11T09:00:00.123',
     config: { userdataDir: root, repoRoot },
     catalog: [1, 2, 3].map(id => ({ id, song_name: `Synthetic ${id}`, level_4: 10 })) };
-  state.db = { async execute(sql, args) {
-    if (sql.includes('SELECT b.*')) return [[{ ...state.binding }]];
-    if (sql.startsWith('SELECT song_no, level')) {
-      if (++state.lockReads === state.failLockReadAt) throw new Error('Synthetic lock lookup failure');
-      return [[...state.locks].map(key => ({ song_no: +key.split(':')[0], level: +key.split(':')[1], is_locked: 1 }))];
-    }
-    if (sql.includes('INSERT INTO web_song_locks')) {
-      if (++state.inserts === state.failInsertAt) throw new Error('Synthetic DB write failure');
-      state.locks.add(`${args[2]}:${args[3]}`); return [{ affectedRows: 1 }];
-    }
-    if (sql.startsWith('DELETE FROM web_song_locks')) { state.locks.delete(`${args[2]}:${args[3]}`); return [{ affectedRows: 1 }]; }
-    throw new Error('Unapproved synthetic SQL operation');
-  } };
   globalThis[key] = state;
   globalThis.useRuntimeConfig = () => state.config;
   globalThis.fetch = async () => { throw new Error('Network forbidden in account publication QA'); };
@@ -47,11 +35,51 @@ export async function accountPublicationFixture(task) {
       plugins: [{ name: 'isolated-account-runtime', setup(b) {
         b.onResolve({ filter: /^frozen-kinoko-history$/ }, () => ({ path: 'legacy', namespace: 'legacy-kinoko' }));
         b.onLoad({ filter: /.*/, namespace: 'legacy-kinoko' }, () => ({ contents: execFileSync('git', ['show', 'd337527:taiko_viewer/server/internal/account/kinoko-history.ts'], { cwd: viewer, encoding: 'utf8', maxBuffer: 1024 * 1024 }), loader: 'ts', resolveDir: dirname(kinoko) }));
-        b.onResolve({ filter: /account-db$/ }, () => ({ path: 'db', namespace: 'synthetic' }));
-        b.onResolve({ filter: /services\/content$/ }, () => ({ path: 'catalog', namespace: 'synthetic' }));
-        b.onLoad({ filter: /.*/, namespace: 'synthetic' }, args => ({ contents: args.path === 'db'
-          ? `export const getAccountDbNativeConfig=()=>{throw new Error("Native sync unavailable in offline fixture");};export const ensureAccountSchema=async()=>{};export const getAccountDb=()=>globalThis.${key}.db;`
-          : `export const getSongCatalog=async()=>globalThis.${key}.catalog;export const getRatingEntries=async()=>[1,2,3].map(id=>({id,level:4,combo:1000}));` }));
+        b.onResolve({ filter: /da2\/(?:identity|song-locks)\.ts$/ }, () => ({path:'identity',namespace:'test'}));
+        b.onResolve({ filter: /services\/content(?:\/songs)?$/ }, () => ({path:'catalog',namespace:'test'}));
+        b.onResolve({ filter: /^\.\/client\.ts$/ }, args => args.importer.endsWith('/taiko-publication/scope.ts')
+          ? {path:'client',namespace:'test'} : undefined);
+        b.onLoad({ filter: /.*/, namespace:'test' }, ({path}) => {
+          const client = resolve(viewer,'server/infrastructure/taiko-publication/client.ts');
+          const modules = {
+            identity: `import { withDomainScoreWrite } from ${JSON.stringify(scope)};
+              const data=globalThis.${key};
+              export const identity={binding:async()=>({...data.binding})};
+              export async function readSongLocks(){
+                if (++data.lockReads === data.failLockReadAt) throw Error("Synthetic lock lookup failure");
+                return new Set(data.locks);
+              }
+              export async function setSongLock(user,binding,song,level,lock){
+                return withDomainScoreWrite(binding.taiko_id,async()=>{
+                  data.locks[lock?'add':'delete'](song+':'+level);
+                  return {locked:lock};
+                });
+              }`,
+            catalog: `export const getSongCatalog=async()=>globalThis.${key}.catalog;
+              export const getRatingEntries=async()=>[1,2,3].map(id=>({id,level:4,combo:1000}));`,
+            client: `import { withPublicationLease as open } from ${JSON.stringify(client)};
+              export { PublicationUnavailableError } from ${JSON.stringify(client)};
+              const data=globalThis.${key};
+              export function withPublicationLease(options, task){
+                return open(options,async lease=>{
+                  const pending=[], publish=lease.publish;
+                  lease.lockCharts=async charts=>{
+                    for(const [song,level] of charts){
+                      if(++data.inserts===data.failInsertAt) throw Error("Synthetic DB write failure");
+                      pending.push(song+':'+level);
+                    }
+                  };
+                  lease.publish=async args=>{
+                    const receipt=await publish(args);
+                    for(const key of pending)data.locks.add(key);
+                    return receipt;
+                  };
+                  return task(lease);
+                });
+              }`
+          };
+          return {contents:modules[path], resolveDir:viewer};
+        });
         b.onResolve({ filter: /^~\// }, args => ({ path: resolve(viewer, args.path.slice(2)) + '.ts' }));
         b.onResolve({ filter: /^[^./~]/ }, args => args.path.startsWith('node:') ? undefined : { path: import.meta.resolve(args.path), external: true });
       } }] });
