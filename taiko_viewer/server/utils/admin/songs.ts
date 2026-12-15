@@ -1,14 +1,11 @@
 import {editableDataset,publishDataset} from '../../infrastructure/da2/admin-catalog.ts';
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
-import { access, readdir } from "node:fs/promises";
-import { constants as fsConstants } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { createError } from "h3";
 import type { SongCatalogItem, RatingContentItem } from "~/types/content";
 import { getRatingEntries } from "~/server/services/content";
-import { createAdminBackupSnapshot } from "./backup";
 import { recordCommittedAdminAction } from "./audit";
-import { getAdminManagedPaths, readJsonFile, readOptionalJsonFile, writeFileAtomic } from "./shared";
+import { getAdminManagedPaths } from "./shared";
 import { getGuideDependencySummary } from "./guides";
 
 type SongAliasEntry = {
@@ -16,18 +13,6 @@ type SongAliasEntry = {
   aliases: string[];
   song_name_jp?: string;
 };
-
-type AdminSongRow = SongCatalogItem & {
-  aliasCount: number;
-  hasCover: boolean;
-  ratingCount: number;
-  guideMusicExists: boolean;
-  guideDifficultyCount: number;
-};
-
-const SONG_CACHE_TTL_MS = 60 * 1000;
-
-let songCache: { expiresAt: number; items: AdminSongRow[] } | null = null;
 
 const normalizeText = (value: unknown) => String(value || "").trim();
 
@@ -109,21 +94,15 @@ const sortSongRows = (items: Array<SongCatalogItem & Record<string, unknown>>) =
   });
 
 const readSongCatalogRaw = async () => {
-  if (postgresMode()) return editableDataset<SongCatalogItem & Record<string, unknown>>("song_data.json");
-  const { songDataPath } = getAdminManagedPaths();
-  return readJsonFile<Array<SongCatalogItem & Record<string, unknown>>>(songDataPath);
+  return editableDataset<SongCatalogItem & Record<string, unknown>>("song_data.json");
 };
 
 const getSongRowsWithMetadata = async () => {
-  if (!postgresMode() && songCache && songCache.expiresAt > Date.now()) {
-    return songCache.items;
-  }
 
   const { coverDir } = getAdminManagedPaths();
   const [songs, aliasEntries, ratingEntries, guideSnapshot, coverFiles] = await Promise.all([
     readSongCatalogRaw(),
-    postgresMode() ? catalogDataset<SongAliasEntry>("song_alias.json", 4*1024*1024, 20000).then(data => data.rows)
-      : readOptionalJsonFile<SongAliasEntry[]>(getAdminManagedPaths().songAliasPath, []),
+    catalogDataset<SongAliasEntry>("song_alias.json", 4*1024*1024, 20000).then(data => data.rows),
     getRatingEntries(),
     import("./guides").then((module) => module.getGuideAdminSnapshot()),
     readdir(coverDir)
@@ -155,15 +134,7 @@ const getSongRowsWithMetadata = async () => {
     guideMusicExists: guideMusicSet.has(Number(item.id)),
     guideDifficultyCount: Number(guideDifficultyCountMap.get(Number(item.id)) || 0)
   }));
-  songCache = {
-    expiresAt: Date.now() + SONG_CACHE_TTL_MS,
-    items
-  };
   return items;
-};
-
-export const invalidateAdminSongCache = () => {
-  songCache = null;
 };
 
 export const listAdminSongs = async (query: {
@@ -243,25 +214,7 @@ const persistSongCatalog = async (
   actor: { id: number; username: string },
   reason: string
 ) => {
-  if (postgresMode()) {
-    await publishDataset("song_data.json",base,sortSongRows(nextSongs),actor,reason);
-    return invalidateAdminSongCache();
-  }
-  const { songDataPath } = getAdminManagedPaths();
-  await createAdminBackupSnapshot({
-    category: "mutations",
-    label: "song-data",
-    reason,
-    actorId: String(actor.id),
-    actorName: actor.username,
-    sources: [
-      {
-        path: songDataPath
-      }
-    ]
-  });
-  await writeFileAtomic(songDataPath, `${JSON.stringify(sortSongRows(nextSongs), null, 2)}\n`);
-  invalidateAdminSongCache();
+  await publishDataset("song_data.json",base,sortSongRows(nextSongs),actor,reason);
 };
 
 export const createAdminSong = async (

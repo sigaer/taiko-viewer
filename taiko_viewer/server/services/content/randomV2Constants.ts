@@ -1,9 +1,8 @@
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { experimentRevision, publishedExperiment } from "../../infrastructure/da2/random-v2.ts";
 import { createError } from "h3";
 import { getSongCatalog } from "./songs";
 import { getV2ConstantsRowsSnapshot, serializeV2Constants } from "./v2Constants";
-import { readRandomV2Files, digest } from "./randomV2Files";
+import { digest } from "./randomV2Files";
 import { joinExperiment, type JoinedExperiment } from "./randomV2Catalog";
 
 let published: { key: string; data: ReturnType<typeof publishedExperiment> } | undefined;
@@ -27,13 +26,9 @@ async function loadPublishedExperiment() {
 }
 
 export async function getRandomV2Constants() {
-  const pg = postgresMode();
-  const dir = pg ? "" : process.env.TAIKO_RANDOM_V2_EXPERIMENT_DIR || (useRuntimeConfig() as {randomV2ExperimentDir?:string}).randomV2ExperimentDir || "";
-  if (!pg && !dir)
-    throw createError({ statusCode: 503, statusMessage: "Experiment disabled", data: { code: "disabled" } });
   try {
     const [experiment, snapshot, songs] = await Promise.all([
-      pg ? loadPublishedExperiment() : readRandomV2Files(dir),
+      loadPublishedExperiment(),
       getV2ConstantsRowsSnapshot(),
       getSongCatalog(),
     ]);

@@ -8,7 +8,8 @@ export function failProgressPython(stage: string, error: unknown): never {
     : typeof child?.stderr === "string" ? child.stderr.slice(-8192) : "";
   const killed = child?.killed === true && child.signal === "SIGKILL";
   let category = "worker_failure";
-  if (killed) category = "worker_killed";
+  if (child?.code === "ETIMEDOUT") category = "worker_timeout";
+  else if (killed) category = "worker_killed";
   else if (child?.code === "ENOENT" || child?.code === "EACCES") category = "worker_start";
   else if (/KeyError: ['"]fileName['"]/.test(stderr)) category = "history_contract";
   else if (/ModuleNotFoundError:|ImportError:/.test(stderr)) category = "python_import";
@@ -19,7 +20,7 @@ export function failProgressPython(stage: string, error: unknown): never {
   const exitCode = typeof child?.code === "number" && Number.isInteger(child.code) ? child.code : null;
   console.error("[progress-image]", { stage, category, exitCode });
   throw createError({
-    statusCode: killed ? 503 : 500,
+    statusCode: killed || child?.code === "ETIMEDOUT" ? 503 : 500,
     statusMessage: "Progress image unavailable",
     message: "进度图生成失败，请稍后重试"
   });

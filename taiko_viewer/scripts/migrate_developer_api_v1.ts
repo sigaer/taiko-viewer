@@ -2,7 +2,7 @@
 import mysql from 'mysql2/promise';
 import {realpath} from 'node:fs/promises';
 import {resolve,relative} from 'node:path';
-import {DEVELOPER_API_V1_TABLES} from '../server/infrastructure/developer-api-v1/schema.ts';
+import {DEVELOPER_API_V1_TABLES} from './mysql/developer-api-v1/schema.ts';
 if(!process.argv.includes('--apply')){console.log(DEVELOPER_API_V1_TABLES.join(';\n')+';');process.exit(0);}
 if(process.env.TAIKO_ALLOW_TEST_DB_MUTATION!=='1')throw new Error('Explicit mutation opt-in required');
 if(process.env.TAIKO_DB_HOST!=='127.0.0.1'||!/^\w+_test$/.test(process.env.TAIKO_DB_NAME||'')||Number(process.env.TAIKO_DB_PORT)<=1024||Number(process.env.TAIKO_DB_PORT)===3306)throw new Error('Explicit owned test connection required');

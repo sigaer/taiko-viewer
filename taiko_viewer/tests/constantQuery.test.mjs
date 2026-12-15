@@ -1,12 +1,13 @@
 // Constants range filter: the shared contract (utils/rework/constantQuery.ts), the search panel query parser, and
-// the real v2-constants service with a synthetic catalogue, alias file and cached source (no network, no DB).
+// the real v2-constants service with a synthetic catalogue, aliases and a published V2 revision (no network, no DB).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+import { catalogRelease } from './fixtures/catalogRelease.mjs';
 import {
   CONSTANT_DIMENSIONS, constantRangeFromQuery, constantRangeQuery, constantRangeText, constantsLocation,
   constantQueryVocabulary, filterByConstantRange, normalizeConstantRange, parseConstantQuery, parseRangeBound, sameConstantRange
@@ -112,7 +113,7 @@ test('range text keys and parameters', () => {
   assert.equal(constantRangeText({ dimension: 'stamina', min: null, max: 8 }).key, 'rework.constantRange.atMost');
 });
 
-test('v2-constants service: dimension / min / max filter, paging totals, alias keyword', async () => {
+test('v2-constants service: dimension / min / max filter, paging totals, alias keyword', async (t) => {
   const viewer = fileURLToPath(new URL('..', import.meta.url));
   const out = await mkdtemp(resolve(tmpdir(), 'taiko-constants-range-'));
   const catalog = [1, 2, 3].map((id) => ({ id, song_name: 'Range Song ' + id, type: 'test', shelf_status: 0, level_4: 8, max_combo: ['-', '-', '-', 100, '-'] }));
@@ -120,25 +121,13 @@ test('v2-constants service: dimension / min / max filter, paging totals, alias k
   const chart = (main, handspeed) => ({ totalNotes: 100, sub_constant_1: main - 1, main_constant: main, sub_constant_2: main + 1,
     stamina: 1, handspeed, burst: 2, complex: 3, rhythm: 4 });
   const payload = { 1: { oni: chart(10, 12), hard: chart(6, 5) }, 2: { oni: chart(10.5, 11) }, 3: { oni: chart(11.2, 9) }, 4: { oni: chart(9, 13) } };
+  const release = catalogRelease(t, catalog, [{ id: 2, aliases: ['Nickname Two'] }, { id: 904, aliases: ['oldname'] }]);
+  release.publish(payload);
   const globals = { useRuntimeConfig: globalThis.useRuntimeConfig, $fetch: globalThis.$fetch, createError: globalThis.createError };
   try {
     await build({ entryPoints: [`${viewer}/server/services/content/v2Constants.ts`], outfile: `${out}/service.mjs`,
       bundle: true, platform: 'node', format: 'esm', alias: { '~': viewer }, logLevel: 'silent',
-      plugins: [{ name: 'catalog-fixture', setup(builder) {
-        builder.onResolve({ filter: /^\.\/songs$/ }, () => ({ path: 'catalog', namespace: 'fixture' }));
-        builder.onResolve({ filter: /^\.\/catalogConstants$/ }, () => ({ path: 'catalogConstants', namespace: 'fixture' }));
-        builder.onLoad({ filter: /^catalog$/, namespace: 'fixture' }, () => ({
-          contents: `const catalog = ${JSON.stringify(catalog)}; export const getSongCatalog = async () => catalog; export const resolveCatalogSongId = async id => id;`, loader: 'js'
-        }));
-        builder.onLoad({ filter: /^catalogConstants$/, namespace: 'fixture' }, () => ({ contents: 'export const getCatalogConstants = async () => null;', loader: 'js' }));
-      } }] });
-    await mkdir(`${out}/cached`);
-    await mkdir(`${out}/songs`);
-    await writeFile(`${out}/songs/song_alias.json`, JSON.stringify([{ id: 2, aliases: ['Nickname Two'] }, { id: 904, aliases: ['oldname'] }]));
-    const fetchedAt = new Date().toISOString();
-    await writeFile(`${out}/cached/v2-constants.json`, JSON.stringify({ version: 1, savedAt: fetchedAt,
-      data: { payload, fetchedAt, expiresAt: Date.now() + 3600000 } }));
-    globalThis.useRuntimeConfig = () => ({ repoRoot: out, public: {}, viewerCacheDir: `${out}/cached`, v2ConstantsUrl: 'https://source.invalid/constants' });
+      plugins: [release.plugin] });
     globalThis.$fetch = async () => { throw new Error('no network in tests'); };
     globalThis.createError = (value) => Object.assign(new Error(value.statusMessage), value);
     const service = await import(pathToFileURL(`${out}/service.mjs`).href);

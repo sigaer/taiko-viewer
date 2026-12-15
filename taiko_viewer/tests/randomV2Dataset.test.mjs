@@ -4,7 +4,8 @@ import { readFile, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { parse } from "csv-parse/sync";
-import { readRandomV2Files, digest } from "../server/services/content/randomV2Files.ts";
+import { readRandomV2Files } from "./fixtures/randomV2Files.ts";
+import { digest } from "../server/services/content/randomV2Files.ts";
 import { joinExperiment, queryExperiment } from "../server/services/content/randomV2Catalog.ts";
 
 const dir = process.env.TAIKO_RANDOM_V2_EXPERIMENT_DIR,

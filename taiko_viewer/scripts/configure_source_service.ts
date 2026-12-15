@@ -1,7 +1,7 @@
 // Private operator CLI: bounded stdin JSON, no raw token/credentials in argv.
 import mysql from 'mysql2/promise';
-import { SOURCE_SERVICE_GRANT_TABLE_SQL, SOURCE_SERVICE_GRANT_AUDIT_TABLE_SQL,SOURCE_SERVICE_PRINCIPAL_MIGRATIONS } from '../server/infrastructure/account/source-service-schema.ts';
-import { provisionSourceService, SourceServiceProvisionError } from '../server/infrastructure/account/source-service-provision.ts';
+import { SOURCE_SERVICE_GRANT_TABLE_SQL, SOURCE_SERVICE_GRANT_AUDIT_TABLE_SQL,SOURCE_SERVICE_PRINCIPAL_MIGRATIONS } from './mysql/account/source-service-schema.ts';
+import { provisionSourceService, SourceServiceProvisionError } from './mysql/account/source-service-provision.ts';
 const apply = process.argv.includes('--apply'), production = process.argv.includes('--production');
 const deadline = setTimeout(() => { process.stderr.write('Source service operation timed out\n'); process.exit(1); }, 45000);
 let db: mysql.Pool | undefined;

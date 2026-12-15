@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import mysql from "mysql2/promise";
-import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "../server/services/growth-recent/schema.ts";
-import { auditGrowthRecentCursorOrphans, inspectGrowthRecentCursorSchema } from "../server/services/growth-recent/audit.ts";
+import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "../scripts/mysql/growth-recent/schema.ts";
+import { auditGrowthRecentCursorOrphans, inspectGrowthRecentCursorSchema } from "../scripts/mysql/growth-recent/audit.ts";
 import { GROWTH_RECENT_ALGORITHM_VERSION, readRecentCursor, writeRecentCursor } from "../server/services/growth-recent/store.ts";
-import { GOAL_TABLE_SQL } from "../server/services/goals/schema.ts";
-import { GROWTH_MEASUREMENT_TABLE_SQL } from "../server/services/growth-history/schema.ts";
-import { deleteBindingsWithGoals, deleteUserWithGoals } from "../server/services/goals/lifecycle.ts";
+import { GOAL_TABLE_SQL } from "../scripts/mysql/goals/schema.ts";
+import { GROWTH_MEASUREMENT_TABLE_SQL } from "../scripts/mysql/growth-history/schema.ts";
+import { deleteBindingsWithGoals, deleteUserWithGoals } from "../scripts/mysql/goals/lifecycle.ts";
 
 for (const key of ["TAIKO_DB_HOST", "TAIKO_DB_USER", "TAIKO_DB_NAME"]) assert.ok(process.env[key], "Explicit isolated DB configuration required");
 const db = mysql.createPool({ host: process.env.TAIKO_DB_HOST, port: Number(process.env.TAIKO_DB_PORT || 3306), user: process.env.TAIKO_DB_USER, password: process.env.TAIKO_DB_PASSWORD, database: process.env.TAIKO_DB_NAME, connectionLimit: 3 });

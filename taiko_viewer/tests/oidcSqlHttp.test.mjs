@@ -44,14 +44,14 @@ test('OIDC real TLS provider + H3 handlers + isolated MySQL', { timeout: 180000 
     const runtime = { oidcEnabled: false, oidcProvidersJson: '[]', myTaikoReadModelMode: 'legacy', annualStartupMode: 'normal', public: {} };
     uninstall = installGoalSqlRuntime(pool, runtime);
     globalThis.defineEventHandler = defineEventHandler;
-    const { CREATE_TABLES } = await import('../server/utils/account-schema-definition.ts');
+    const { CREATE_TABLES } = await import('../scripts/mysql/account-schema-definition.ts');
     for (const name of ['web_user_accounts', 'web_user_sessions', 'web_email_verifications', 'web_password_resets', 'web_annual_summary_access']) {
       await pool.execute(CREATE_TABLES.find(sql => sql.startsWith(`CREATE TABLE IF NOT EXISTS ${name} (`)));
     }
-    const { ACCOUNT_TITLE_TABLE_SQL } = await import('../server/services/account-titles/schema.ts');
+    const { ACCOUNT_TITLE_TABLE_SQL } = await import('../scripts/mysql/account-titles/schema.ts');
     await pool.execute(ACCOUNT_TITLE_TABLE_SQL);
     await pool.execute("ALTER TABLE web_annual_summary_access ADD COLUMN enabled TINYINT(1) NOT NULL DEFAULT 1, ADD COLUMN feature VARCHAR(64) NOT NULL DEFAULT 'annual_first_run_beta'");
-    const { OIDC_TABLES } = await import('../server/services/oidc/schema.ts');
+    const { OIDC_TABLES } = await import('../scripts/mysql/oidc/schema.ts');
     for (const sql of OIDC_TABLES) await pool.execute(sql);
     // Explicit migration is rerunnable and never called by a request.
     for (const sql of OIDC_TABLES) await pool.execute(sql);

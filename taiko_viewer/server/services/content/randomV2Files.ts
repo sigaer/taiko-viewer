@@ -1,8 +1,5 @@
 import { Readable } from "node:stream";
 import { createHash } from "node:crypto";
-import { constants } from "node:fs";
-import { open, lstat } from "node:fs/promises";
-import { join } from "node:path";
 import { parse } from "csv-parse";
 import {
   chartKey,
@@ -14,7 +11,6 @@ import {
   type Statistics,
 } from "../../../types/random-v2-rating.ts";
 
-const files = ["manifest.json", "summary.csv", "skipped.csv"] as const;
 type Csv = Record<string, string>;
 export const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 function check(valid: unknown, message: string): asserts valid {
@@ -52,50 +48,22 @@ const statNames = {
   ciLow: "mean_delta_ci95_normal_lower",
   ciHigh: "mean_delta_ci95_normal_upper",
 };
-async function readCsv(path: string | Buffer, expected: { sha256: string; bytes: number }, visit: (r: Csv) => void) {
-  const fd = typeof path === "string" ? await open(path, constants.O_RDONLY | constants.O_NOFOLLOW) : undefined;
+async function readCsv(bytes: Buffer, expected: { sha256: string; bytes: number }, visit: (r: Csv) => void) {
+  check(bytes.length === expected.bytes, "file_size_mismatch");
+  check(digest(bytes) === expected.sha256, "file_hash_mismatch");
+  const stream = Readable.from((function* () {
+    for (let i = 0; i < bytes.length; i += 65536) yield bytes.subarray(i, i + 65536);
+  })());
+  const parser = parse({ bom: true, columns: true, skip_empty_lines: true, max_record_size: 256 * 1024 });
+  stream.pipe(parser);
   try {
-    const stream = await (async () => {
-      if (Buffer.isBuffer(path)) {
-        check(path.length === expected.bytes, "file_size_mismatch");
-        return Readable.from((function* () {
-          for (let i=0; i<path.length; i+=65536) yield path.subarray(i,i+65536);
-        })());
-      }
-      check(fd, "missing_file");
-      const info = await fd.stat();
-      check(info.isFile() && info.size === expected.bytes, "file_size_mismatch");
-      return fd.createReadStream({autoClose:false});
-    })();
-    const hash = createHash("sha256");
-    const parser = parse({ bom: true, columns: true, skip_empty_lines: true, max_record_size: 256 * 1024 });
-    stream.on("error", (e) => parser.destroy(e));
-    stream.on("data", (chunk) => hash.update(chunk));
-    stream.pipe(parser);
-    try {
-      for await (const row of parser) visit(row);
-    } finally {
-      stream.destroy();
-    }
-    check(hash.digest("hex") === expected.sha256, "file_hash_mismatch");
+    for await (const row of parser) visit(row);
   } finally {
-    await fd?.close();
+    stream.destroy();
   }
-}
-async function load(dir: string) {
-  const fd = await open(join(dir, files[0]), constants.O_RDONLY | constants.O_NOFOLLOW);
-  let raw: string;
-  try {
-    const info = await fd.stat();
-    check(info.isFile() && info.size < 8 * 1024 * 1024, "invalid_manifest");
-    raw = await fd.readFile("utf8");
-  } finally {
-    await fd.close();
-  }
-  return parseRandomV2(raw, name => join(dir, name));
 }
 
-export async function parseRandomV2(raw:string, source:(name:string)=>string|Buffer) {
+export async function parseRandomV2(raw: string, source: (name: string) => Buffer) {
   const manifest = JSON.parse(raw);
   const coverage = manifest.coverage;
   const samples = manifest.random.samples_per_mode;
@@ -118,7 +86,7 @@ export async function parseRandomV2(raw:string, source:(name:string)=>string|Buf
     for (const proof of revision?.approval?.approved ?? [])
       repairs.set(chartKey(Number(proof.id), proof.difficulty), proof);
   }
-  await readCsv(source(files[1]), manifest.output_files["summary.csv"], (r) => {
+  await readCsv(source("summary.csv"), manifest.output_files["summary.csv"], (r) => {
     const difficulty = difficultyOf(r),
       songId = Number(r.id),
       key = chartKey(songId, difficulty);
@@ -186,7 +154,7 @@ export async function parseRandomV2(raw:string, source:(name:string)=>string|Buf
       large: stats("large"),
     });
   });
-  await readCsv(source(files[2]), manifest.output_files["skipped.csv"], (r) => {
+  await readCsv(source("skipped.csv"), manifest.output_files["skipped.csv"], (r) => {
     const key = chartKey(numeric(r, "id"), difficultyOf(r));
     check(!index.has(key) && !skipped.has(key) && r.reason, "invalid_skipped");
     skipped.set(key, r.reason === "too_few_notes" ? "too_few_notes" : "not_simulated");
@@ -208,40 +176,4 @@ export async function parseRandomV2(raw:string, source:(name:string)=>string|Buf
     samplesPerMode: samples as number,
     inputs: manifest.input_hashes as Record<string, string>,
   };
-}
-
-export async function fileRevision(paths: string[]) {
-  return JSON.stringify(
-    await Promise.all(
-      paths.map(async (path) => {
-        const s = await lstat(path, { bigint: true });
-        check(s.isFile(), "invalid_dataset_file");
-        // On coarse-clock filesystems an in-place rewrite can retain all stat fields.
-        // Tiny manifests and skip lists are cheap to fingerprint directly.
-        let signature = "";
-        if (s.size <= 4096) {
-          const fd = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
-          try {
-            signature = digest(await fd.readFile());
-          } finally {
-            await fd.close();
-          }
-        }
-        return [path, s.ino, s.size, s.ctimeNs, s.mtimeNs, signature].map(String);
-      }),
-    ),
-  );
-}
-let cache: { key: string; result: ReturnType<typeof load> } | undefined;
-export async function readRandomV2Files(dir: string) {
-  const paths = files.map((name) => join(dir, name));
-  const key = await fileRevision(paths);
-  if (cache?.key !== key) {
-    const result = load(dir).then(async (dataset) => {
-      check((await fileRevision(paths)) === key, "dataset_changed");
-      return dataset;
-    });
-    cache = { key, result };
-  }
-  return cache.result;
 }

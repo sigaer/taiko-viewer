@@ -61,11 +61,11 @@ try {
     await realpath(process.env.TAIKO_TEST_MYSQL_DATADIR),
   );
   const { CREATE_FORUM_TABLES } = await import(
-    "../../server/utils/forum-schema-definition.ts"
+    "../mysql/forum-schema-definition.ts"
   );
   for (const sql of CREATE_FORUM_TABLES) await db.execute(sql);
   const { ACCOUNT_TITLE_TABLE_SQL } = await import(
-    "../../server/services/account-titles/schema.ts"
+    "../mysql/account-titles/schema.ts"
   );
   await db.execute(ACCOUNT_TITLE_TABLE_SQL);
   const salt = randomBytes(16).toString("hex");

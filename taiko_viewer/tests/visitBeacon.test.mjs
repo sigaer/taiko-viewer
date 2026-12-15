@@ -79,28 +79,42 @@ test('devices beyond the per-address cap are marked suspect', () => {
   assert.equal(shouldMarkVisitorSuspect(21), true);
 });
 
-test('recordVisit stores only HMAC keys, marks over-cap devices suspect and never throws', async () => {
-  const { recordVisit, visitKey } = await import('../server/services/user-activity/visit-recorder.ts');
+test('qualified visits store HMAC keys, retain attribution and mark over-cap devices', async t => {
+  const { registerHooks } = await import('node:module');
+  const { visitKey } = await import('../server/services/user-activity/visit-recorder.ts');
+  const { activityDayKey } = await import('../server/services/user-activity/daily-activity.ts');
+  let existing = 3;
   const calls = [];
-  const fake = (existing) => ({getConnection:async()=>({
-    query: async (sql, params) => { calls.push(['query', sql, params]); return [[{ total: existing, acquired:1, lock_name:'synthetic-lock' }]]; },
-    execute: async (sql, params) => { calls.push(['execute', sql, params]); return [{}]; },release(){}
-  })});
+  globalThis.visitSql = (parts, ...params) => {
+    const sql = parts.join('?');
+    calls.push([sql, params]);
+    if (sql.includes('web_admin_ingest_state')) return [{salt: 's'}];
+    if (sql.includes('count(*)')) return [{n: existing}];
+    return [];
+  };
+  t.after(() => { delete globalThis.visitSql; });
+  const hook = registerHooks({
+    load(url, context, next) {
+      if (url.endsWith('/da2/connection.ts')) return {shortCircuit: true, format:'module',
+        source: 'export const transaction = (domain, read) => read(globalThis.visitSql, "run");'};
+      if (url.endsWith('/da2/identity.ts')) return {shortCircuit: true, format:'module',
+        source: 'export const identity = { browser:async () => ({ subject: "42" }) };'};
+      return next(url,context);
+    }
+  });
+  const {recordViewerVisit} = await import('../server/infrastructure/da2/activity.ts').finally(() => hook.deregister());
   const deviceId = '3f2b8c1e-9a4d-4c7e-8b1a-2d3e4f5a6b7c';
-  const now = new Date('2026-11-19T02:00:00Z');
-  assert.equal(await recordVisit(fake(3), { salt: 's', deviceId, ip: '198.51.100.7', userId: 42, now }), true);
-  const insert = calls.find(([kind, sql]) => kind === 'execute' && sql.includes('INSERT INTO web_daily_visitors'));
-  assert.deepEqual(insert[2], ['2026-11-19', visitKey('s', 'device', deviceId), visitKey('s', 'ip', '198.51.100.7'), 42, 0]);
-  assert.match(insert[1], /ON DUPLICATE KEY UPDATE user_id = COALESCE\(VALUES\(user_id\), user_id\)/);
-  assert.ok(!JSON.stringify(calls).includes(deviceId) && !JSON.stringify(calls).includes('198.51.100.7'), 'no plain identifiers');
-  assert.equal(insert[2][1].length, 64);
-  calls.length = 0;
-  await recordVisit(fake(21), { salt: 's', deviceId, ip: '198.51.100.7', userId: null, now });
-  assert.equal(calls.find(([kind, sql]) => kind === 'execute' && sql.includes('INSERT'))[2][4], 1);
-  calls.length = 0;
-  await recordVisit(fake(0), { salt: 's', deviceId, ip: '2a03:2880:f800:1:face:b00c:0:25de', userId: null, now });
-  const v6 = calls.find(([kind, sql]) => kind === 'execute' && sql.includes('INSERT'))[2];
-  assert.equal(v6[2], visitKey('s', 'ip', '2a03:2880:f800:0001::/64'), 'IPv6 devices share their /64 cap bucket');
-  const broken = { getConnection: async () => { throw new Error('down'); } };
-  assert.equal(await recordVisit(broken, { salt: 's', deviceId, ip: 'x', userId: null, now }), false);
+  const inserts = () => calls.filter(([sql]) => sql.includes('INSERT INTO admin.web_daily_visitors'));
+  await recordViewerVisit(deviceId, '198.51.100.7', 'session', 'source');
+  assert.deepEqual(inserts()[0][1], ['run', activityDayKey(), visitKey('s','device',deviceId),
+    visitKey('s','ip','198.51.100.7'), '42', 0]);
+  assert.match(inserts()[0][0], /ON CONFLICT.*user_id=coalesce\(excluded.user_id,v.user_id\)/);
+  existing = 21;
+  await recordViewerVisit(deviceId, '198.51.100.7', '', 'source');
+  assert.deepEqual(inserts()[1][1].slice(-2), [null,1]);
+  await recordViewerVisit(deviceId, '2a03:2880:f800:1:face:b00c:0:25de', '', 'source');
+  assert.equal(inserts()[2][1][3],visitKey('s','ip','2a03:2880:f800:0001::/64'));
+  assert.equal(calls.filter(([sql]) => sql.includes('DELETE FROM admin.web_daily_visitors')).length,1);
+  globalThis.visitSql = () => { throw Error('down'); };
+  await assert.rejects(recordViewerVisit(deviceId,'x','','source'), /down/);
 });

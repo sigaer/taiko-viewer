@@ -1,12 +1,11 @@
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { getDomainScoreReader } from "../taiko-domain/read.ts";
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity";
-import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
 import { withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { performance } from "node:perf_hooks";
 import { createError } from "h3";
 import type { GrowthCoverageState, GrowthHistoryResponse } from "~/types/player-growth";
 import { productStore } from "~/server/utils/account-db";
-import { getCurrentBindingRow, getRuntimePaths } from "~/server/internal/account/shared";
+import { getCurrentBindingRow } from "~/server/internal/account/shared";
 import { readGoalSnapshot } from "~/server/services/goals/snapshot";
 import { getSongCatalog } from "~/server/services/content/songs";
 import { deriveProgressForRange } from "~/utils/dailyProgress";
@@ -43,10 +42,8 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
       : Promise.all([
         readGrowthMeasurements(db, userId, Number(binding.id), range.fromUtc, range.toExclusiveUtc),
         options.includeDailyAbilityArchive
-          ? readDailyAbilityArchive(postgresMode() ? "" : getRuntimePaths().userdataDir, binding.taiko_id, userId, Number(binding.id), range.from, range.to).catch(error => {
-            if (postgresMode()) throw error;
-            console.error("[growth-history] daily ability archive unavailable", { userId, bindingId: Number(binding.id) });
-            return [];
+          ? readDailyAbilityArchive(getDomainScoreReader(), binding.taiko_id, userId, Number(binding.id), range.from, range.to).catch(error => {
+            throw error;
           })
           : Promise.resolve([])
       ]).then(([stored, archive]) => options.includeDailyAbilityArchive
@@ -54,7 +51,7 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
     const goalPromise = loadGoalFacts(db, userId, Number(binding.id), range.fromUtc, range.toExclusiveUtc);
     const manual = binding.source === "manual";
     const evidencePromise = manual ? Promise.resolve({ snapshots: [], totalFiles: 0, filesRead: 0, invalidFiles: 0, truncated: false, fromDay: null, toDay: null }) : (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id);
-    const currentPromise = manual ? Promise.resolve(null) : readGoalSnapshot(binding.taiko_id).catch(error => { if (postgresMode() || error instanceof PublicationUnavailableError) throw error; return null; });
+    const currentPromise = manual ? Promise.resolve(null) : readGoalSnapshot(binding.taiko_id).catch(error => { throw error; });
     const catalogPromise = manual ? Promise.resolve([]) : getSongCatalog();
     const [measurements, goalFacts, evidence, current, catalog] = await Promise.all([measurementPromise, goalPromise, evidencePromise, currentPromise, catalogPromise]);
     const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
@@ -71,7 +68,7 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
       measurementState: measurements.length ? "partial" as const : "unknown" as const
     };
     console.info("[growth-history] replay", {
-      ...(postgresMode() ? {} : {userId,bindingId:Number(binding.id)}),
+      ...(({})),
       rangeDays: range.days,
       durationMs: Math.round(performance.now() - replayStartedAt),
       totalDurationMs: Math.round(performance.now() - startedAt),
@@ -92,4 +89,3 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
   });
 
 }
-

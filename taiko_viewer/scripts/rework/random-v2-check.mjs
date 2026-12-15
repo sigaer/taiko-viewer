@@ -7,8 +7,8 @@ import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 import { chromium, webkit, devices } from "playwright-core";
-import { CREATE_FORUM_TABLES, FORUM_SCHEMA_MIGRATIONS } from "../../server/utils/forum-schema-definition.ts";
-import { ACCOUNT_TITLE_TABLE_SQL } from "../../server/services/account-titles/schema.ts";
+import { CREATE_FORUM_TABLES, FORUM_SCHEMA_MIGRATIONS } from "../mysql/forum-schema-definition.ts";
+import { ACCOUNT_TITLE_TABLE_SQL } from "../mysql/account-titles/schema.ts";
 
 const web = fileURLToPath(new URL("../../", import.meta.url)),
   output = process.argv[2],

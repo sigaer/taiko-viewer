@@ -183,18 +183,21 @@ test("new endpoints follow the existing write paths (auth, sanitising, condition
   assert.match(own, /normalizeContentBlocks\(payload\.contentBlocks\)/, "thread body sanitised as on create");
   assert.match(own, /normalizeReplyContentBlocks\(payload\)/, "reply body sanitised as on reply");
   assert.match(own, /normalizeTags\(payload\.tags\)/);
-  const updates = own.match(/UPDATE forum_(threads|posts)[\s\S]*?`/g);
-  for (const sql of updates.filter((s) => !s.includes("reply_count"))) {
-    assert.match(sql, /author_user_id = \?/, sql);
-    assert.match(sql, /status = 'published'/, sql);
-    assert.match(sql, /is_locked = 0/, sql);
-  }
-  assert.match(own, /return await getForumThreadDetail\(event, threadId\);/, "thread edit answers with the detail, like create");
-  assert.match(own, /return \{ ok: true \};/, "thread delete answers like moderation/action");
-  assert.doesNotMatch(own, /DELETE FROM/, "deletion is a soft status");
-  assert.match(threads, /if \(!threadVisibleTo\(row\.status, viewerProfile\?\.role\)\)/);
+  const actions = await read("server/infrastructure/da2/forum-actions.ts");
+  const writes = actions.slice(actions.indexOf("export function editThread"), actions.indexOf("export function reply("));
+  assert.equal((own.match(/await actions\.edit(?:Thread|Post)\(user\.id,/g) || []).length, 4);
+  assert.match(writes, /UPDATE community\.forum_threads[\s\S]*?author_user_id=\$\{user\} AND status='published' AND is_locked=0/);
+  assert.match(writes, /FROM community\.forum_threads[^`]*status='published' FOR UPDATE/);
+  assert.match(writes, /if \(Number\(thread\.is_locked\)\) throw/);
+  assert.match(writes, /await lockThread\(sql,run,thread\);[\s\S]*?FROM community\.forum_posts[^`]*author_user_id=\$\{user\} AND status='published' FOR UPDATE/);
+  assert.match(own, /return getForumThreadDetail\(event,\s*threadId\);/, "thread edit answers with the detail, like create");
+  assert.match(own, /return \{\s*ok:\s*true\s*\};/, "thread delete answers like moderation/action");
+  assert.doesNotMatch(writes, /DELETE FROM/, "deletion is a soft status");
+  assert.match(writes, /status=\$\{FORUM_DELETED_STATUS\}/);
+  const detail = await read("server/infrastructure/da2/discussion.ts");
+  assert.match(detail.slice(detail.indexOf("export function discussion(")), /t\.status='published'\s+OR \(t\.status='hidden' AND EXISTS[^`]*p\.role IN \('admin','moderator'\)/);
   assert.match(threads, /if \(!thread \|\| thread\.status === FORUM_DELETED_STATUS\)/, "moderation cannot bring back an author-deleted thread");
-  const schema = await read("server/utils/forum-schema-definition.ts");
+  const schema = await read("scripts/mysql/forum-schema-definition.ts");
   assert.match(schema, /status VARCHAR\(16\) NOT NULL DEFAULT 'published'/, "the existing status column carries 'deleted'");
   assert.doesNotMatch(schema, /deleted_at|edited_at|is_deleted/);
 });

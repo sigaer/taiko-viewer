@@ -17,7 +17,13 @@ test('canonical projection conforms to frozen schema and preserves legacy fact b
   const facts = projectScoreFacts(golden.ownerId, golden.bindingId, golden.days);
   const projection = canonicalGrowthProjection(String(golden.ownerId), String(golden.bindingId), facts);
   assert.equal(validate(projection), true);
-  assert.equal(hash(projection.facts), hash(golden.canonical));
+  // The frozen v1 fixture predates chart-continuity provenance. Both
+  // projections must retain the original facts and append only that revision.
+  const expected = structuredClone(golden.canonical);
+  for (const fact of expected) fact.evidence.provenance.factPolicyRevision = 'observation-chart-continuity-v6';
+  assert.equal(hash(projection.facts), hash(expected));
+  assert.equal(hash(canonicalGrowthProjection(String(golden.ownerId), String(golden.bindingId), golden.canonical).facts),
+    hash(golden.canonical));
   assert.equal(projection.facts, facts, 'no duplicate retained fact tree');
   assert.equal(projection.projectionVersion, 'viewer-growth-v1');
 });

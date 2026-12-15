@@ -7,10 +7,10 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
 import { createApp, createRouter, defineEventHandler, toNodeListener } from "h3";
 import { installGoalSqlRuntime } from "./fixtures/goalSqlRuntime.mjs";
-import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "../server/services/growth-recent/schema.ts";
-import { GROWTH_MEASUREMENT_TABLE_SQL } from "../server/services/growth-history/schema.ts";
-import { GOAL_TABLE_SQL } from "../server/services/goals/schema.ts";
-import { deleteUserWithGoals } from "../server/services/goals/lifecycle.ts";
+import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "../scripts/mysql/growth-recent/schema.ts";
+import { GROWTH_MEASUREMENT_TABLE_SQL } from "../scripts/mysql/growth-history/schema.ts";
+import { GOAL_TABLE_SQL } from "../scripts/mysql/goals/schema.ts";
+import { deleteUserWithGoals } from "../scripts/mysql/goals/lifecycle.ts";
 
 for (const key of ["TAIKO_DB_HOST", "TAIKO_DB_USER", "TAIKO_DB_NAME"]) assert.ok(process.env[key], "Explicit isolated DB configuration required");
 const db = mysql.createPool({ host: process.env.TAIKO_DB_HOST, port: Number(process.env.TAIKO_DB_PORT || 3306), user: process.env.TAIKO_DB_USER, password: process.env.TAIKO_DB_PASSWORD, database: process.env.TAIKO_DB_NAME, connectionLimit: 2 });

@@ -1,6 +1,6 @@
 import mysql from 'mysql2/promise';
 import { installSchemaModuleLoader } from './schema_module_loader.mjs';
-import { PROVIDER_TABLES } from '../server/services/reverse-oidc/adapter.ts';
+import { PROVIDER_TABLES } from './mysql/oidc-provider-schema.ts';
 const flags = new Set(process.argv.slice(2));
 if ([...flags].some(flag => !['--apply','--production'].includes(flag))) throw Error('Unknown argument');
 const production = flags.has('--production'), apply = flags.has('--apply');
@@ -16,7 +16,7 @@ try {
   if (apply) for (const sql of PROVIDER_TABLES) await db.execute(sql);
   const loader = installSchemaModuleLoader();
   try {
-    const {schemaRequirement,validateSchemaTables} = await import('../server/utils/account-schema-runtime.ts');
+    const {schemaRequirement,validateSchemaTables} = await import('./mysql/account-schema-runtime.ts');
     await validateSchemaTables(db as any,PROVIDER_TABLES.map(schemaRequirement),'oidc-provider');
   } finally { loader.deregister(); }
   console.log(JSON.stringify({mode:production?'production':'test',database:identity.name,action:apply?'apply':'inspect',valid:true}));

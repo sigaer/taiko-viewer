@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir,open,rename,unlink} from 'node:fs/promises';import {resolve} from 'node:path';import {spawn,execFileSync} from 'node:child_process';import {once} from 'node:events';import {createServer} from 'node:net';import {scryptSync,randomBytes,createHash} from 'node:crypto';import mysql from 'mysql2/promise';import {chromium} from 'playwright-core';
-import {DEVELOPER_API_V1_TABLES} from '../server/infrastructure/developer-api-v1/schema.ts';
+import {DEVELOPER_API_V1_TABLES} from '../scripts/mysql/developer-api-v1/schema.ts';
 const O='/home/sigaer/taiko/qa-vault/evidence/viewer1-pb-pc-rollout-20261017',sha=x=>createHash('sha256').update(x).digest('hex'),pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(f,label,ms=15000){const end=Date.now()+ms;while(Date.now()<end){if(await f())return;await pause(60);}throw Error('TIMEOUT_'+label);}
 test('Viewer1 account rollout and restricted v1 real normal Nuxt',{timeout:210000},async()=>{

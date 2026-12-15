@@ -27,9 +27,28 @@ export async function moderationHistory(limit: number) {
   }));
 }
 
+type PendingReport = {
+  reportId: string;
+  reason: string;
+  reportStatus: string;
+  createdAt: Date;
+  tipId: string;
+  author: string | null;
+  body: string;
+  tipStatus: string;
+  verifiedPlay: boolean;
+  chartId: string;
+  songId: number;
+  difficultyCode: number;
+  reportCount: string;
+  firstReportAt: Date;
+  latestReportAt: Date;
+  helpfulCount: string;
+};
+
 export async function pendingReports() {
   const rows = await transaction('ugc', async (sql, run) => {
-    return sql`SELECT r.report_id AS "reportId", r.reason, r.status AS "reportStatus",
+    return sql<PendingReport[]>`SELECT r.report_id AS "reportId", r.reason, r.status AS "reportStatus",
         r.created_at AT TIME ZONE 'Asia/Shanghai' AS "createdAt", t.tip_id AS "tipId",
         t.author_user_id::text AS author, t.body_text AS body,t.status AS "tipStatus",
         t.verified_play AS "verifiedPlay", t.chart_id AS "chartId", c.song_id AS "songId",
@@ -44,7 +63,7 @@ export async function pendingReports() {
       WHERE r.run_id=${run} AND r.status='pending' ORDER BY r.created_at,r.report_id`;
   });
   const users=await identity.publicProfiles(rows.flatMap(r=>r.author?[r.author]:[]));
-  return rows.map(r=>({...r,...users.get(r.author)}));
+  return rows.map(row => ({ ...row, ...(row.author ? users.get(row.author) : undefined) }));
 }
 
 export function operationsStats(window: UgcOperationsWindow) {

@@ -12,12 +12,6 @@ const connections = new Map<Domain, ReturnType<typeof postgres>>();
 const checked = new WeakMap<object, number>();
 let captured: string | undefined;
 
-export function postgresMode() {
-  return (
-    process.env.TAIKO_DA2_MODE !== undefined || process.env.TAIKO_DA2_RUN_ID !== undefined || captured !== undefined
-  );
-}
-
 function settings() {
   const env = process.env;
   if (env.TAIKO_DA2_MODE !== undefined) {

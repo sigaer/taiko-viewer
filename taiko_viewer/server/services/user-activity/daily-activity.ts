@@ -15,34 +15,32 @@ const DEFAULT_BACKOFF_MS = 5 * 60 * 1000;
 
 /**
  * In-process memo so each account is written at most once per day per process.
- * The set only ever holds the current day and is cleared when the day changes
+ * The map only ever holds the current day and is cleared when the day changes
  * (or if it grows past maxEntries, which merely allows harmless re-inserts).
  */
 export const createDailyActivityMemo = (options: { maxEntries?: number; backoffMs?: number } = {}) => {
   const maxEntries = options.maxEntries ?? DEFAULT_MAX_ENTRIES;
   const backoffMs = options.backoffMs ?? DEFAULT_BACKOFF_MS;
   let currentDay = "";
-  let pausedUntil = 0;
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
 
   return {
     /** Returns true when the caller should write (day, userId); marks it as written. */
     claim(day: string, userId: number | string, now = Date.now()) {
-      if (now < pausedUntil) return false;
       if (day !== currentDay) {
         seen.clear();
         currentDay = day;
       }
       const key = `${day}:${userId}`;
-      if (seen.has(key)) return false;
+      if ((seen.get(key) ?? 0) > now) return false;
       if (seen.size >= maxEntries) seen.clear();
-      seen.add(key);
+      seen.set(key, Infinity);
       return true;
     },
-    /** A write failed: allow a later retry for this key and pause all writes briefly. */
+    // A failed visit must not suppress other accounts or the next day.
     release(day: string, userId: number | string, now = Date.now()) {
-      seen.delete(`${day}:${userId}`);
-      pausedUntil = now + backoffMs;
+      const key = `${day}:${userId}`;
+      if (seen.has(key)) seen.set(key, now + backoffMs);
     },
     get size() {
       return seen.size;
@@ -53,7 +51,7 @@ export const createDailyActivityMemo = (options: { maxEntries?: number; backoffM
   };
 };
 
-type ActivityDb = { execute: (sql: string, params: unknown[]) => Promise<unknown> };
+type ActivityDb = { recordActivity: (userId: number, day: string) => Promise<unknown> };
 
 const sharedMemo = createDailyActivityMemo();
 
@@ -73,7 +71,7 @@ export const recordDailyActivity = async (
     const day = activityDayKey(now);
     if (!memo.claim(day, id, now.getTime())) return false;
     try {
-      await db.execute("INSERT IGNORE INTO web_user_daily_activity (day, user_id) VALUES (?, ?)", [day, id]);
+      await db.recordActivity(id, day);
       return true;
     } catch {
       memo.release(day, id, now.getTime());

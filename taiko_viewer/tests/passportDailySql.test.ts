@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import mysql from 'mysql2/promise';
 import { readDailyGrowthMeasurements } from '../server/services/growth-history/measurements.ts';
-import { auditGrowthMeasurementOrphans } from '../server/services/growth-history/audit.ts';
+import { auditGrowthMeasurementOrphans } from '../scripts/mysql/growth-history/audit.ts';
 
 test('daily SQL projection uses Shanghai days, latest id ties, ownership and bounded range; cleanup is complete', async () => {
   const db = mysql.createPool({ host: process.env.TAIKO_DB_HOST, port: Number(process.env.TAIKO_DB_PORT || 3306), user: process.env.TAIKO_DB_USER, password: process.env.TAIKO_DB_PASSWORD, database: process.env.TAIKO_DB_NAME, connectionLimit: 1 });

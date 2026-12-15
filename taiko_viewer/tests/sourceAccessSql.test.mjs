@@ -7,7 +7,7 @@ import {readFile,writeFile,unlink} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {accountSourceFixture,sourceSnapshot,deferred,bounded,replaceIdentity} from './fixtures/accountSourceHttp.mjs';
 import {openPublicationLease} from '../server/infrastructure/taiko-publication/client.ts';
-import {provisionSourceService,parseSourceServiceRequest} from '../server/infrastructure/account/source-service-provision.ts';
+import {provisionSourceService,parseSourceServiceRequest} from '../scripts/mysql/account/source-service-provision.ts';
 const nonce=()=>randomUUID().replaceAll('-','');
 async function fixture(task,options={}){
  return accountSourceFixture(async c=>{

@@ -1,7 +1,5 @@
 import {applyDeveloper, decideDeveloper} from '../../infrastructure/da2/developer-applications.ts';
 import { applications } from '../../infrastructure/da2/account-reads.ts';
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
-import { product } from "../../infrastructure/da2/product.ts";
 import {sanitizeDeveloperScores} from '../../infrastructure/account/developer-score-dto';
 import { readAuthorizedSourceUserdata } from "../../services/account/source-access.ts";
 import { privateSourceResponse } from "../../infrastructure/account/private-source-response.ts";
@@ -10,15 +8,7 @@ import {readAuthorizedMergedSource} from '../../services/account/merged-source-r
 import type { H3Event, MultiPartData } from "h3";
 import { createError, isError } from "h3";
 import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
-import type { ResultSetHeader } from "mysql2/promise";
-import { type DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
-import {
-  type AccountRow,
-  type DeveloperApplicationRow,
-  ensureNonEmpty,
-  isSiteOperator,
-  sha256
-} from "~/server/internal/account/shared";
+import { type DeveloperApplicationRow, ensureNonEmpty, isSiteOperator, sha256 } from "~/server/internal/account/shared";
 import {
   type DeveloperApplicationPublic,
   generateDeveloperToken,
@@ -48,44 +38,12 @@ type DeveloperApplicationJoinedRow = DeveloperApplicationRow & {
   reviewer_email: string | null;
 };
 
-const REVIEWER_SQL = `
-  SELECT a.*,
-         applicant.id AS applicant_id,
-         applicant.username AS applicant_username,
-         applicant.email AS applicant_email,
-         reviewer.id AS reviewer_id,
-         reviewer.username AS reviewer_username,
-         reviewer.email AS reviewer_email
-  FROM web_developer_applications a
-  INNER JOIN web_user_accounts applicant ON applicant.id = a.user_id
-  LEFT JOIN web_user_accounts reviewer ON reviewer.id = a.reviewed_by_user_id
-`;
-
 const getDeveloperApplicationRows = async (query: {
   userId?: number;
   status?: string;
   limit?: number;
 }) => {
-  if (postgresMode()) return applications(query);
-  await ensureAccountSchema("source");
-  const db = getAccountDb();
-  const conditions: string[] = [];
-  const params: Array<number | string> = [];
-  if (query.userId) {
-    conditions.push("a.user_id = ?");
-    params.push(query.userId);
-  }
-  if (query.status) {
-    conditions.push("a.status = ?");
-    params.push(query.status);
-  }
-  const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-  const limit = Math.max(1, Math.min(50, Number(query.limit || 10)));
-  const [rows] = await db.execute<DbRow<DeveloperApplicationJoinedRow>[]>(
-    `${REVIEWER_SQL} ${whereClause} ORDER BY a.created_at DESC, a.id DESC LIMIT ${limit}`,
-    params
-  );
-  return rows;
+  return applications(query);
 };
 
 const getLatestDeveloperApplicationRow = async (userId: number) => {
@@ -106,16 +64,6 @@ export const requireDeveloperReviewer = async (event: H3Event) => {
     throw createError({ statusCode: 403, statusMessage: "只有 sigaer 可以审批开发者权限申请" });
   }
   return user;
-};
-
-const revokeActiveDeveloperTokens = async (userId: number) => {
-  if (postgresMode()) return product.revoke(userId);
-  await ensureAccountSchema("source");
-  const db = getAccountDb();
-  await db.execute(
-    "UPDATE web_developer_tokens SET status = 'revoked', revoked_at = NOW(), updated_at = NOW() WHERE user_id = ? AND status = 'active'",
-    [userId]
-  );
 };
 
 export const getDeveloperApplicationStatus = async (event: H3Event) => {
@@ -154,22 +102,10 @@ export const submitDeveloperApplication = async (
   const normalized = normalizeDeveloperApplicationInput(payload);
   const imageUrls = await uploadDeveloperApplicationImages(user.id, payload.images);
   let rows: DeveloperApplicationJoinedRow[];
-  if (postgresMode()) {
+  {
     const row = await applyDeveloper(user.id,normalized,imageUrls);
     rows = [{...row,applicant_id:user.id,applicant_username:user.username,applicant_email:user.email,
       reviewer_id:null,reviewer_username:null,reviewer_email:null}];
-  } else {
-  const db = getAccountDb();
-  const [result] = await db.execute<ResultSetHeader>(
-    `INSERT INTO web_developer_applications
-      (user_id, reply_email, reason, image_urls_json, status)
-     VALUES (?, ?, ?, ?, 'pending')`,
-    [user.id, normalized.replyEmail, normalized.reason, JSON.stringify(imageUrls)]
-  );
-  [rows] = await db.execute<DbRow<DeveloperApplicationJoinedRow>[]>(
-    `${REVIEWER_SQL} WHERE a.id = ? LIMIT 1`,
-    [result.insertId]
-  );
   }
   await sendDeveloperApplicationNotification({
     applicantUsername: user.username,
@@ -211,9 +147,7 @@ export const reviewDeveloperApplication = async (
     throw createError({ statusCode: 400, statusMessage: "审批动作无效" });
   }
   const reviewNote = normalizeReviewNote(payload.reviewNote, action === "reject");
-  const rows = postgresMode() ? await applications({id:applicationId,limit:1}) :
-    (await getAccountDb().execute<DbRow<DeveloperApplicationJoinedRow>[]>(
-      `${REVIEWER_SQL} WHERE a.id = ? LIMIT 1`, [applicationId]))[0];
+  const rows = await applications({id:applicationId,limit:1});
   const application = rows[0];
   if (!application) {
     throw createError({ statusCode: 404, statusMessage: "未找到该开发者申请" });
@@ -224,27 +158,11 @@ export const reviewDeveloperApplication = async (
 
   let issuedToken = "";
   let mailDelivered = true;
-  let decision: DeveloperApplicationJoinedRow|undefined;
+  let decision: DeveloperApplicationJoinedRow;
   if (action === "approve") {
     issuedToken = generateDeveloperToken();
-    if (postgresMode()) {
-      decision = {...await decideDeveloper(application,reviewer.id,reviewNote,{hash:sha256(issuedToken),mask:maskDeveloperToken(issuedToken)}),
-        reviewer_id:reviewer.id,reviewer_username:reviewer.username,reviewer_email:reviewer.email};
-    } else {
-    const connection=await getAccountDb().getConnection();
-    try{
-      await connection.beginTransaction();
-      const [[locked]]=await connection.execute<DbRow<DeveloperApplicationJoinedRow>[]>(
-        'SELECT id,status FROM web_developer_applications WHERE id=? FOR UPDATE',[application.id]);
-      if(locked?.status!=='pending')throw createError({statusCode:409,statusMessage:'该申请已处理，请刷新后重试'});
-      await connection.execute("UPDATE web_developer_tokens SET status='revoked',revoked_at=NOW() WHERE user_id=? AND status='active'",[application.user_id]);
-      const [issued]=await connection.execute<ResultSetHeader>(`INSERT INTO web_developer_tokens
-        (user_id,application_id,token_hash,token_mask,status,issued_by_user_id) VALUES(?,?,?,?,'active',?)`,
-        [application.user_id,application.id,sha256(issuedToken),maskDeveloperToken(issuedToken),reviewer.id]);
-      await connection.execute(`UPDATE web_developer_applications SET status='approved',review_note=?,reviewed_by_user_id=?,reviewed_at=NOW() WHERE id=?`,[reviewNote||null,reviewer.id,application.id]);
-      await connection.commit();
-    }catch(error){await connection.rollback();throw error;}finally{connection.release();}
-    }
+    decision = {...await decideDeveloper(application,reviewer.id,reviewNote,{hash:sha256(issuedToken),mask:maskDeveloperToken(issuedToken)}),
+      reviewer_id:reviewer.id,reviewer_username:reviewer.username,reviewer_email:reviewer.email};
     try {
       await sendDeveloperApprovedMail({
         email: application.reply_email,
@@ -257,18 +175,8 @@ export const reviewDeveloperApplication = async (
       mailDelivered = false;
     }
   } else {
-    if (postgresMode()) {
-      decision = {...await decideDeveloper(application,reviewer.id,reviewNote,null),
-        reviewer_id:reviewer.id,reviewer_username:reviewer.username,reviewer_email:reviewer.email};
-    } else await getAccountDb().execute(
-      `UPDATE web_developer_applications
-       SET status = 'rejected',
-           review_note = ?,
-           reviewed_by_user_id = ?,
-           reviewed_at = NOW()
-       WHERE id = ?`,
-      [reviewNote, reviewer.id, application.id]
-    );
+    decision = {...await decideDeveloper(application,reviewer.id,reviewNote,null),
+      reviewer_id:reviewer.id,reviewer_username:reviewer.username,reviewer_email:reviewer.email};
     try {
       await sendDeveloperRejectedMail({
         email: application.reply_email,
@@ -281,16 +189,12 @@ export const reviewDeveloperApplication = async (
     }
   }
 
-  const updatedRows = decision ? [decision] : (await getAccountDb().execute<DbRow<DeveloperApplicationJoinedRow>[]>(
-    `${REVIEWER_SQL} WHERE a.id = ? LIMIT 1`,
-    [application.id]
-  ))[0];
   return {
     ok: true,
     action,
     mailDelivered,
     issuedToken: issuedToken || null,
-    application: toDeveloperApplicationPublic(updatedRows[0] || application)
+    application: toDeveloperApplicationPublic(decision)
   };
 };
 

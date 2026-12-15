@@ -1,73 +1,78 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createApp,toNodeListener,defineEventHandler,createError} from 'h3';
-import ts from 'typescript';
+import {build} from 'esbuild';
 
 const exec=promisify(execFile);
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
-const options={dani:[{version:'2025',grades:['六段']}],constants:{pass:['10'],comprehensive:['10']},stars:[9],named:['SS'],pages:{pass:{10:1},comprehensive:{10:1},star:{9:1},named:{SS:1}}};
+const options={dani:[{version:'2025',grades:['六段']},{version:'2026',grades:['六段','五級']}],constants:{pass:['10'],comprehensive:['10']},stars:[9],named:['SS'],pages:{pass:{10:1},comprehensive:{10:1},star:{9:1},named:{SS:1}}};
 let serial=0;
-const data=source=>'data:text/javascript,'+encodeURIComponent(source);
 async function fixture(task){
  const root=await mkdtemp('/var/tmp/progress-http-');const key=`__progress_test_${++serial}`;
- const state={root,binding:{taiko_id:'114514'},user:{id:1},readable:true,mode:'normal',children:[],logs:[],calls:[]};
+ const state={root,binding:{id:7,source:'wahlap',taiko_id:'114514'},user:{id:1},readable:true,mode:'normal',children:[],logs:[],calls:[]};
  const original={error:console.error,createError:globalThis.createError,defineEventHandler:globalThis.defineEventHandler};
  globalThis[key]=state;globalThis.createError=createError;globalThis.defineEventHandler=defineEventHandler;
  console.error=(...args)=>state.logs.push(args);
  let server;
  try{
-  state.execute=async(python,args,limits)=>{
-   state.calls.push({args,limits});
-   assert.equal(limits.timeout,120000);assert.equal(limits.killSignal,'SIGKILL');assert.equal(limits.maxBuffer,30*1024*1024);
+  state.compute=async(kind,args)=>{
+   assert.equal(kind,'progress');
+   state.calls.push(args);
+   if(state.mode==='switch')state.binding.taiko_id='114516';
+   if(state.mode==='no-socket')throw Object.assign(Error('Worker timeout'),{code:'ETIMEDOUT'});
+   const commandOptions={cwd:root,encoding:'buffer',timeout:state.mode==='timeout'?100:15_000,
+    killSignal:'SIGKILL',maxBuffer:30*1024*1024,
+    env:{PATH:process.env.PATH,TAIKO_OFFLINE_ROOT:root,TAIKO_CENTER_ROOT:root,TAIKO_RUNTIME_ROOT:root,
+     TAIKO_USERDATA_DIR:root+'/userdata',TAIKO_RUNTIME_ENV_FILE:root+'/absent.env',
+     TAIKO_COMPUTE_ONLY:'1',OPENBLAS_NUM_THREADS:'1',OMP_NUM_THREADS:'1'}};
+   let command;
    if(state.realPython){
     const guard=`import sys,os\ndef guard(event,args):\n if event in ('socket.connect','socket.getaddrinfo','sqlite3.connect'):raise AssertionError('External IO forbidden')\n if event=='open' and isinstance(args[0],(str,bytes)) and os.fsdecode(args[0]).startswith(('/home/sigaer/taiko/','/home/sigaer/git/','/etc/taiko','/root/.ossutil')):raise AssertionError('Production data forbidden')\nsys.addaudithook(guard)\n`;
-    const command=exec(state.realPython,['-I','-c',guard+args[2],...args.slice(3)],{...limits,cwd:root,env:{...limits.env,TAIKO_RUNTIME_ENV_FILE:root+'/absent.env',TAIKO_COMPUTE_ONLY:'1',OPENBLAS_NUM_THREADS:'1',OMP_NUM_THREADS:'1'},timeout:15000});
-    state.children.push(command.child);
-    try{return await command;}catch(error){state.syntheticFailure=String(error.stderr||'').slice(-2000).replace(/\/(?:var\/tmp|home\/sigaer|opt\/taiko-bot)\/[^\s'"\n]+/g,'<fixture-path>');throw error;}
+    const dispatch='from da2.ops.compute_worker import render\nsys.stdout.buffer.write(render(sys.argv[1:]))';
+    command=exec(state.realPython,['-I','-c',guard+dispatch,...args],commandOptions);
+   }else{
+    const body=(state.mode==='bad-output'?Buffer.from('/private/fixture'):png).toString('base64');
+    const port=state.mode==='render-failure'?"raise RuntimeError('synthetic-secret /private/fixture')":
+     state.mode==='timeout'?'import time; time.sleep(10)':
+     `import sys,base64; sys.stdout.buffer.write(base64.b64decode('${body}'))`;
+    command=exec('/usr/bin/python3',['-I','-c',port],commandOptions);
    }
-   if(args[2].includes('available_pass_progress_keys')){
-    if(state.mode==='bad-options')return {stdout:'not-json',stderr:''};
-    return {stdout:JSON.stringify(options),stderr:''};
-   }
-   let output=png.toString('base64');
-   if(state.mode==='bad-output')output=Buffer.from('private synthetic path /private/fixture').toString('base64');
-   // The generated production Python dispatch runs unchanged, with only its
-   // installed renderer dependency replaced by a tiny isolated recording port.
-   const port=`import sys,types,base64\nm=types.ModuleType('taiko_bot.offline.viewer')\ndef render(*args,**kwargs):\n ${state.mode==='render-failure' ? "raise RuntimeError('synthetic-secret /private/fixture')" : state.mode==='timeout' ? "import time; time.sleep(10)" : `return base64.b64decode('${output}')`}\nfor n in ['render_dani_progress_image_bytes','render_pass_progress_image_bytes','render_progress_image_bytes','render_star_progress_image_bytes','render_progress_image_bytes_by_list']:setattr(m,n,render)\nsys.modules['taiko_bot']=types.ModuleType('taiko_bot');sys.modules['taiko_bot.offline']=types.ModuleType('taiko_bot.offline');sys.modules['taiko_bot.offline.viewer']=m\n`;
-   const command=exec('/usr/bin/python3',['-I','-c',port+args[2],...args.slice(3)],{cwd:root,env:{PATH:process.env.PATH},encoding:'buffer',timeout:state.mode==='timeout'?80:3000,killSignal:'SIGKILL',maxBuffer:limits.maxBuffer});
    state.children.push(command.child);
-   return await command;
+   return (await command).stdout;
   };
-  const shared=data(`const s=globalThis[${JSON.stringify(key)}];export const getCurrentBindingRow=async()=>s.binding;export const getRuntimePaths=()=>({repoRoot:s.root,userdataDir:s.root+'/userdata'});export const getUserdataPath=()=>s.root+'/synthetic.json';export const execFileAsync=(...args)=>s.execute(...args);`);
-  const fs=data(`export const access=async()=>{if(!globalThis[${JSON.stringify(key)}].readable)throw new Error('synthetic missing file');};`);
-  let source=await readFile(new URL('../server/services/account/progress.ts',import.meta.url),'utf8');
-  source=source.replace('"~/server/utils/taiko-python"',JSON.stringify(new URL('../server/utils/taiko-python.ts',import.meta.url).href))
-   .replace('"node:fs/promises"',JSON.stringify(fs)).replace('"~/server/internal/account/shared"',JSON.stringify(shared))
-   .replace('"./progress-errors"',JSON.stringify(new URL('../server/services/account/progress-errors.ts',import.meta.url).href));
-  const service=await import(data(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText));
-  const serviceKey=`${key}_service`;globalThis[serviceKey]=service;
-  const account=data(`export const requireAccountUser=async()=>{const s=globalThis[${JSON.stringify(key)}];if(!s.user)throw globalThis.createError({statusCode:401,statusMessage:'Login required'});return s.user;};`);
-  let route=await readFile(new URL('../server/api/account/progress/image.get.ts',import.meta.url),'utf8');
-  route=route.replace('"h3"',JSON.stringify(import.meta.resolve('h3'))).replace('"~/server/utils/account"',JSON.stringify(account)).replace('"~/server/services/account/progress"',JSON.stringify(data(`export const getProgressImageBuffer=(...args)=>globalThis[${JSON.stringify(serviceKey)}].getProgressImageBuffer(...args);`)));
-  const handler=(await import(data(ts.transpileModule(route,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText))).default;
+  state.options=options;
+  const source=`const s=globalThis[${JSON.stringify(key)}];`;
+  const dependencies={name:'progress-test',setup(builder){
+   const stub=(filter,contents)=>builder.onLoad({filter},()=>({contents:source+contents}));
+   stub(/\/da2\/compute-channel\.ts$/,'export const computeChannel=(...args)=>s.compute(...args)');
+   stub(/\/da2\/catalog\.ts$/,'export const catalogDataset=async()=>({rows:s.mode==="bad-options"?[]:[s.options]})');
+   stub(/\/internal\/account\/shared\.ts$/,'export const getCurrentBindingRow=async()=>s.binding;export const userdataFileExists=async()=>s.readable;');
+   stub(/\/taiko-domain\/publication\.ts$/,'export const withDomainScoreRead=async(_,fn)=>fn();');
+   stub(/\/utils\/account(?:\/index)?\.ts$/,`export const requireAccountUser=async()=>{
+    if(!s.user)throw globalThis.createError({statusCode:401,statusMessage:'Login required'});return s.user;
+   };`);
+  }};
+  await build({entryPoints:['server/api/account/progress/image.get.ts'],bundle:true,platform:'node',
+    format:'esm',alias:{'~':process.cwd()},plugins:[dependencies],outfile:root+'/route.mjs',
+    banner:{js:"import {createRequire} from 'node:module'; const require=createRequire(import.meta.url);"}});
+  const handler=(await import(root+'/route.mjs')).default;
   server=createServer(toNodeListener(createApp({onError:()=>{}}).use('/api/account/progress/image',handler)));
   server.listen(0,'127.0.0.1');await once(server,'listening');
   state.url=`http://127.0.0.1:${server.address().port}/api/account/progress/image`;
-  state.request=query=>fetch(state.url+'?'+new URLSearchParams(query),{signal:AbortSignal.timeout(5000)});
-  await task(state,service);
-  delete globalThis[serviceKey];
+  state.request=query=>fetch(state.url+'?'+new URLSearchParams(query),{signal:AbortSignal.timeout(state.realPython?20000:5000)});
+  await task(state);
  }finally{
   if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   for(const child of state.children){
    assert.ok(child.exitCode!==null||child.signalCode!==null,'worker must close before response settles');
    assert.throws(()=>process.kill(child.pid,0),{code:'ESRCH'});
   }
-  console.error=original.error;globalThis.createError=original.createError;globalThis.defineEventHandler=original.defineEventHandler;delete globalThis[key];delete globalThis[`${key}_service`];
+  console.error=original.error;globalThis.createError=original.createError;globalThis.defineEventHandler=original.defineEventHandler;delete globalThis[key];
   await rm(root,{recursive:true,force:true});
  }
 }
@@ -78,6 +83,17 @@ test('all progress families preserve returned PNG bytes and private response hea
   assert.ok(Buffer.from(await response.arrayBuffer()).equals(png),'PNG output changed');
  }
  assert.equal(s.logs.length,0);
+ assert.deepEqual(s.calls,[
+  ['114514','dani','1','2025','六段'],['114514','constant','1','pass','10'],
+  ['114514','constant','1','comprehensive','10'],['114514','star','1','9'],['114514','named','1','SS']
+ ]);
+}));
+test('a profile change during rendering cannot deliver the previous account image',()=>fixture(async s=>{
+ s.mode='switch';assert.equal((await s.request({kind:'star',star:9})).status,409);
+}));
+test('a compute socket timeout is retryable without disclosing worker details',()=>fixture(async s=>{
+ s.mode='no-socket';assert.equal((await s.request({kind:'star',star:9})).status,503);
+ assert.equal(s.logs[0][1].category,'worker_timeout');
 }));
 test('login, unbound source, missing data and invalid inputs retain distinct rejections',{timeout:15000},()=>fixture(async s=>{
  s.user=null;assert.equal((await s.request({kind:'star',star:9})).status,401);s.user={id:1};

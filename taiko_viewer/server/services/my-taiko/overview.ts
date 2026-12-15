@@ -1,18 +1,14 @@
-import {postgresMode} from '../../infrastructure/da2/connection';
 import {identity} from '../../infrastructure/da2/identity';
 import {requiresBindingReverification} from '../../internal/account/legacy-binding';
 import type { BindingRow } from '../../internal/account/binding-read';
 import {withDomainScoreRead} from '../taiko-domain/publication';
-import {captureProjectionIntegrity} from '../../infrastructure/taiko-publication/projection-integrity';
 import {createHash} from 'node:crypto';
 import {createError,getQuery,setHeader,type H3Event} from 'h3';
 import {fromLegacyScore} from '@sakura-taiko/contract';
 import {requireAccountUser} from '../../utils/account/auth';
 import {getAccountProfile} from '../../utils/account/profile';
-import {getAccountDb,productStore} from '../../utils/account-db';
-import {readViewerCurrentBinding,requireViewerBindingOwner} from '../../internal/account/binding-read';
+import { productStore } from '../../utils/account-db';
 import {assertBindingIdentity,captureBindingIdentity,type BindingIdentity} from '../../internal/account/binding-identity';
-import {withViewerCurrentSource} from '../account/current-source';
 import {currentScoreScope} from '../taiko-domain/publication';
 import {readGoalSnapshot} from '../goals/snapshot';
 import {readActiveGoal} from '../goals/store';
@@ -29,7 +25,7 @@ const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).d
 const fail=(statusCode:number,statusMessage:string)=>createError({statusCode,statusMessage});
 
 async function withProfile<T>(user:number,task:(binding:BindingRow|null)=>Promise<T>) {
- if (!postgresMode()) return withViewerCurrentSource(user,'read',task);
+
  const binding=await identity.binding(user);
  if (!binding) throw fail(400,'binding-required');
  if (requiresBindingReverification(binding)) throw fail(409,'binding-reverification-required');
@@ -59,7 +55,7 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
    const scope=currentScoreScope(binding.taiko_id);
    if(!scope?.lease.view)throw fail(503,'publication-required');
    const publication=scope.lease.view,original=scope.reader;
-   const projectionIntegrity=postgresMode()?null:await captureProjectionIntegrity(scope.root,publication,true);
+
    let current:ReturnType<typeof original.readCurrent>|undefined,physicalCurrentReads=0;
    // Never retain this memo beyond this request's already authorized ALS scope.
    scope.reader={...original,readCurrent:identity=>{
@@ -105,7 +101,7 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
      recommendation:{href:'/tools/recommend',state:'ENTRY_ONLY',bindingId:String(binding.id),scoreRevision},
      diagnostics:{physicalCurrentReads,measurements:'NOT_REQUESTED',historyMeaning:'CANONICAL_FACTS_NOT_SYNCHRONIZATION_PLAY_EVENTS'}
     };
-    if(!postgresMode()&&await captureProjectionIntegrity(scope.root,publication,true)!==projectionIntegrity)throw fail(503,'read-unavailable');
+
     if(Buffer.byteLength(JSON.stringify(result))>8*1024*1024)throw fail(503,'bounded-read-required');
     return result;
    }finally{scope.reader=original;}
@@ -113,11 +109,7 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
   // The SH worker has now closed. Prove session + owner + current source again
   // before returning any private body, independently of ETag (none is emitted).
   const fresh=await requireAccountUser(event);if(fresh.id!==user.id)throw fail(401,'session-changed');
-  if (postgresMode()) assertBindingIdentity(expected!,await identity.binding(user.id));
-  else {
-   const db=getAccountDb();await requireViewerBindingOwner(db,user.id);
-   assertBindingIdentity(expected!,await readViewerCurrentBinding(db,user.id));
-  }
+  assertBindingIdentity(expected!,await identity.binding(user.id));
   if((await catalog()).revision!==result.release.catalogRevision)throw fail(409,'catalog-changed');
   const currentAdmission=await captureMyTaikoAdmission(user.id);
   if(!currentAdmission||currentAdmission.revision!==admission.revision)throw fail(404,'not-found');

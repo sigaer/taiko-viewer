@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { deleteGoalsForUser } from "../server/services/goals/lifecycle.ts";
+import { deleteGoalsForUser } from "./mysql/goals/lifecycle.ts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import mysql from "mysql2/promise";

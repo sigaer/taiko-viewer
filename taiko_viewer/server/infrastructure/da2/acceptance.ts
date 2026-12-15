@@ -49,11 +49,3 @@ export async function viewerCredential() {
     closeSync(fd);
   }
 }
-
-// The maintenance process may check repositories but cannot recover or schedule background writes.
-export function holdBackgroundWork() {
-  if (process.env.TAIKO_DA2_MODE === undefined) return false;
-  acceptanceTarget();
-  if (process.env.NITRO_HOST !== '127.0.0.1') throw Error('DA2 acceptance requires loopback');
-  return true;
-}

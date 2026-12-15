@@ -1,12 +1,10 @@
 import {preserveCover} from '../../infrastructure/da2/admin-catalog.ts';
-import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import { access, readFile, readdir, unlink } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { createError } from "h3";
 import { buildSongCoverPath } from "~/utils/songCover";
-import { createAdminBackupSnapshot } from "./backup";
 import { recordCommittedAdminAction } from "./audit";
 import {
   buildCoverDerivativeKeys,
@@ -16,7 +14,7 @@ import {
   type CoverDerivative
 } from "./cover-storage";
 import { getAdminManagedPaths, writeFileAtomic } from "./shared";
-import { exportAdminSongs, invalidateAdminSongCache } from "./songs";
+import { exportAdminSongs } from "./songs";
 
 const normalizeText = (value: unknown) => String(value || "").trim();
 
@@ -129,27 +127,13 @@ export const uploadAdminCover = async (input: {
     throw createError({ statusCode: 409, statusMessage: "封面已存在，请使用替换模式" });
   }
 
-  if (postgresMode()) await preserveCover(input.actor,input.songId,
+  await preserveCover(input.actor,input.songId,
     existed?`replace-cover-${input.songId}`:`create-cover-${input.songId}`,existed?await readFile(filePath):null);
-  else await createAdminBackupSnapshot({
-    category: "mutations",
-    label: `cover-${input.songId}`,
-    reason: existed ? `replace-cover-${input.songId}` : `create-cover-${input.songId}`,
-    actorId: String(input.actor.id),
-    actorName: input.actor.username,
-    sources: [
-      {
-        path: filePath,
-        optional: true
-      }
-    ]
-  });
 
   const derivatives = await createCoverDerivatives(input.songId, input.buffer);
   const nextBuffer = derivatives[0].buffer;
   const { objectKeys, cacheTaskId } = await uploadCoverObjects(input.songId, derivatives);
   await writeFileAtomic(filePath, nextBuffer);
-  invalidateAdminSongCache();
   await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(input.actor.id),
@@ -186,23 +170,9 @@ export const deleteAdminCover = async (actor: { id: number; username: string }, 
     throw createError({ statusCode: 404, statusMessage: "封面不存在" });
   }
 
-  if (postgresMode()) await preserveCover(actor,songId,`delete-cover-${songId}`,existed?await readFile(filePath):null);
-  else await createAdminBackupSnapshot({
-    category: "mutations",
-    label: `cover-${songId}`,
-    reason: `delete-cover-${songId}`,
-    actorId: String(actor.id),
-    actorName: actor.username,
-    sources: [
-      {
-        path: filePath,
-        optional: true
-      }
-    ]
-  });
+  await preserveCover(actor,songId,`delete-cover-${songId}`,existed?await readFile(filePath):null);
   const { cacheTaskId } = await deleteCoverObject(songId);
   if (existed) await unlink(filePath);
-  invalidateAdminSongCache();
   await recordCommittedAdminAction({
     actorType: "admin",
     actorId: String(actor.id),

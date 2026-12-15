@@ -1,7 +1,4 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { appendAudit,auditPage } from '../../infrastructure/da2/admin.ts';
-import type { ResultSetHeader } from "mysql2/promise";
-import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import { safeJsonStringify } from "./shared";
 
 export type AdminActionLogRecord = {
@@ -48,27 +45,7 @@ const toPublicLogRow = (row: AdminActionLogRecord) => ({
 });
 
 export const recordAdminAction = async (input: AdminActionLogInput) => {
-  if (postgresMode()) return appendAudit(input, safeJsonStringify);
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const [result] = await db.execute<ResultSetHeader>(
-    `INSERT INTO web_admin_action_logs
-      (actor_type, actor_id, actor_name, source, target_type, target_key, action, before_json, after_json, extra_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      input.actorType,
-      input.actorId || null,
-      input.actorName || null,
-      input.source,
-      input.targetType,
-      input.targetKey,
-      input.action,
-      input.before === undefined ? null : safeJsonStringify(input.before),
-      input.after === undefined ? null : safeJsonStringify(input.after),
-      input.extra === undefined ? null : safeJsonStringify(input.extra)
-    ]
-  );
-  return result.insertId;
+  return appendAudit(input, safeJsonStringify);
 };
 
 /** External changes and published resources are already durable at this point. */
@@ -94,57 +71,6 @@ export const listAdminActionLogs = async (query: {
   const action = String(query.action || "").trim();
   const targetType = String(query.targetType || "").trim();
   const excludeActions = (query.excludeActions || []).map((item) => String(item).trim()).filter(Boolean);
-  if (postgresMode()) {
-    const {rows,total}=await auditPage({keyword,source,action,targetType,excludeActions,pageSize,offset});
-    return {total,page,pageSize,items:rows.map(toPublicLogRow)};
-  }
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const whereParts: string[] = [];
-  const params: Array<string | number> = [];
-
-  if (keyword) {
-    whereParts.push(
-      "(target_key LIKE ? OR actor_name LIKE ? OR actor_id LIKE ? OR source LIKE ? OR target_type LIKE ?)"
-    );
-    const pattern = `%${keyword}%`;
-    params.push(pattern, pattern, pattern, pattern, pattern);
-  }
-  if (source) {
-    whereParts.push("source = ?");
-    params.push(source);
-  }
-  if (action) {
-    whereParts.push("action = ?");
-    params.push(action);
-  }
-  if (targetType) {
-    whereParts.push("target_type = ?");
-    params.push(targetType);
-  }
-  if (excludeActions.length) {
-    whereParts.push(`action NOT IN (${excludeActions.map(() => "?").join(", ")})`);
-    params.push(...excludeActions);
-  }
-
-  const whereSql = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
-  const [countRows] = await db.execute<DbRow<{ total: number }>[]>(
-    `SELECT COUNT(*) AS total FROM web_admin_action_logs ${whereSql}`,
-    params
-  );
-  const [rows] = await db.execute<DbRow<AdminActionLogRecord>[]>(
-    `SELECT *
-     FROM web_admin_action_logs
-     ${whereSql}
-     ORDER BY created_at DESC, id DESC
-     LIMIT ${pageSize} OFFSET ${offset}`,
-    params
-  );
-
-  return {
-    total: Number(countRows[0]?.total || 0),
-    page,
-    pageSize,
-    items: rows.map(toPublicLogRow)
-  };
+  const {rows,total}=await auditPage({keyword,source,action,targetType,excludeActions,pageSize,offset});
+  return {total,page,pageSize,items:rows.map(toPublicLogRow)};
 };

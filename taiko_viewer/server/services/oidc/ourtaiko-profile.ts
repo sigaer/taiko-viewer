@@ -1,7 +1,7 @@
+import { transaction } from "../../infrastructure/da2/connection.ts";
 import { httpsUrl, type OidcProvider } from "./config";
 import { normalizeEmail } from "../../internal/account/shared";
 import type { AccountEmailProfile } from "./account-profile";
-import { getAccountDb, type DbRow } from "../../utils/account-db";
 
 export const OURTAIKO_ORIGIN = "https://sso.ourtaiko.org";
 export const OURTAIKO_LOOKUP_TIMEOUT_MS = 8_000;
@@ -28,8 +28,11 @@ export async function ourTaikoTarget(provider: OidcProvider, operation: "lookup"
     // Local mock support is gated by actual test DB identity, not a URL override
     // or an environment name alone. No other staging/remote origin is accepted.
     if (!LOOPBACK_HOSTS.has(issuer.hostname) || process.env.TAIKO_ALLOW_TEST_DB_MUTATION !== "1") throw new OurTaikoProfileError();
-    const [rows] = await getAccountDb().query<DbRow<{ name: string }>[]>("SELECT DATABASE() AS name");
-    if (!rows[0]?.name?.endsWith("_test")) throw new OurTaikoProfileError();
+    const testDb = await transaction("identity", async sql => {
+      const [row] = await sql`SELECT current_database() AS name`;
+      return row?.name?.endsWith("_test");
+    });
+    if (!testDb) throw new OurTaikoProfileError();
   }
   return new URL(`/internal/v1/external/${operation}`, issuer.origin);
 }

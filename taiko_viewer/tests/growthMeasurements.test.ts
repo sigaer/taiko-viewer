@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GROWTH_ALGORITHM_VERSION } from "../server/services/growth-history/constants.ts";
-import { GROWTH_MEASUREMENT_TABLE_SQL } from "../server/services/growth-history/schema.ts";
+import { GROWTH_MEASUREMENT_TABLE_SQL } from "../scripts/mysql/growth-history/schema.ts";
 import { measurementDimensions, measurementFocus, upsertGrowthMeasurement } from "../server/services/growth-history/measurements.ts";
 import { buildPlayerGrowthState, GROWTH_DIMENSION_ORDER } from "../utils/playerGrowth.ts";
 

@@ -1,6 +1,4 @@
-import { postgresMode, transaction } from '../../infrastructure/da2/connection.ts';
-import { getAccountDb } from "~/server/utils/account-db";
-import { ensureForumSchema } from "~/server/utils/forum-db";
+import { transaction } from '../../infrastructure/da2/connection.ts';
 import { GUIDE_DIFFICULTY_OPTIONS } from "~/utils/guide";
 import type { SongCatalogItem } from "~/types/content";
 import { buildCanonicalUrl, getSongCatalog } from "./index";
@@ -89,8 +87,7 @@ const buildStaticEntry = (path: string): SitemapEntry => {
 };
 
 const loadForumRoutes = async () => {
-  if (postgresMode()) {
-    return transaction('community', async (sql, run) => {
+  return transaction('community', async (sql, run) => {
       const sections = await sql`SELECT slug, updated_at AT TIME ZONE 'Asia/Shanghai' AS modified
         FROM community.forum_sections WHERE run_id=${run} ORDER BY sort_order, id`;
       const threads = await sql`SELECT id, updated_at AT TIME ZONE 'Asia/Shanghai' AS modified
@@ -100,32 +97,6 @@ const loadForumRoutes = async () => {
         threads: threads.map(row => ({ path: `/forum/thread/${row.id}`, lastmod: toIsoDateTime(row.modified) }))
       };
     });
-  }
-  try {
-    await ensureForumSchema();
-    const db = getAccountDb();
-    const [sectionRows] = await db.query<Array<{ slug: string; updated_at: string }>>(
-      "SELECT slug, updated_at FROM forum_sections ORDER BY sort_order ASC, id ASC"
-    );
-    const [threadRows] = await db.query<Array<{ id: number; updated_at: string }>>(
-      "SELECT id, updated_at FROM forum_threads WHERE status = 'published' ORDER BY id DESC"
-    );
-    return {
-      sections: sectionRows.map((row) => ({
-        path: `/forum/section/${row.slug}`,
-        lastmod: toIsoDateTime(row.updated_at)
-      })),
-      threads: threadRows.map((row) => ({
-        path: `/forum/thread/${row.id}`,
-        lastmod: toIsoDateTime(row.updated_at)
-      }))
-    };
-  } catch {
-    return {
-      sections: [] as Array<{ path: string; lastmod?: string }>,
-      threads: [] as Array<{ path: string; lastmod?: string }>
-    };
-  }
 };
 
 const buildSongEntry = (song: SongCatalogItem): SitemapEntry => ({

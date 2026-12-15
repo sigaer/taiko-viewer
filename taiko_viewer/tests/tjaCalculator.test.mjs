@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createServer } from 'node:http';
+import { createServer as createSocketServer } from 'node:net';
+import { execFileSync, spawn } from 'node:child_process';
 import { createApp, toNodeListener } from 'h3';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -17,10 +19,38 @@ const payload = (text, headers = {}) => ({ method: 'POST', headers: { 'Content-T
 
 test('offline HTTP calculator: dimensions, encodings, branches, boundaries and rate limiting', { timeout: 120_000 }, async () => {
   const dir = await mkdtemp(resolve(tmpdir(), 'tja-test-'));
+  const runtime = resolve(root, '.tja-runtime');
+  const socket = resolve(dir, 'calculator.sock');
+  const calibration = execFileSync('/usr/bin/python3', ['-B', '-c', `
+from calculate import *
+source = ROOT / 'Constants/cached_computing_parameters.json'
+print(json.dumps(dict(model=MODEL, artifact=artifact_identity(),
+    digest=hashlib.sha256(source.read_bytes()).hexdigest(), values=load_computing_parameters(source))))
+`], { cwd: runtime, encoding: 'utf8' });
+  // Exercise the same socket protocol and SQL-calibrated worker as the
+  // deployed endpoint. Neither the host unit nor a live catalog is used.
+  const worker = createSocketServer({ allowHalfOpen: true }, connection => {
+    const child = spawn('/usr/bin/python3', ['-IB', '-c', `
+import sys, os
+encoding = sys.stdin.buffer.raw.readline(16).strip().decode('ascii')
+os.execv(sys.executable, [sys.executable, '-IB', 'calculate.py', sys.argv[1], encoding, '--sql-calibration'])
+`, process.execPath], { cwd: runtime, stdio: ['pipe', 'pipe', 'inherit'] });
+    connection.pipe(child.stdin);
+    child.stdout.pipe(connection);
+  });
   let server;
   try {
+    await new Promise((resolve, reject) => worker.once('error', reject).listen(socket, resolve));
+    const localWorker = { name: 'isolated-worker', setup(builder) {
+      builder.onLoad({filter: /\/da2\/tja\.ts$/}, async ({path}) => ({
+        contents: (await readFile(path, 'utf8')).replace('/run/taiko-da2-tja.sock', socket), loader: 'ts'
+      }));
+      builder.onLoad({filter: /\/da2\/rating\.ts$/}, () => ({
+        contents: `export const ratingInputs = async () => (${calibration});`
+      }));
+    }};
     const bundle = resolve(dir, 'endpoint.mjs');
-    await build({ entryPoints: [resolve(root, 'server/api/tools/tja-constants.post.ts')], bundle: true, platform: 'node', format: 'esm', banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" }, outfile: bundle });
+    await build({ entryPoints: [resolve(root, 'server/api/tools/tja-constants.post.ts')], bundle: true, platform: 'node', format: 'esm', banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" }, outfile: bundle, plugins: [localWorker] });
     const { default: endpoint } = await import(pathToFileURL(bundle));
     const app = createApp(); app.use('/calculate', endpoint);
     server = createServer(toNodeListener(app));
@@ -75,5 +105,5 @@ test('offline HTTP calculator: dimensions, encodings, branches, boundaries and r
       }
     }
     console.log(`TJA real isolated worker / HTTP passed; reference charts checked: ${referenceCharts}`);
-  } finally { if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); } await rm(dir, { recursive: true, force: true }); }
+  } finally { if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); } await new Promise(resolve => worker.close(resolve)); await rm(dir, { recursive: true, force: true }); }
 });

@@ -34,10 +34,13 @@ export async function accountPublicationFixture(task) {
       banner: { js: `const Date=class extends globalThis.Date {constructor(...args){super(...(args.length?args:[globalThis.${key}.clock]))}static now(){return new Date().getTime()}};` },
       plugins: [{ name: 'isolated-account-runtime', setup(b) {
         b.onResolve({ filter: /^frozen-kinoko-history$/ }, () => ({ path: 'legacy', namespace: 'legacy-kinoko' }));
-        b.onLoad({ filter: /.*/, namespace: 'legacy-kinoko' }, () => ({ contents: execFileSync('git', ['show', 'd337527:taiko_viewer/server/internal/account/kinoko-history.ts'], { cwd: viewer, encoding: 'utf8', maxBuffer: 1024 * 1024 }), loader: 'ts', resolveDir: dirname(kinoko) }));
+        b.onLoad({ filter: /.*/, namespace: 'legacy-kinoko' }, () => ({ contents: execFileSync('git', ['show', 'd337527:taiko_viewer/server/internal/account/kinoko-history.ts'], { cwd: viewer, encoding: 'utf8', maxBuffer: 1024 * 1024 })
+          .replace('  getRuntimePaths,', '').replace('import { createHash }',
+            'import { getRuntimePaths } from "../../infrastructure/runtime-paths.ts";\nimport { createHash }'),
+          loader: 'ts', resolveDir: dirname(kinoko) }));
         b.onResolve({ filter: /da2\/(?:identity|song-locks)\.ts$/ }, () => ({path:'identity',namespace:'test'}));
-        b.onResolve({ filter: /^\.\/runtime$/ }, args => args.importer.includes('/services/content/')
-          ? {path:'catalog',namespace:'test'} : undefined);
+        b.onResolve({ filter: /infrastructure\/runtime-paths(?:\.ts)?$/ }, () => ({path:'paths',namespace:'test'}));
+        b.onResolve({ filter: /da2\/catalog(?:\.ts)?$/ }, () => ({path:'catalog',namespace:'test'}));
         b.onResolve({ filter: /^\.\/client\.ts$/ }, args => args.importer.endsWith('/taiko-publication/scope.ts')
           ? {path:'client',namespace:'test'} : undefined);
         b.onLoad({ filter: /.*/, namespace:'test' }, ({path}) => {
@@ -56,11 +59,15 @@ export async function accountPublicationFixture(task) {
                   return {locked:lock};
                 });
               }`,
-            catalog: `export const getContentRuntimePaths=()=>({songDataPath:'songs',ratingStructPath:'rating'});
-              export const readCachedJsonFile=async(_,path)=>({cache:{mtimeMs:1},data:path==='songs'
-                ? globalThis.${key}.catalog : {songs:[1,2,3].map(id=>({id,level:4,combo:1000}))}});
-              export const readJsonFile=async()=>({});`,
-            client: `import { withPublicationLease as open } from ${JSON.stringify(client)};
+            paths: `export const getRuntimePaths=()=>globalThis.${key}.config;`,
+            catalog: `const songs=globalThis.${key}.catalog;
+              const ratings=songs.map(({id})=>({id,level:4,combo:1000}));
+              export const catalogDataset=async name=>({rows:name==='song_data.json'?songs:[{},...ratings]});
+              export const publicChart=async()=>{throw Error("Unexpected public chart lookup")};
+              export const publishedId=async id=>id;
+              export const publishedIdentities=async()=>new Map();
+              export const publishedSong=async id=>({song:songs.find(s=>s.id===id),ratingEntries:ratings});`,
+            client: `import { withFileBridge as open } from ${JSON.stringify(resolve(viewer,'tests/fixtures/scoreFileBridge.mjs'))};
               export { PublicationUnavailableError } from ${JSON.stringify(client)};
               const data=globalThis.${key};
               export function withPublicationLease(options, task){

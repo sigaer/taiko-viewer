@@ -42,21 +42,26 @@ test('memo stays bounded and backs off after a failed write', () => {
 
 test('recordDailyActivity writes once per day and never rejects', async () => {
   const calls = [];
-  const db = { execute: async (sql, params) => { calls.push([sql, params]); } };
+  const db = { recordActivity: async (id, day) => { calls.push([id, day]); } };
   const memo = createDailyActivityMemo();
   const at = new Date('2026-11-19T02:00:00Z');
   assert.equal(await recordDailyActivity(db, 7, at, memo), true);
   assert.equal(await recordDailyActivity(db, 7, at, memo), false);
   assert.equal(calls.length, 1);
-  assert.match(calls[0][0], /^INSERT IGNORE INTO web_user_daily_activity \(day, user_id\)/);
-  assert.deepEqual(calls[0][1], ['2026-11-19', 7]);
+  assert.deepEqual(calls[0], [7, '2026-11-19']);
+  const tomorrow = new Date('2026-11-19T16:00:00Z');
+  assert.deepEqual(await Promise.all([recordDailyActivity(db, 7, tomorrow, memo),
+    recordDailyActivity(db, 7, tomorrow, memo)]), [true, false]);
+  assert.deepEqual(calls[1], [7, '2026-11-20']);
   assert.equal(await recordDailyActivity(db, 'abc', at, memo), false);
   assert.equal(await recordDailyActivity(db, 0, at, memo), false);
 
-  const failing = { execute: async () => { const e = new Error('missing'); e.code = 'ER_NO_SUCH_TABLE'; throw e; } };
+  const failing = { recordActivity: async () => { throw Error('unavailable'); } };
   const memo2 = createDailyActivityMemo({ backoffMs: 60_000 });
   await assert.doesNotReject(recordDailyActivity(failing, 8, at, memo2));
-  assert.equal(await recordDailyActivity(failing, 9, at, memo2), false);
-  const throwingSync = { execute: () => { throw new Error('sync'); } };
+  assert.equal(await recordDailyActivity(db, 9, at, memo2), true);
+  assert.equal(await recordDailyActivity(db, 8, at, memo2), false);
+  assert.equal(await recordDailyActivity(db, 8, new Date(+at + 61_000), memo2), true);
+  const throwingSync = { recordActivity: () => { throw new Error('sync'); } };
   await assert.doesNotReject(recordDailyActivity(throwingSync, 10, at, createDailyActivityMemo()));
 });

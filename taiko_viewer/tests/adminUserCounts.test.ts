@@ -1,6 +1,7 @@
 import test from "node:test";
+import { registerHooks } from "node:module";
 import assert from "node:assert/strict";
-import { countAdminUsers, readAdminUserCounts, type UserCountSnapshot } from "../server/utils/admin/user-counts.ts";
+import { countAdminUsers, type UserCountSnapshot } from "../server/utils/admin/user-counts.ts";
 
 const snapshot = (): UserCountSnapshot => ({
   viewerUsers: ["1", "2", "3", "4", "5"].map(id => ({ id })),
@@ -174,30 +175,50 @@ test("population partitions hold as IDs acquire and lose platform records", () =
   }
 });
 
-test("reader uses all bindings in one read-only snapshot and always releases its connection", async () => {
-  for (const fail of [false, true]) {
-    const events: string[] = [];
-    const data = snapshot();
-    const connection = {
-      async query(sql: string) {
-        events.push(sql);
-        assert.doesNotMatch(sql, /is_current|web_user_qq_bindings|web_hiroba_credentials/);
-        if (sql.includes("FROM web_user_accounts")) return [data.viewerUsers];
-        if (sql.includes("FROM web_taiko_bindings")) return [data.viewerBindings];
-        if (sql.includes("FROM bind")) {
-          if (fail) throw new Error("read failed");
-          return [data.botBindings];
-        }
-        return [[]];
-      },
-      async commit() { events.push("commit"); },
-      async rollback() { events.push("rollback"); },
-      release() { events.push("release"); }
-    };
-    const db = { getConnection: async () => connection } as unknown as Parameters<typeof readAdminUserCounts>[0];
-    if (fail) await assert.rejects(readAdminUserCounts(db), /read failed/);
-    else assert.deepEqual(await readAdminUserCounts(db), countAdminUsers(data));
-    assert.match(events[1], /WITH CONSISTENT SNAPSHOT, READ ONLY/);
-    assert.deepEqual(events.slice(-2), [fail ? "rollback" : "commit", "release"]);
-  }
+test("dashboard combines all Viewer bindings and Bot counts only for the same revision", async (t) => {
+  const data = snapshot();
+  let revision = 'active', failed = false, reads = 0;
+  const hook = registerHooks({
+    load(url, context, next) {
+      if (url.endsWith('/da2/connection.ts')) return {shortCircuit: true, format: 'module',
+        source: 'export const transaction = (domain, read) => globalThis.runDashboardQuery(domain, read);'};
+      if (url.endsWith('/da2/activity.ts')) return {shortCircuit: true, format: 'module',
+        source: 'export const dailyActivity = async () => ({});'};
+      if (url === 'node:net') return {shortCircuit: true, format: 'module', source: `
+        import {EventEmitter} from 'node:events';
+        export function createConnection() {
+          const socket = Object.assign(new EventEmitter(), {setTimeout() {}});
+          queueMicrotask(() => {
+            socket.emit('data', Buffer.from(JSON.stringify(globalThis.botReport())));
+            socket.emit('end');
+          });
+          return socket;
+        }`};
+      return next(url, context);
+    }
+  });
+  const {dashboardStats} = await import('../server/infrastructure/da2/dashboard.ts').finally(() => hook.deregister());
+  const fixture = globalThis as any;
+  fixture.botReport = () => ({run: revision, bindings: data.botBindings, growth: {}, uploads: {dailyUploads: []}});
+  fixture.runDashboardQuery = (domain, read) => {
+    if (domain === 'identity') reads++;
+    return read((parts: TemplateStringsArray) => {
+      const sql = parts.join('?');
+      assert.doesNotMatch(sql, /is_current|web_user_qq_bindings|web_hiroba_credentials/);
+      if (domain === 'admin' || sql.includes('GROUP BY')) return [];
+      if (sql.includes('FROM identity.web_user_accounts')) return data.viewerUsers;
+      if (sql.includes('FROM identity.web_taiko_bindings')) {
+        if (failed) throw Error('read failed');
+        return data.viewerBindings;
+      }
+      throw Error('Unexpected query');
+    }, 'active');
+  };
+  t.after(() => { delete fixture.botReport; delete fixture.runDashboardQuery; });
+  assert.deepEqual((await dashboardStats()).userCounts, countAdminUsers(data));
+  assert.equal(reads, 1);
+  revision = 'obsolete';
+  await assert.rejects(dashboardStats(), /Different dashboard revisions/);
+  failed = true;
+  await assert.rejects(dashboardStats(), /read failed/);
 });

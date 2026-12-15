@@ -4,7 +4,7 @@ import {
   inspectModerationLogRetention,
   migrateModerationLogRetentionDown,
   migrateModerationLogRetentionUp
-} from "../server/services/ugc/moderation-log-retention.ts";
+} from "./mysql/ugc/moderation-log-retention.ts";
 
 const args = new Set(process.argv.slice(2));
 if (args.has("--up") && args.has("--down")) throw new Error("choose either --up or --down");

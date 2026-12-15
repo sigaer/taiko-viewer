@@ -1,14 +1,15 @@
 // Song alias search: the pure matcher / ordering, and the real public list handler with an owned synthetic catalogue
-// and alias file. No DB, no network.
+// and a synthetic SQL release. No DB, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, writeFile, rm, utimes } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createApp, defineEventHandler, getQuery, setHeader, toNodeListener } from 'h3';
-import { installGoalSqlRuntime } from './fixtures/goalSqlRuntime.mjs';
+import { build } from 'esbuild';
+import { catalogRelease } from './fixtures/catalogRelease.mjs';
 import {
   buildSongAliasIndex, findMatchedAlias, matchSongs, normalizeSearchText, orderMatches, songAliases, MATCH_TIER
 } from '../server/services/content/songSearch.ts';
@@ -81,20 +82,18 @@ test('direct-first keeps the caller order and puts alias-only matches after it',
   assert.deepEqual(out.map((m) => m.song.id), [5, 3, 1, 2]);
 });
 
-test('GET /api/content/songs list mode matches aliases, reports matchedAlias and fails open without the alias file', async () => {
+test('GET /api/content/songs list mode matches aliases, reports matchedAlias and keeps direct matches with no valid aliases', async (t) => {
   const root = await mkdtemp(resolve(tmpdir(), 'alias-http-'));
-  const songsDir = resolve(root, 'songs');
-  const songFile = resolve(songsDir, 'song_data.json');
-  const aliasFile = resolve(songsDir, 'song_alias.json');
+  const release = catalogRelease(t, catalog.map(song => ({ ...song, shelf_status: 0, level_4: 9 })));
   const old = { defineEventHandler: globalThis.defineEventHandler, getQuery: globalThis.getQuery, setHeader: globalThis.setHeader };
-  let server, uninstall;
+  let server;
   try {
-    await mkdir(songsDir);
-    await writeFile(songFile, JSON.stringify(catalog.map((song) => ({ ...song, shelf_status: 0, level_4: 9 }))));
-    uninstall = installGoalSqlRuntime({ query: () => { throw Error('No SQL allowed'); } },
-      { repoRoot: root, songDataPath: songFile, public: {} }, { withRealCatalog: true });
+    const entry = resolve(root, 'songs.mjs');
+    await build({ entryPoints: ['server/api/content/songs.get.ts'], outfile: entry,
+      bundle: true, platform: 'node', format: 'esm', plugins: [release.plugin],
+      alias: { '~/server/services/content': resolve('server/services/content/songs.ts') } });
     Object.assign(globalThis, { defineEventHandler, getQuery, setHeader });
-    const handler = (await import('../server/api/content/songs.get.ts')).default;
+    const handler = (await import(entry)).default;
     server = createServer(toNodeListener(createApp().use(handler)));
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -105,12 +104,13 @@ test('GET /api/content/songs list mode matches aliases, reports matchedAlias and
       return response.json();
     };
 
-    // No alias file yet: titles only, nothing reports an alias.
+    // Release with no aliases: titles only, nothing reports an alias.
     let page = await ask('keyword=' + encodeURIComponent('千本') + '&sort=catalog');
     assert.deepEqual(page.songs.map((s) => s.id), [1, 3, 5]);
     assert.ok(page.songs.every((s) => !('matchedAlias' in s)));
 
-    await writeFile(aliasFile, JSON.stringify(aliasRows));
+    release.aliases = aliasRows;
+    release.revision++;
     page = await ask('keyword=' + encodeURIComponent('千本') + '&sort=catalog');
     assert.equal(page.total, 4);
     assert.deepEqual(page.songs.map((s) => [s.id, s.matchedAlias ?? null]), [[1, null], [3, null], [5, null], [2, '千本']]);
@@ -123,16 +123,15 @@ test('GET /api/content/songs list mode matches aliases, reports matchedAlias and
     assert.equal(page.total, 4);
     assert.equal(page.songs.length, 0);
 
-    // A broken alias file is not an error: search continues without aliases.
-    await writeFile(aliasFile, '{not json');
-    await utimes(aliasFile, new Date(), new Date(Date.now() + 2000));
+    // Malformed alias rows cannot suppress direct title matches.
+    release.aliases = [null, {id: 4, aliases: {bad: 'ygnl'}}];
+    release.revision++;
     page = await ask('keyword=ygnl');
     assert.equal(page.total, 0);
     page = await ask('keyword=' + encodeURIComponent('幽玄'));
     assert.deepEqual(page.songs.map((s) => s.id), [4]);
   } finally {
     if (server) { server.closeAllConnections(); await new Promise((r) => server.close(r)); }
-    uninstall?.();
     Object.assign(globalThis, old);
     await rm(root, { recursive: true, force: true });
   }

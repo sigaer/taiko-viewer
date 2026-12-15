@@ -1,8 +1,4 @@
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { publicDataset } from "../../infrastructure/da2/publication-catalog.ts";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { getContentRuntimePaths } from "~/server/services/content/runtime";
 import { normalizeViewerLocale } from "~/server/utils/locale";
 import { translateServerMessage } from "~/server/utils/server-messages";
 
@@ -49,21 +45,9 @@ export type ChartConfigResult = {
   lines: string[];
 };
 
-let patternCache: PatternData | null = null;
-
 const loadPatternData = async (): Promise<PatternData> => {
-  if (postgresMode()) {
-    const data = await publicDataset("analyze_result_filtered");
-    return JSON.parse(data.toString("utf8")) as PatternData;
-  }
-  if (patternCache) {
-    return patternCache;
-  }
-  const { repoRoot } = getContentRuntimePaths();
-  const filePath = resolve(repoRoot, "songs", "analyze_result_filtered.json");
-  const raw = await readFile(filePath, "utf-8");
-  patternCache = JSON.parse(raw) as PatternData;
-  return patternCache;
+  const data = await publicDataset("analyze_result_filtered");
+  return JSON.parse(data.toString("utf8")) as PatternData;
 };
 
 export const parseChartConfigQuery = (commandText: string): ParsedQuery | null => {

@@ -1,12 +1,8 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { growthModel } from '../../infrastructure/da2/catalog.ts';
 import { chartLocked, type GoalConnection, type PlayerDb } from './store.ts';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { resolve } from 'node:path';
 import { createError } from 'h3';
 import { productStore } from '../../utils/account-db';
-import { getRuntimePaths } from '../../internal/account/shared';
 import { withPersonalScoreRead } from '../account/personal';
 import { getSongCatalog } from '../content/songs';
 import { getGrowthModelRevision } from '../growth-history/model-revision';
@@ -20,19 +16,9 @@ const key = randomBytes(32);
 type Receipt = { userId: number; profileId: string; account: string; source: string; songId: number; difficultyType: number; basis: string; rank: number; revision: string; inputs: string; generatedAt: string; expires: number };
 export const recommendationInputRevision = async (catalog: unknown, modelRevision?: string) => {
   const hash = createHash('sha256').update(JSON.stringify(catalog)).update(modelRevision || await getGrowthModelRevision());
-  if(postgresMode()) {
-    const registered=await growthModel();
-    if(modelRevision && modelRevision!==registered.modelRevision) throw createError({statusCode:409,statusMessage:'recommendation-changed'});
-    return hash.update('\0'+registered.catalogRevision).digest('hex');
-  }
-  // Include the center's raw implementation/availability input as well as the
-  // existing model identity. Re-read bytes under SQL locks without launching Python.
-  for (const name of ['song_data_raw.json','song_data.json','rating_structured_with_ids.json','song_alias.json']) {
-    hash.update(`\0${name}\0`);
-    try { for await (const chunk of createReadStream(resolve(getRuntimePaths().repoRoot,'songs',name))) hash.update(chunk); }
-    catch(error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; hash.update('absent'); }
-  }
-  return hash.digest('hex');
+  const registered=await growthModel();
+  if(modelRevision && modelRevision!==registered.modelRevision) throw createError({statusCode:409,statusMessage:'recommendation-changed'});
+  return hash.update('\0'+registered.catalogRevision).digest('hex');
 };
 export function signRecommendation(receipt: Receipt) {
   const payload = Buffer.from(JSON.stringify(receipt)).toString('base64url');

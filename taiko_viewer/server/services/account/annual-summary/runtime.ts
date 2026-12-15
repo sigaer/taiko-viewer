@@ -23,7 +23,7 @@ import { createError } from "h3";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import type { ValidateFunction } from "ajv";
-import { getRuntimePaths } from "~/server/internal/account/shared";
+import { getRuntimePaths } from "../../../infrastructure/runtime-paths.ts";
 import {
   ANNUAL_ALGORITHM_VERSION,
   ANNUAL_BUILD_TIMEOUT_MS,

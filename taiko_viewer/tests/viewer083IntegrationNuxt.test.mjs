@@ -12,8 +12,8 @@ import {createReadStream} from 'node:fs';
 async function fileSha(path){const h=createHash('sha256');for await(const chunk of createReadStream(path))h.update(chunk);return h.digest('hex');}
 import mysql from 'mysql2/promise';
 import {chromium} from 'playwright-core';
-import {GOAL_TABLE_SQL} from '../server/services/goals/schema.ts';
-import {GROWTH_MEASUREMENT_TABLE_SQL} from '../server/services/growth-history/schema.ts';
+import {GOAL_TABLE_SQL} from '../scripts/mysql/goals/schema.ts';
+import {GROWTH_MEASUREMENT_TABLE_SQL} from '../scripts/mysql/growth-history/schema.ts';
 import {withPublicationLease} from '../server/infrastructure/taiko-publication/client.ts';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const pause=ms=>new Promise(r=>setTimeout(r,ms));

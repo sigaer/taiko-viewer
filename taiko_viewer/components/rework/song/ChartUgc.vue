@@ -179,7 +179,7 @@ const removeDeprecatedTag = (slug: string) => {
 const openTipEditor = () => {
   if (!props.authenticated) return emit("login");
   if (!canTipWrite.value || myTip.value?.status === "hidden") return;
-  tipBody.value = myTip.value?.body || "";
+  tipBody.value = myTip.value?.status === "active" ? myTip.value.body : "";
   tipEditorOpen.value = true;
 };
 const cancelTipEditor = () => { tipEditorOpen.value = false; };

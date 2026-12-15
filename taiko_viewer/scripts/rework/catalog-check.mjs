@@ -46,9 +46,9 @@ try {
   const [[proof]] = await db.query("SELECT DATABASE() name,@@datadir dir");
   assert.ok(proof.name.endsWith("_test"));
   assert.equal(await realpath(proof.dir), await realpath(process.env.TAIKO_TEST_MYSQL_DATADIR));
-  const { CREATE_FORUM_TABLES } = await import("../../server/utils/forum-schema-definition.ts");
+  const { CREATE_FORUM_TABLES } = await import("../mysql/forum-schema-definition.ts");
   for (const sql of CREATE_FORUM_TABLES) await db.execute(sql);
-  const { ACCOUNT_TITLE_TABLE_SQL } = await import("../../server/services/account-titles/schema.ts");
+  const { ACCOUNT_TITLE_TABLE_SQL } = await import("../mysql/account-titles/schema.ts");
   await db.execute(ACCOUNT_TITLE_TABLE_SQL);
 } finally {
   await db.end();

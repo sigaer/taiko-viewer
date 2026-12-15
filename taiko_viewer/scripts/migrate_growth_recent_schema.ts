@@ -1,7 +1,7 @@
 import mysql from "mysql2/promise";
 import { writeFile } from "node:fs/promises";
-import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "../server/services/growth-recent/schema.ts";
-import { auditGrowthRecentCursorOrphans, inspectGrowthRecentCursorSchema } from "../server/services/growth-recent/audit.ts";
+import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "./mysql/growth-recent/schema.ts";
+import { auditGrowthRecentCursorOrphans, inspectGrowthRecentCursorSchema } from "./mysql/growth-recent/audit.ts";
 
 for (const key of ["TAIKO_DB_HOST", "TAIKO_DB_USER", "TAIKO_DB_NAME"]) if (!process.env[key]) throw Error("Explicit DB configuration required");
 const apply = process.argv.includes("--apply");

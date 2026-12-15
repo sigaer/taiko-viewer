@@ -1,10 +1,10 @@
 import { openScoreWrite } from '../da2/account-channel.ts';
 import { createConnection } from 'node:net';
-import { postgresMode, requireTarget } from '../da2/connection.ts';
+import { requireTarget } from '../da2/connection.ts';
 import { isolatedWorker } from '../da2/worker-environment.ts';
 import { objectReader } from '../da2/publication.ts';
 import { spawn } from "node:child_process";
-import { assertScoreIdentity } from "../../domain/file-score-reader.ts";
+import { assertScoreIdentity } from "../../domain/score-read-contract.ts";
 import { getPublicationPython } from "./python.ts";
 
 export type PublicationReference = { sha256: string; bytes: number };
@@ -30,8 +30,8 @@ export class PublicationUnavailableError extends Error {
 
 export type PublicationLease = {
   view: PublicationManifest | null;
-  readObject?: ReturnType<typeof objectReader>['object'];
-  readDaily?: ReturnType<typeof objectReader>['daily'];
+  readObject: ReturnType<typeof objectReader>['object'];
+  readDaily: ReturnType<typeof objectReader>['daily'];
   currentOnly?: PublicationReference;
   alive: () => boolean;
   fileTimes: (key:string) => Promise<{mtime:number;ctime:number}>;
@@ -45,7 +45,7 @@ export type PublicationLease = {
   publish: (options?: { replaceHistory?: boolean; transactionId?: string }) => Promise<PublicationManifest>;
   close: () => Promise<void>;
 };
-type Options = { root: string; repoRoot: string; identity: string; mode: "read" | "write"; python?: string; lifetimeSeconds?: number };
+type Options = { identity: string; mode: "read" | "write"; python?: string; lifetimeSeconds?: number };
 const MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
 
 /** One owned child retains the center kernel lease across the entire task.
@@ -55,7 +55,6 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
   assertScoreIdentity(options.identity);
   const lifetime = options.lifetimeSeconds ?? 180;
   if (!Number.isInteger(lifetime) || lifetime < 1 || lifetime > 900) throw new PublicationUnavailableError();
-  const worker = postgresMode();
   const child = (() => {
     if (process.env.TAIKO_DA2_MODE !== undefined) {
       requireTarget();
@@ -69,11 +68,11 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
     let python: string;
     try { python = getPublicationPython(options.python); }
     catch { throw new PublicationUnavailableError(); }
-    const isolated = worker ? isolatedWorker() : null;
+    const isolated = isolatedWorker();
     const proc = spawn(python, [
-      "-I", "-m", "taiko_store.bridge", "--root", isolated?.env.TAIKO_USERDATA_DIR ?? options.root, "--identity", options.identity,
+      "-I", "-m", "taiko_store.bridge", "--root", isolated.env.TAIKO_USERDATA_DIR, "--identity", options.identity,
       "--mode", options.mode, "--lifetime", String(lifetime)
-    ], { ...(isolated ?? {cwd:options.repoRoot}), stdio: ["pipe", "pipe", "pipe"] });
+    ], { ...isolated, stdio: ["pipe", "pipe", "pipe"] });
     return { stdin: proc.stdin, stdout: proc.stdout, stderr: proc.stderr, events: proc, kill: proc.kill.bind(proc) };
   })();
   let pending: Deferred | undefined;
@@ -153,16 +152,16 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
   try {
     const ready = await expect();
     if (ready.ready !== true || ready.schema !== 1 || ready.view === undefined) throw new PublicationUnavailableError();
-    if (worker && (ready.storage !== 'postgres' || (ready.view && ready.view.identity !== options.identity))) {
+    if (ready.storage !== 'postgres' || (ready.view && ready.view.identity !== options.identity)) {
       throw new PublicationUnavailableError();
     }
-    const reads=worker ? objectReader(send) : undefined;
+    const reads = objectReader(send);
     const currentOnly=ready.currentOnly as PublicationReference|undefined;
-    if(currentOnly !== undefined && (!worker || options.mode!=='read' || ready.view!==null ||
+    if(currentOnly !== undefined && (options.mode!=='read' || ready.view!==null ||
       !/^[a-f0-9]{64}$/.test(currentOnly?.sha256) || !Number.isSafeInteger(currentOnly.bytes) ||
       currentOnly.bytes<0 || currentOnly.bytes>64*1024*1024)) throw new PublicationUnavailableError();
     const lease: PublicationLease = {
-      readObject: reads?.object, readDaily: reads?.daily, currentOnly,
+      readObject: reads.object, readDaily: reads.daily, currentOnly,
       view: ready.view,
       alive: () => !failed && !closed && !closing,
       async fileTimes(key){

@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import mysql from "mysql2/promise";
-import { GROWTH_MEASUREMENT_TABLE_SQL } from "../server/services/growth-history/schema.ts";
-import { auditGrowthMeasurementOrphans, inspectGrowthMeasurementSchema } from "../server/services/growth-history/audit.ts";
+import { GROWTH_MEASUREMENT_TABLE_SQL } from "../scripts/mysql/growth-history/schema.ts";
+import { auditGrowthMeasurementOrphans, inspectGrowthMeasurementSchema } from "../scripts/mysql/growth-history/audit.ts";
 import { readGrowthMeasurements, upsertGrowthMeasurement } from "../server/services/growth-history/measurements.ts";
-import { deleteBindingsWithGoals, deleteUserWithGoals } from "../server/services/goals/lifecycle.ts";
-import { GOAL_TABLE_SQL } from "../server/services/goals/schema.ts";
+import { deleteBindingsWithGoals, deleteUserWithGoals } from "../scripts/mysql/goals/lifecycle.ts";
+import { GOAL_TABLE_SQL } from "../scripts/mysql/goals/schema.ts";
 import { buildPlayerGrowthState, GROWTH_DIMENSION_ORDER } from "../utils/playerGrowth.ts";
 
 for (const key of ["TAIKO_DB_HOST", "TAIKO_DB_USER", "TAIKO_DB_NAME"]) assert.ok(process.env[key], "Explicit isolated DB configuration required");

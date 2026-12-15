@@ -1,25 +1,23 @@
 import {computeChannel} from '../../infrastructure/da2/compute-channel.ts';
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { isolatedWorker } from '../../infrastructure/da2/worker-environment.ts';
 import { createError } from "h3";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { getRuntimePaths } from "../../infrastructure/runtime-paths.ts";
 import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
-import { getTaikoPython, getTaikoPythonEnv } from "../../utils/taiko-python.ts";
+import { getTaikoPython } from "../../utils/taiko-python.ts";
 
 const execFileAsync = promisify(execFile);
 const compute = async (module: string, args: string[], failure: string) => {
-  const { repoRoot, userdataDir } = getRuntimePaths();
   try {
     if(process.env.TAIKO_DA2_MODE !== undefined){
       const kind = module === 'taiko_bot.offline.growth_compute' ? 'growth' : 'recommendation';
       return JSON.parse((await computeChannel(kind,args)).toString('utf8'));
     }
+    const isolated = isolatedWorker();
     const result = await execFileAsync(getTaikoPython(), ["-I", "-m", module, ...args], {
-      cwd: postgresMode()?isolatedWorker().cwd:repoRoot, encoding: "utf8", maxBuffer: 12 * 1024 * 1024,
+      cwd: isolated.cwd, encoding: "utf8", maxBuffer: 12 * 1024 * 1024,
       timeout: 120_000, killSignal: "SIGKILL",
-      env: { ...(postgresMode()?isolatedWorker().env:getTaikoPythonEnv(repoRoot)), TAIKO_COMPUTE_ONLY: "1", TAIKO_USERDATA_DIR: userdataDir }
+      env: { ...isolated.env, TAIKO_COMPUTE_ONLY: "1" }
     });
     return JSON.parse(String(result.stdout || ""));
   } catch (error) {

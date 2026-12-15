@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, rm, utimes, truncate } from "node:fs/promise
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
-import { createFileScoreReader } from "../server/domain/file-score-reader.ts";
+import { createFileScoreReader } from "./fixtures/file-score-reader.ts";
 import { readDailyAbilityArchive } from "../server/services/growth-history/daily-archive.ts";
 
 test("read port freezes exact bytes, preserves unknown/missing fields and rereads current", async () => {
@@ -68,7 +68,7 @@ test("daily archive distinguishes missing, corrupt and oversized inputs", async 
     assert.equal(await reader.readDailyAbility("synthetic"), undefined);
     await writeFile(file, "null");
     assert.equal(await reader.readDailyAbility("synthetic"), null);
-    await assert.rejects(readDailyAbilityArchive(dir, "synthetic", 1, 1, "2026-10-01", "2026-10-11"));
+    await assert.rejects(readDailyAbilityArchive(reader, "synthetic", 1, 1, "2026-10-01", "2026-10-11"));
     await writeFile(file, "bad json");
     await assert.rejects(reader.readDailyAbility("synthetic"), SyntaxError);
     await truncate(file, 8 * 1024 * 1024 + 1);

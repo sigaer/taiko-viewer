@@ -1,13 +1,10 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { recentCursor, acknowledgeCursor } from '../../infrastructure/da2/growth-recent.ts';
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity";
 import { sourceLifecycleFailure } from "../../internal/account/source-lifecycle";
-import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
 import { withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { createError } from "h3";
-import type { RowDataPacket } from "mysql2/promise";
 import type { GrowthFact, RecentGrowthAcknowledgeResponse, RecentGrowthResponse } from "~/types/player-growth";
-import { getAccountDb, productStore } from "~/server/utils/account-db";
+import { productStore } from "~/server/utils/account-db";
 import { getCurrentBindingRow } from "~/server/internal/account/shared";
 import { readGoalSnapshot } from "~/server/services/goals/snapshot";
 import { getSongCatalog } from "~/server/services/content";
@@ -16,7 +13,6 @@ import { loadGrowthScoreEvidence, type GrowthObservation } from "~/server/servic
 import { deriveProgressForCalendarDays } from "~/utils/dailyProgress";
 import { projectScoreFacts, sortGrowthFacts } from "~/utils/growthHistory";
 import { canonicalGrowthProjection } from "~/utils/canonicalGrowth.ts";
-import { GROWTH_RECENT_ALGORITHM_VERSION, readRecentCursor, readRecentCursorForUpdate, writeRecentCursor } from "./store";
 import { recentEligibleObservations, selectRecentObservationWindow } from "./boundary";
 
 const RECENT_FACT_LIMIT = 24;
@@ -35,9 +31,9 @@ const factsForObservations = async (
   const eventDays = [...new Set(observations.flatMap(item => item.eventDays))];
   const db = productStore();
   const [current, catalog, goalFacts] = await Promise.all([
-    readGoalSnapshot(taikoId).catch(error => { if (postgresMode() || error instanceof PublicationUnavailableError) throw error; return null; }),
+    readGoalSnapshot(taikoId).catch(error => { throw error; }),
     getSongCatalog(),
-    loadGoalFacts(db, userId, bindingId, "1970-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z").catch(error => { if (postgresMode()) throw error; return []; })
+    loadGoalFacts(db, userId, bindingId, "1970-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z").catch(error => { throw error; })
   ]);
   const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
   const days = current && eventDays.length
@@ -60,7 +56,7 @@ export async function getRecentGrowth(userId: number): Promise<RecentGrowthRespo
     }
     const [evidence, cursor] = await Promise.all([
       loadGrowthScoreEvidence(binding.taiko_id),
-      postgresMode() ? recentCursor(userId, bindingId) : readRecentCursor(getAccountDb(), userId, bindingId)
+      recentCursor(userId, bindingId)
     ]);
     const window = selectRecentObservationWindow(evidence.observations, cursor);
     const current = window.current;
@@ -107,32 +103,9 @@ export async function acknowledgeRecentGrowth(userId: number, body: AcknowledgeI
     const current = recentEligibleObservations(evidence.observations).at(-1);
     if (!current || current.token !== acknowledgeToken) throw createError({ statusCode: 409, statusMessage: "recent-boundary-changed" });
 
-    if (postgresMode()) return acknowledgeCursor(
+    return acknowledgeCursor(
       {taikoId: initialBinding.taiko_id, source: initialBinding.source}, expectedBoundary,
       {userId, bindingId: Number(initialBinding.id), token: current.token, observationRevision: current.revision, observedAt: current.observedAt}
     );
-    const connection = await getAccountDb().getConnection();
-    try {
-      await connection.beginTransaction();
-      const [owners] = await connection.execute<RowDataPacket[]>("SELECT id FROM web_user_accounts WHERE id=? FOR UPDATE", [userId]);
-      const [bindings] = await connection.execute<RowDataPacket[]>("SELECT id,taiko_id,source,manual_account_id FROM web_taiko_bindings WHERE user_id=? ORDER BY is_current DESC,id ASC FOR UPDATE", [userId]);
-      const binding = bindings[0];
-      if (!owners.length) throw createError({ statusCode: 409, statusMessage: "profile-changed" });
-      assertBindingIdentity(expected, binding as typeof initialBinding);
-      const stored = await readRecentCursorForUpdate(connection, userId, Number(binding.id));
-      if (stored?.token === acknowledgeToken && stored.algorithmVersion === GROWTH_RECENT_ALGORITHM_VERSION) {
-        await connection.commit();
-        return { profileId, acknowledgedToken: acknowledgeToken, acknowledgedAt: stored.observedAt, unchanged: true };
-      }
-      if ((stored?.token || null) !== expectedBoundary) throw createError({ statusCode: 409, statusMessage: "recent-boundary-changed" });
-      await writeRecentCursor(connection, { userId, bindingId: Number(binding.id), token: current.token, observationRevision: current.revision, observedAt: current.observedAt });
-      await connection.commit();
-      return { profileId, acknowledgedToken: current.token, acknowledgedAt: current.observedAt, unchanged: false };
-    } catch (error) {
-      try { await connection.rollback(); } catch { connection.destroy(); }
-      throw sourceLifecycleFailure(error);
-    } finally {
-      connection.release();
-    }
   }).catch(error => { throw sourceLifecycleFailure(error); });
 }

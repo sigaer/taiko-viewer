@@ -3,7 +3,7 @@ import {identity} from './identity.ts';
 import {activityDayKey, shiftDayKey} from '../../services/user-activity/daily-activity.ts';
 import {visitKey} from '../../services/user-activity/visit-recorder.ts';
 import {shouldMarkVisitorSuspect, visitNetworkKeySource} from '../../services/user-activity/visit-rules.ts';
-import {DAILY_VISITORS_RETENTION_DAYS} from '../../services/user-activity/schema.ts';
+const DAILY_VISITORS_RETENTION_DAYS = 90;
 
 type AccountDay = {day:string; account:string};
 type Visitor = {day:string; device:string; account:string|null; suspect:number};

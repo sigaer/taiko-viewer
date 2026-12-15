@@ -19,12 +19,12 @@ test('isolated account title campaign rejects roster changes and grants once wit
   pool=mysql.createPool({socketPath:socket,user:'root',database:'viewer_account_titles_test',connectionLimit:2});
   db=await pool.getConnection();
   const [[identity]]=await db.query('SELECT DATABASE() AS name');assert.match(identity.name,/_test$/);
-  const {CREATE_TABLES}=await import('../server/utils/account-schema-definition.ts');
-  const {BETA_TABLES,BETA_MIGRATIONS}=await import('../server/services/annual-beta/schema.ts');
-  const {ACCOUNT_TITLE_TABLE_SQL}=await import('../server/services/account-titles/schema.ts');
-  const {schemaRequirement,validateSchemaTables}=await import('../server/utils/account-schema-runtime.ts');
+  const {CREATE_TABLES}=await import('../scripts/mysql/account-schema-definition.ts');
+  const {BETA_TABLES,BETA_MIGRATIONS}=await import('../scripts/mysql/annual-beta/schema.ts');
+  const {ACCOUNT_TITLE_TABLE_SQL}=await import('../scripts/mysql/account-titles/schema.ts');
+  const {schemaRequirement,validateSchemaTables}=await import('../scripts/mysql/account-schema-runtime.ts');
   const {readAccountTitles,ANNUAL_BETA_TITLE}=await import('../server/services/account-titles/repository.ts');
-  const {grantAnnualBetaTitle,readAnnualBetaTitleRecipients,normalizeRoster}=await import('../server/services/account-titles/annual-beta-grant.ts');
+  const {grantAnnualBetaTitle,readAnnualBetaTitleRecipients,normalizeRoster}=await import('../scripts/mysql/account-titles/annual-beta-grant.ts');
   for(const name of ['web_user_accounts','web_annual_summary_access','web_admin_action_logs'])await db.execute(CREATE_TABLES.find(sql=>sql.startsWith('CREATE TABLE IF NOT EXISTS '+name+' (')));
   for(const sql of BETA_TABLES)await db.execute(sql);
   for(const sql of BETA_MIGRATIONS)await db.execute(sql);

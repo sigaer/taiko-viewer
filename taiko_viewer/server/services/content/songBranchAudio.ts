@@ -1,4 +1,3 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { branchAudio } from '../../infrastructure/da2/publication-catalog.ts';
 import type {
   SongBranchAudioLabel,
@@ -6,7 +5,6 @@ import type {
   SongBranchAudioVariants,
   SongTrackKey
 } from "~/types/content";
-import { getContentRuntimePaths, readCachedJsonFile } from "./runtime";
 
 type ManifestVariant = {
   label?: unknown;
@@ -20,8 +18,6 @@ type BranchAudioManifest = {
 
 const TRACKS = new Set<SongTrackKey>(["EASY", "NORMAL", "HARD", "ONI", "EDIT"]);
 const LABELS = new Set<SongBranchAudioLabel>(["普通", "玄人", "达人"]);
-
-let manifestCache: { mtimeMs: number; data: BranchAudioManifest } | null = null;
 
 const toLabel = (value: unknown): SongBranchAudioLabel | null => {
   const label = String(value || "") as SongBranchAudioLabel;
@@ -44,11 +40,7 @@ const normalizeVariant = (value: ManifestVariant): SongBranchAudioVariant | null
 };
 
 const loadManifest = async () => {
-  if (postgresMode()) return branchAudio<BranchAudioManifest>();
-  const { branchAudioManifestPath } = getContentRuntimePaths();
-  const result = await readCachedJsonFile<BranchAudioManifest>(manifestCache, branchAudioManifestPath);
-  manifestCache = result.cache;
-  return result.data;
+  return branchAudio<BranchAudioManifest>();
 };
 
 export const getSongBranchAudioVariants = async (songId: number): Promise<SongBranchAudioVariants> => {

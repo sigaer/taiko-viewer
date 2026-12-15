@@ -1,8 +1,4 @@
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { publicDataset } from "../../infrastructure/da2/publication-catalog.ts";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { getContentRuntimePaths } from "~/server/services/content/runtime";
 import { normalizeViewerLocale } from "~/server/utils/locale";
 import { translateServerMessage } from "~/server/utils/server-messages";
 
@@ -25,21 +21,9 @@ const COURSE_MAP: Record<string, Record<string, string>> = {
 
 type NoteCountData = Record<string, Record<string, Record<string, number>>>;
 
-let noteCountCache: NoteCountData | null = null;
-
 const loadNoteCountData = async () => {
-  if (postgresMode()) {
-    const data = await publicDataset("tja_note_counts");
-    return JSON.parse(data.toString("utf8")) as NoteCountData;
-  }
-  if (noteCountCache) {
-    return noteCountCache;
-  }
-  const { repoRoot } = getContentRuntimePaths();
-  const filePath = resolve(repoRoot, "songs", "tja_note_counts.json");
-  const raw = await readFile(filePath, "utf-8");
-  noteCountCache = JSON.parse(raw) as NoteCountData;
-  return noteCountCache;
+  const data = await publicDataset("tja_note_counts");
+  return JSON.parse(data.toString("utf8")) as NoteCountData;
 };
 
 export type NoteCountResult = {

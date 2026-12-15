@@ -1,7 +1,7 @@
 /** Single-flight, one identity per tick, with explicit shutdown ownership. */
-export function createManualSourceRecoveryWorker(
+export function createSyncRecoveryWorker(
   recover: (signal: AbortSignal) => Promise<unknown>,
-  onError: () => void = () => console.error("[score-lifecycle] persisted cleanup needs retry")
+  onError: () => void = () => console.error("[sync] pending receipt needs retry")
 ) {
   const stop = new AbortController();
   let closed = false;

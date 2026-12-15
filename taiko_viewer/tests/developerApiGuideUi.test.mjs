@@ -18,16 +18,28 @@ test('developer guide: zh/ja five account states, mobile disclosures, copy/fallb
  let meta;const script=await readFile(root+'pages/account/developer/index.vue','utf8');
  // A real Vue component tree; only Nuxt shell composables are supplied here.
  const entry=`import Page from './pages/account/developer/index.vue';
- import {createApp,ref,h,Suspense} from 'vue';import ElementPlus from 'element-plus';
+ import ApplyForm from './components/rework/developer/ApplyForm.vue';
+ import Applications from './components/rework/developer/Applications.vue';
+ import Status from './components/rework/developer/Status.vue';
+ import {createApp,computed,ref,h,Suspense} from 'vue';import ElementPlus from 'element-plus';
  const locale=ref(new URLSearchParams(location.search).get('locale')||'zh');
+ globalThis.computed=computed;
  globalThis.definePageMeta=value=>{window.__pageMeta=value};
- globalThis.useI18n=()=>({locale,t:key=>key});globalThis.useLocalePath=()=>path=>path;
+ globalThis.useI18n=()=>({locale,t:key=>key,te:()=>false});globalThis.useLocalePath=()=>path=>path;
  globalThis.useViewerSeo=()=>{};globalThis.useViewerDateTime=()=>({formatDateTime:value=>value||'-'});
  globalThis.useAccountState=()=>({accountUser:ref({email:'synthetic@example.test'}),fetchCurrentUser:async()=>{}});
  globalThis.useViewerApiFetch=()=>async(url,options={})=>{const r=await fetch(url,options);if(!r.ok)throw Error('synthetic HTTP');return r.json()};
- globalThis.useAsyncData=async(key,task)=>({data:ref(await task()),pending:ref(false),refresh:async()=>{}});
+ globalThis.useForumResource=(_,load)=>{
+   const data=ref(null),error=ref(''),pending=ref(true);
+   const refresh=async()=>{try{data.value=await load()}catch(e){error.value=e.message}finally{pending.value=false}};
+   refresh();
+   return {data,error,pending,refresh};
+ };
+ globalThis.useAccountPageScope=()=>({capture:()=>1,current:()=>true});
  Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(window.__copyFailure)throw Error('blocked');window.__copied=text;}}});
- createApp({render:()=>h(Suspense,null,{default:()=>h(Page)})}).use(ElementPlus).component('NuxtLink',{props:['to'],setup:props=>()=>h('a',{href:props.to},'review')}).mount('#app');`;
+ createApp({render:()=>h(Suspense,null,{default:()=>h(Page)})}).use(ElementPlus)
+ .component('ReworkDeveloperApplyForm',ApplyForm).component('ReworkDeveloperApplications',Applications)
+ .component('ReworkDeveloperStatus',Status).component('NuxtLink',{props:['to'],setup:props=>()=>h('a',{href:props.to},'review')}).mount('#app');`;
  let browser,context,page;const requests=[],checks=[],errors=[];let state='',active=false;
  const plugin={name:'actual-vue',setup(b){
   b.onResolve({filter:/^~\//},args=>args.path==='~/utils/seo'?{path:'seo',namespace:'shell'}:{path:resolve(root,args.path.slice(2))+(/\.(vue|ts)$/.test(args.path)?'':'.ts')});
@@ -58,7 +70,7 @@ test('developer guide: zh/ja five account states, mobile disclosures, copy/fallb
   context=await browser.newContext({viewport:{width:375,height:812},reducedMotion:'reduce'});page=await context.newPage();page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(e.name));
   for(const locale of ['zh','ja'])for(const scenario of ['', 'pending','rejected','approved-active','approved-inactive']){
    state=scenario.startsWith('approved')?'approved':scenario;active=scenario==='approved-active';
-   await page.goto('http://127.0.0.1:'+server.address().port+'/?locale='+locale,{waitUntil:'networkidle',timeout:15000});await page.locator('[data-developer-guide]').waitFor();
+   await page.goto('http://127.0.0.1:'+server.address().port+'/?locale='+locale,{waitUntil:'networkidle',timeout:15000});assert.deepEqual(errors,[]);await page.locator('[data-developer-guide]').waitFor();
    const copy=developerGuideCopy[locale],guide=page.locator('[data-developer-guide]');
    assert.equal(await guide.locator('.api-overview-item').count(),4);
    assert.equal(await guide.locator('[data-api]').count(),4);

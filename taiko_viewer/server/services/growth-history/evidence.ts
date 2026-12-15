@@ -1,8 +1,6 @@
 import { createHash } from "node:crypto";
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { normalizeScoreSongIds } from "../../domain/catalog-identity.ts";
-import { getSongIdentities, normalizeCatalogScores } from "../../infrastructure/catalog-identity.ts";
-import { getContentRuntimePaths } from "../content/runtime";
+import { publishedIdentities } from "../../infrastructure/da2/catalog.ts";
 import type { GrowthSnapshot } from "~/utils/dailyProgress";
 import { growthCalendarDay } from "~/utils/playerGrowth";
 import type { LegacyScorePayload as UserdataPayload, LegacyScoreRecord as UserdataSong, ScoreReadPort } from "../../domain/score-read-contract.ts";
@@ -87,8 +85,7 @@ async function* readHistoryFiles(reader: ScoreReadPort, taikoId: string, names: 
         const raw = await reader.readHistory(taikoId, name);
         return { name, raw };
       } catch (error) {
-        if (postgresMode() || error instanceof PublicationUnavailableError) throw error;
-        return { name, raw: null };
+        throw error;
       }
     }));
     for (const file of batch) yield file;
@@ -100,13 +97,12 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
     const calendarDayFor = memoizeGrowthString(growthCalendarDay);
     const reader = getDomainScoreReader();
     const allNames = (await reader.listHistory(taikoId).catch(error => {
-      if (postgresMode() || error instanceof PublicationUnavailableError) throw error;
-      return [] as string[];
+      throw error;
     })).filter(name => name.startsWith("data_") && name.endsWith(".json")).sort((left, right) => fileOrder(left).localeCompare(fileOrder(right)));
     const names = allNames.slice(-GROWTH_HISTORY_FILE_LIMIT);
     // Load the catalog once and outside malformed-history handling. A database
     // failure must not turn an entire replay into an apparently empty history.
-    const aliases = postgresMode() && names.length ? await getSongIdentities("") : null;
+    const aliases = names.length ? await publishedIdentities() : new Map<number, number>();
     const snapshots: GrowthSnapshot[] = [];
     const observations: GrowthObservation[] = [];
     let state = new Map<string, UserdataSong>();
@@ -120,9 +116,7 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
       try {
         if (raw === null) { invalidFiles += 1; continue; }
         const payload = JSON.parse(raw) as UserdataPayload;
-        const normalized = aliases
-          ? normalizeScoreSongIds(payload, aliases)
-          : await normalizeCatalogScores(payload, getContentRuntimePaths().repoRoot);
+        const normalized = normalizeScoreSongIds(payload, aliases);
         if (!Array.isArray(normalized.songs)) { invalidFiles += 1; continue; }
         const meta = normalized._meta && typeof normalized._meta === "object" ? normalized._meta as Record<string, unknown> : {};
         const timestamp = snapshotTimestamp(meta.observed_at || meta.observedAt || meta.synced_at || meta.ts || fileTimestamp(name));
@@ -303,9 +297,7 @@ async function historyVersion(taikoId: string): Promise<string | null> {
     if (directoryBefore !== directoryAfter) return null;
     return createHash("sha256").update(`${directoryAfter}\n${allNames.length}\n${versions.join("\n")}`).digest("hex");
   } catch (error) {
-    if (postgresMode() || error instanceof PublicationUnavailableError) throw error;
-    // Unreadable/missing history may become available later in this request.
-    return null;
+    throw error;
   }
 }
 

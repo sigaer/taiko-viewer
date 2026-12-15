@@ -1,0 +1,20 @@
+{
+  "summary": {
+    "version": {
+      "startDate": "2025-10-09",
+      "endDate": "2026-09-30"
+    },
+    "period": {
+      "firstRecordAt": "2026-01-01T14:00:00+08:00",
+      "firstActualPlayDate": "2026-01-01",
+      "lastRecordAt": "2026-01-04T10:00:00+08:00",
+      "totalDays": 357
+    },
+    "coverage": {
+      "firstSnapshotAt": "2026-01-01T14:00:00+08:00"
+    },
+    "provenance": {
+      "algorithmVersion": "annual-observation-v4.5.4"
+    }
+  }
+}

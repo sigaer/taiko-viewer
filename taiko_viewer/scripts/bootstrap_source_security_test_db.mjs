@@ -35,15 +35,12 @@ async function main(){
   try{
     await guard();
     console.log(JSON.stringify({database,guard:'SELECT DATABASE() + isolated datadir + mutation opt-in verified'}));
-    globalThis.useRuntimeConfig=()=>({dbHost:process.env.TAIKO_DB_HOST,dbPort:Number(process.env.TAIKO_DB_PORT),dbUser:process.env.TAIKO_DB_USER,dbPassword:process.env.TAIKO_DB_PASSWORD,dbName:database});
     const hook=installSchemaModuleLoader();
-    let account;
     try {
-      account=await import('../server/utils/account-db.ts');
-      const {initializeAccountSchema}=await import('../server/utils/account-schema-bootstrap.ts');
-      await initializeAccountSchema();
+      const {initializeAccountSchema}=await import('./mysql/account-schema-bootstrap.ts');
+      await initializeAccountSchema(db);
       console.log(JSON.stringify({bootstrap:'explicit complete',seedRows:0,runtimeSchemaDdl:false}));
-    } finally { await account?.closeAccountDb();hook.deregister();delete globalThis.useRuntimeConfig; }
+    } finally { hook.deregister(); }
   }finally{await db.end();}
 }
 main().catch(error=>{

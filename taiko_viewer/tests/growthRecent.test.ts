@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { GrowthObservation } from "../server/services/growth-history/evidence.ts";
 import { selectRecentObservationWindow } from "../server/services/growth-recent/boundary.ts";
 import { GROWTH_RECENT_ALGORITHM_VERSION, type RecentCursor } from "../server/services/growth-recent/store.ts";
-import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "../server/services/growth-recent/schema.ts";
+import { GROWTH_RECENT_CURSOR_TABLE_SQL } from "../scripts/mysql/growth-recent/schema.ts";
 
 const observation = (token: string, level: "L0" | "L1" = "L1", excludedReason: GrowthObservation["excludedReason"] = level === "L1" ? null : "import"): GrowthObservation => ({
   token: token.repeat(64),

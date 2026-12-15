@@ -53,7 +53,7 @@ os.execv(${JSON.stringify(installed)},[${JSON.stringify(installed)}]+args)
 export async function seed(db){
  await guard(db);
  await db.execute("INSERT INTO forum_sections(slug,name,description,icon,accent_color,sort_order) VALUES ('rc-test','RC synthetic','Synthetic QA','chat','#123456',1)");
- for(const sql of (await import('../../server/services/oidc/schema.ts')).OIDC_TABLES)await db.execute(sql);
+ for(const sql of (await import('../mysql/oidc/schema.ts')).OIDC_TABLES)await db.execute(sql);
  // Same minimal source table as the existing SQL fixtures; no production migrations.
  await db.execute(`CREATE TABLE IF NOT EXISTS taiko_manual_accounts (taiko_id VARCHAR(25) PRIMARY KEY,nickname VARCHAR(100),bot_identity_key VARCHAR(128),created_by VARCHAR(32),created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
  await db.execute("INSERT INTO web_taiko_bindings(user_id,taiko_id,source,is_current,verified_title) VALUES (?,?,'wahlap',1,'RC synthetic')",[account,identity]);

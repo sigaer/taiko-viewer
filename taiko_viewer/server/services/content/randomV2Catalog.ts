@@ -6,12 +6,12 @@ import {
   type Simulation,
   type Field,
 } from "../../../types/random-v2-rating.ts";
-import type { readRandomV2Files } from "./randomV2Files.ts";
+import type { parseRandomV2 } from "./randomV2Files.ts";
 import { v2ChartIdentity } from "./v2ConstantsModel.ts";
 import { buildSongIdentityMap, canonicalSongId } from "../../domain/catalog-identity.ts";
 
 export function joinExperiment(
-  data: Awaited<ReturnType<typeof readRandomV2Files>>,
+  data: Awaited<ReturnType<typeof parseRandomV2>>,
   rows: V2ConstantsItem[],
   songs: SongCatalogItem[],
 ) {

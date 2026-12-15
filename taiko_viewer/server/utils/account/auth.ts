@@ -1,3 +1,4 @@
+import { recordDailyActivity } from "../../services/user-activity/daily-activity.ts";
 import { product } from "../../infrastructure/da2/product.ts";
 import { createAccountSession, setAccountSessionCookie } from "./session";
 import type { H3Event } from "h3";
@@ -107,7 +108,7 @@ export const getAccountUserFromEvent = async (event: H3Event) => {
   }
   const row = await identity.session(token);
   if (!row) deleteCookie(event, SESSION_COOKIE_NAME, { path: "/" });
-  else await product.recordActivity(row.id).catch(() => false);
+  else await recordDailyActivity(product, row.id);
   return row;
 };
 

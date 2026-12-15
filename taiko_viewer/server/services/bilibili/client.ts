@@ -4,7 +4,7 @@ import {
   DYNAMIC_FEATURES
 } from "./constants";
 import { getCachedDynamic, setCachedDynamic } from "./cache";
-import { getBilibiliAuthCookieHeader, hasBilibiliLoginSession } from "./session";
+import { getBilibiliAuthCookieHeader, readBilibiliSession } from "./session";
 import { bilibiliFetch } from "./fetch";
 import { signWbiParams } from "./wbi";
 
@@ -33,7 +33,8 @@ const buildFeedUrl = async (uid: string, useLoginApi: boolean) => {
 };
 
 export const fetchSpaceDynamics = async (uid: string) => {
-  const useLoginApi = await hasBilibiliLoginSession();
+  const session = await readBilibiliSession();
+  const useLoginApi = session.authenticated;
   const cacheKey = `dynamic:${uid}:${useLoginApi ? "login" : "guest"}`;
   const cached = getCachedDynamic<unknown>(cacheKey);
   if (cached) {
@@ -41,7 +42,7 @@ export const fetchSpaceDynamics = async (uid: string) => {
   }
 
   const targetUrl = await buildFeedUrl(uid, useLoginApi);
-  const cookieHeader = await getBilibiliAuthCookieHeader();
+  const cookieHeader = await getBilibiliAuthCookieHeader(session);
 
   const response = await bilibiliFetch(targetUrl, {
     headers: {

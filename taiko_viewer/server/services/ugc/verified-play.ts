@@ -1,4 +1,3 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import type { LegacyScoreRecord as UserdataSong } from "../../domain/score-read-contract.ts";
 import { getCurrentBindingRow, readUserdata } from "../../internal/account/shared";
 import { hasLegacyScoreEvidence } from "@sakura-taiko/contract";
@@ -30,7 +29,7 @@ export const hasVerifiedPlayForChart = async (userId: number, chart: ResolvedUgc
       chart.difficultyCode
     );
   } catch (error) {
-    if (postgresMode() && (error as {statusCode?:number})?.statusCode !== 404) throw error;
+    if ((error as {statusCode?:number})?.statusCode !== 404) throw error;
     return false;
   }
 };

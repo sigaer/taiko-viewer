@@ -8,8 +8,8 @@ import {once} from 'node:events';
 import {mkdir,mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {createApp,createRouter,toNodeListener,defineEventHandler} from 'h3';
 import {installGoalSqlRuntime} from './fixtures/goalSqlRuntime.mjs';
-import {inspectGoalSchema,auditGoalOrphans} from '../server/services/goals/audit.ts';
-import {deleteUserWithGoals} from '../server/services/goals/lifecycle.ts';
+import {inspectGoalSchema,auditGoalOrphans} from '../scripts/mysql/goals/audit.ts';
+import {deleteUserWithGoals} from '../scripts/mysql/goals/lifecycle.ts';
 for(const key of ['TAIKO_DB_HOST','TAIKO_DB_USER','TAIKO_DB_NAME'])assert.ok(process.env[key]);
 const db=mysql.createPool({host:process.env.TAIKO_DB_HOST,port:Number(process.env.TAIKO_DB_PORT||3306),user:process.env.TAIKO_DB_USER,password:process.env.TAIKO_DB_PASSWORD,database:process.env.TAIKO_DB_NAME,connectionLimit:1});
 try{const [[identity]]=await db.query('SELECT DATABASE() AS name');assert.ok(identity.name.endsWith('_test'));assert.equal(process.env.TAIKO_ALLOW_TEST_DB_MUTATION,'1');const schema=await inspectGoalSchema(db);assert.ok(schema.exists);assert.deepEqual(schema.errors,[])}catch(e){await db.end();throw e}

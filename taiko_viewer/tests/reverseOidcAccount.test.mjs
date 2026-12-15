@@ -25,16 +25,14 @@ test("scopes never leak email outside email consent, or unverified email", () =>
   assert.deepEqual(projectViewerOidcClaims({ ...row, email:"invalid" }, "openid email"), { sub:row.id, email_verified:false });
 });
 
-test("findAccount accepts only an exact DB CAST decimal, not a rounded JS ID", async () => {
+test("findAccount accepts only an exact PostgreSQL decimal, not a rounded JS ID", async () => {
   let calls = 0;
   const account = {id:"9007199254740993",username:"player",email:"u@example.test",email_verified:1};
-  const db = { async execute(sql,args){
+  const db = { async oidcSubject(sub,issuer) {
     calls++;
-    assert.match(sql,/CAST\(a.id AS CHAR\)/);
-    assert.deepEqual(args,[OURTAIKO_IDENTITY_ISSUER,account.id]);
-    assert.match(sql,/i.user_id=a.id AND i.issuer=\?/);
-    assert.doesNotMatch(sql,/remote_link_status\s*=/);
-    return [[account],[]];
+    assert.equal(issuer,OURTAIKO_IDENTITY_ISSUER);
+    assert.equal(sub,account.id);
+    return account;
   }};
   assert.equal(await findViewerOidcAccount(db, 9007199254740993n),undefined);
   assert.equal(calls,0);
@@ -42,7 +40,7 @@ test("findAccount accepts only an exact DB CAST decimal, not a rounded JS ID", a
   assert.equal(found.accountId,account.id);
   assert.deepEqual(await found.claims("id_token","openid"),{sub:account.id});
   assert.equal(calls,1);
-  const wrong = { execute:async()=>[[{...account,id:"9007199254740992"}],[]] };
+  const wrong = { oidcSubject:async()=>({...account,id:"9007199254740992"}) };
   assert.equal(await findViewerOidcAccount(wrong,account.id),undefined);
 });
 

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
-import { deleteBindingsWithGoals, deleteUserWithGoals } from '../server/services/goals/lifecycle.ts';
-import { auditGoalOrphans, inspectGoalSchema } from '../server/services/goals/audit.ts';
+import { deleteBindingsWithGoals, deleteUserWithGoals } from '../scripts/mysql/goals/lifecycle.ts';
+import { auditGoalOrphans, inspectGoalSchema } from '../scripts/mysql/goals/audit.ts';
 import { randomUUID } from 'node:crypto';
-import { GOAL_TABLE_SQL } from '../server/services/goals/schema.ts';
+import { GOAL_TABLE_SQL } from '../scripts/mysql/goals/schema.ts';
 import { mutateGoal, readActiveGoal } from '../server/services/goals/store.ts';
 import { goalBaseline, goalTarget } from '../utils/playerGoal.ts';
 import type { PlayerGoal } from '../types/player-goal.ts';

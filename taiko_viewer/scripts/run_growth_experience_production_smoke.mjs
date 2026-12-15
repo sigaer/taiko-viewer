@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import mysql from 'mysql2/promise';
 import { chromium } from 'playwright-core';
 import { authoritativeFixture } from '../tests/fixtures/goalAuthoritative.mjs';
-import { deleteUserWithGoals } from '../server/services/goals/lifecycle.ts';
+import { deleteUserWithGoals } from './mysql/goals/lifecycle.ts';
 import { monitorAcceptanceResources } from '../tests/fixtures/goalAcceptanceResources.mjs';
 
 assert.equal(process.env.TAIKO_ALLOW_GROWTH_EXPERIENCE_PRODUCTION_SMOKE, '1');

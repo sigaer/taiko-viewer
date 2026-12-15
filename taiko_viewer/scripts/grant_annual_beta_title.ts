@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { openAccountTitleDb } from "./account_title_db.mjs";
-import { grantAnnualBetaTitle, normalizeRoster, rosterHash, ANNUAL_BETA_TITLE_SOURCE } from "../server/services/account-titles/annual-beta-grant.ts";
+import { grantAnnualBetaTitle, normalizeRoster, rosterHash, ANNUAL_BETA_TITLE_SOURCE } from "./mysql/account-titles/annual-beta-grant.ts";
 import { ANNUAL_BETA_TITLE } from "../server/services/account-titles/repository.ts";
 
 // Recipient identities stay in a private reviewed manifest, never in Git.

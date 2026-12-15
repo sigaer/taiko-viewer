@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import mysql, { type Connection } from "mysql2/promise";
-import { UGC_CREATE_TABLE_STATEMENTS, UGC_DROP_TABLE_STATEMENTS, UGC_TABLE_NAMES } from "../server/services/ugc/schema.ts";
+import { UGC_CREATE_TABLE_STATEMENTS, UGC_DROP_TABLE_STATEMENTS, UGC_TABLE_NAMES } from "./mysql/ugc/schema.ts";
 
 const args = new Set(process.argv.slice(2));
 const action = args.has("--up") ? "up" : args.has("--down") ? "down" : "dry-run";

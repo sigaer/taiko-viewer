@@ -1,5 +1,3 @@
-import type { Pool, RowDataPacket } from "mysql2/promise";
-
 export type UserCountSnapshot = {
   viewerUsers: Array<{ id: string }>;
   viewerBindings: Array<{ user_id: string; taiko_id: string; source: string | null }>;
@@ -100,27 +98,3 @@ export const countAdminUsers = (snapshot: UserCountSnapshot) => {
 /** Use one read-only snapshot for all populations; never query credentials or
  * use verified QQ identity links to change this game-ID-based metric.
  */
-export const readAdminUserCounts = async (db: Pick<Pool, "getConnection">) => {
-  const connection = await db.getConnection();
-  try {
-    await connection.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
-    await connection.query("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY");
-    const [viewerUsers] = await connection.query<(RowDataPacket & UserCountSnapshot["viewerUsers"][number])[]>(
-      "SELECT CAST(id AS CHAR) AS id FROM web_user_accounts"
-    );
-    const [viewerBindings] = await connection.query<(RowDataPacket & UserCountSnapshot["viewerBindings"][number])[]>(
-      "SELECT CAST(user_id AS CHAR) AS user_id, taiko_id, source FROM web_taiko_bindings"
-    );
-    const [botBindings] = await connection.query<(RowDataPacket & UserCountSnapshot["botBindings"][number])[]>(
-      "SELECT qq, id, source FROM bind"
-    );
-    const result = countAdminUsers({ viewerUsers, viewerBindings, botBindings });
-    await connection.commit();
-    return result;
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
-  }
-};

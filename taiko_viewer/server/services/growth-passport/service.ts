@@ -1,10 +1,11 @@
+import { getDomainScoreReader } from "../taiko-domain/read.ts";
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity";
 import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
 import { withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { performance } from "node:perf_hooks";
 import { createError } from "h3";
 import { productStore } from "../../utils/account-db.ts";
-import { getCurrentBindingRow, getRuntimePaths } from "../../internal/account/shared.ts";
+import { getCurrentBindingRow } from "../../internal/account/shared.ts";
 import { getPlayerGrowthOverview } from "../account/growth.ts";
 import { getGrowthHistory } from "../growth-history/service.ts";
 import { createGrowthScoreEvidenceRequest, loadGrowthScoreEvidence } from "../growth-history/evidence.ts";
@@ -43,7 +44,7 @@ export async function getSkillPassport(userId: number, range: SkillPassportRange
     const measurementsPromise = Promise.all([
       readDailyGrowthMeasurements(db, userId, Number(initialBinding.id), sharedRange.fromUtc, sharedRange.toExclusiveUtc),
       readGrowthMeasurementCoverage(db, userId, Number(initialBinding.id)),
-      readDailyAbilityArchive(getRuntimePaths().userdataDir, initialBinding.taiko_id, userId, Number(initialBinding.id), sharedRange.from, sharedRange.to)
+      readDailyAbilityArchive(getDomainScoreReader(), initialBinding.taiko_id, userId, Number(initialBinding.id), sharedRange.from, sharedRange.to)
     ]).then(result => {
       measurementQueryMs = performance.now() - measurementStartedAt;
       return result;
@@ -90,4 +91,3 @@ export async function getSkillPassport(userId: number, range: SkillPassportRange
   });
 
 }
-

@@ -1,7 +1,7 @@
 {
   "name": "taiko",
   "private": true,
-  "version": "1.28.23",
+  "version": "1.28.24",
   "type": "module",
   "scripts": {
     "test:da2": "node --test tests/da2Viewer.test.mjs",
@@ -103,7 +103,6 @@
     "element-plus": "^2.9.0",
     "fflate": "^0.8.3",
     "gsap": "^3.15.0",
-    "mysql2": "^3.19.0",
     "nodemailer": "^8.0.1",
     "nuxt": "3.21.11",
     "oidc-provider": "9.13.3",
@@ -121,6 +120,7 @@
     "@types/three": "0.180.0",
     "@vite-pwa/nuxt": "^1.1.1",
     "jose": "^6.2.15",
+    "mysql2": "^3.19.0",
     "typescript": "~5.6.2"
   }
 }

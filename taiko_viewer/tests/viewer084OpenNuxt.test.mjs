@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir,open,rename,unlink} from 'node:fs/promises';import {resolve} from 'node:path';import {spawn,execFileSync} from 'node:child_process';import {once} from 'node:events';import {createServer} from 'node:net';import {scryptSync,randomBytes,createHash} from 'node:crypto';import mysql from 'mysql2/promise';import {chromium} from 'playwright-core';
-import {DEVELOPER_API_V1_TABLES} from '../server/infrastructure/developer-api-v1/schema.ts';
+import {DEVELOPER_API_V1_TABLES} from '../scripts/mysql/developer-api-v1/schema.ts';
 const O='/home/sigaer/taiko/qa-vault/evidence/viewer084-user-closeout-20261017',sha=x=>createHash('sha256').update(x).digest('hex'),pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(f,label,ms=15000){const end=Date.now()+ms;while(Date.now()<end){if(await f())return;await pause(60);}throw Error('TIMEOUT_'+label);}
 test('0.84 open My Taiko and approved developer global scores real Nuxt',{timeout:210000},async()=>{
@@ -44,7 +44,7 @@ test('0.84 open My Taiko and approved developer global scores real Nuxt',{timeou
   const key=()=> 'svd_'+randomBytes(24).toString('hex'),token=key(),granular=key();
   const [issued]=await db.execute("INSERT INTO web_developer_tokens(user_id,application_id,token_hash,token_mask,status) VALUES(?,?,?,?,'active')",[D,app.insertId,sha(token),'controlled']);
   await db.execute("INSERT INTO web_developer_tokens(user_id,application_id,token_hash,token_mask,status) VALUES(?,?,?,?,'active')",[D,app.insertId,sha(granular),'controlled']);
-  const {grantApprovedDeveloperScores}=await import('../server/infrastructure/account/approved-developer-scores.ts');
+  const {grantApprovedDeveloperScores}=await import('../scripts/mysql/account/approved-developer-scores.ts');
   const connection=await db.getConnection();try{await connection.beginTransaction();await grantApprovedDeveloperScores(connection,issued.insertId,D);await connection.commit();}finally{connection.release();}
   const auditBefore=(await db.query('SELECT COUNT(*) n FROM taiko_source_service_grant_audit'))[0][0].n;
   const idem=await db.getConnection();try{await idem.beginTransaction();check('global provisioning is idempotent',(await grantApprovedDeveloperScores(idem,issued.insertId,D)).action==='unchanged');await idem.commit();}finally{idem.release();}

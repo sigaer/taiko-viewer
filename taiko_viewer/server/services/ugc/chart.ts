@@ -1,24 +1,13 @@
 import { publishedId } from '../../infrastructure/da2/catalog.ts';
 import { createError } from 'h3';
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { lookupChart } from '../../infrastructure/da2/community.ts';
 import type { ChartDifficultyCode, ChartUgcStatus } from "../../../types/ugc";
 import { isChartDifficultyCode } from "./constants";
-import { ensureUgcSchema, getUgcDb, type UgcDbRow } from "../../utils/ugc-db";
 
 export type ResolvedUgcChart = {
   chartId: number;
   songId: number;
   difficultyCode: ChartDifficultyCode;
-  sourceKey: string;
-  catalogRevision: string;
-  status: ChartUgcStatus;
-};
-
-type ChartRow = {
-  chartId: number;
-  songId: number;
-  difficultyCode: number;
   sourceKey: string;
   catalogRevision: string;
   status: ChartUgcStatus;
@@ -43,8 +32,8 @@ export const resolveChart = async (
 ): Promise<ResolvedUgcChart> => {
   const { songId, difficultyCode } = assertChartLookupInput(songIdInput, difficultyInput);
   // An old song ID can have its own chart and comments. Never shadow that row.
-  let row = postgresMode() ? await lookupChart(songId,difficultyCode) : await readChartRow(songId,difficultyCode);
-  if (!row && postgresMode()) {
+  let row = await lookupChart(songId,difficultyCode);
+  if (!row) {
     const id = await publishedId(songId);
     if (id !== songId) row = await lookupChart(id,difficultyCode);
   }
@@ -61,18 +50,3 @@ export const resolveChart = async (
     status: row.status
   };
 };
-
-async function readChartRow(songId:number,difficultyCode:number) {
-  await ensureUgcSchema();
-  const db = getUgcDb();
-  const [rows] = await db.execute<UgcDbRow<ChartRow>[]>(
-    `SELECT chart_id AS chartId, song_id AS songId, difficulty_code AS difficultyCode,
-            source_key AS sourceKey, catalog_revision AS catalogRevision, status
-       FROM ugc_charts
-      WHERE song_id = ? AND difficulty_code = ?
-      ORDER BY chart_id ASC
-      LIMIT 1`,
-    [songId, difficultyCode]
-  );
-  return rows[0];
-}

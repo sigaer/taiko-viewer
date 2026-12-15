@@ -59,10 +59,10 @@ export const product = {
         WHERE run_id=${run} AND user_id=${numericId(userId)} AND status='active'`;
     });
   },
-  recordActivity(userId: number) {
+  recordActivity(userId: number, day: string) {
     return transaction('product', async (sql, run) => {
       await sql`INSERT INTO product.web_user_daily_activity(run_id,day,user_id)
-        VALUES (${run},current_date,${numericId(userId)}) ON CONFLICT DO NOTHING`;
+        VALUES (${run},${day}::date,${numericId(userId)}) ON CONFLICT DO NOTHING`;
     });
   },
 };

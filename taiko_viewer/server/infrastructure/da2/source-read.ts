@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createError, getCookie, getHeader, type H3Event } from 'h3';
-import { validateSourceServicePolicy, validSourceIdentity } from '../account/source-service-schema.ts';
+import { validateSourceServicePolicy, validSourceIdentity } from '../account/source-service-policy.ts';
 import { currentScoreScope, withDomainScoreRead } from '../../services/taiko-domain/publication.ts';
 import { MANUAL_SOURCE_ID } from '../../internal/account/source-lifecycle.ts';
 import { PublicationUnavailableError } from '../taiko-publication/client.ts';

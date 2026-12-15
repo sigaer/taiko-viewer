@@ -1,15 +1,11 @@
-import { postgresMode } from '../infrastructure/da2/connection.ts';
 import { catalogManifest, openQuota } from '../infrastructure/da2/publication-catalog.ts';
 import { createHash } from "node:crypto";
 import { createReadStream, constants as fsConstants } from "node:fs";
-import { access, readFile, readdir, stat } from "node:fs/promises";
+import { access, readdir, stat } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { createError, getHeader, getRequestIP, setHeader, type H3Event } from "h3";
-import { getContentRuntimePaths } from "~/server/services/content/runtime";
 import { getDeveloperTokenRowByHash, readDeveloperBearerToken, touchDeveloperToken } from "~/server/internal/account/developer";
-import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import { getV2ConstantsCsvDataset } from "~/server/services/content/v2Constants";
-import {consumeOpenQuota} from '../infrastructure/account/open-quota.ts';
 
 type FileInfo = {
   filename: string;
@@ -34,28 +30,6 @@ const RESOURCE_FILES = {
 } as const;
 const ASSET_BUNDLE_FILE = "taiko-bot-assets.zip";
 
-const DATASET_PATH_RESOLVERS = {
-  song_data: () => getContentRuntimePaths().songDataPath,
-  song_alias: () => resolve(getContentRuntimePaths().repoRoot, "songs", "song_alias.json"),
-  rating_structured_with_ids: () => getContentRuntimePaths().ratingStructPath,
-  region_map: () => resolve(getContentRuntimePaths().repoRoot, "songs", "region_map.json"),
-  music_donda_list: () => resolve(getContentRuntimePaths().repoRoot, "songs", "music_donda_list.json"),
-  song_difficulty: () => resolve(getContentRuntimePaths().repoRoot, "songs", "song_difficulty.json"),
-  song_score: () => resolve(getContentRuntimePaths().repoRoot, "songs", "song_score.json"),
-  song_data_with_roll: () => getContentRuntimePaths().songDataPath,
-  taiko_goku_onis: () => resolve(getContentRuntimePaths().repoRoot, "songs", "taiko_goku_onis.json"),
-  constants_id_v2: () => resolve(getContentRuntimePaths().repoRoot, "songs", "constants_id_v2.csv"),
-  grade_dojo_nijiiro_2025_simple: () =>
-    resolve(getContentRuntimePaths().repoRoot, "songs", "grade_dojo_nijiiro_2025_simple.json"),
-  grade_dojo_nijiiro_history_simple: () =>
-    resolve(getContentRuntimePaths().repoRoot, "songs", "grade_dojo_nijiiro_history_simple.json"),
-  analyze_result_filtered: () => resolve(getContentRuntimePaths().repoRoot, "songs", "analyze_result_filtered.json"),
-  tja_note_counts: () => resolve(getContentRuntimePaths().repoRoot, "songs", "tja_note_counts.json"),
-  city: () => resolve(getContentRuntimePaths().repoRoot, "city.json"),
-  twso: () => resolve(getContentRuntimePaths().repoRoot, "songs", "twso_data.json")
-} as const;
-
-export type TaikoDatasetName = keyof typeof DATASET_PATH_RESOLVERS;
 export type TaikoResourceName = keyof typeof RESOURCE_FILES;
 
 const normalizeIpAddress = (value: string) => String(value || "").trim().replace(/^::ffff:/, "") || "unknown";
@@ -64,7 +38,7 @@ const getTaikoOpenConfig = () => {
   const runtimeConfig = useRuntimeConfig();
   return {
     resourceDir: String(
-      runtimeConfig.taikoOpenResourceDir || process.env.TAIKO_OPEN_RESOURCE_DIR || "/home/sigaer/taiko-open-resources"
+      runtimeConfig.taikoOpenResourceDir || process.env.TAIKO_OPEN_RESOURCE_DIR || "/run/taiko-public/packages"
     ),
     dailyLimit: Math.max(
       1,
@@ -149,14 +123,7 @@ export const resolveTaikoV2ConstantsDataset = async () => {
       stale: dataset.stale
     };
   } catch (error) {
-    if (postgresMode()) throw error;
-    const filePath = DATASET_PATH_RESOLVERS.constants_id_v2();
-    await ensureReadableFile(filePath);
-    return {
-      body: await readFile(filePath),
-      info: await getFileInfo(filePath),
-      stale: true
-    };
+    throw error;
   }
 };
 
@@ -187,7 +154,7 @@ export const enforceTaikoOpenQuota = async (
   apiName: string,
   options: { requireDeveloperToken?: boolean } = {}
 ) => {
-  await ensureAccountSchema();
+
   const developerToken = await resolveDeveloperQuotaToken(event, Boolean(options.requireDeveloperToken));
   const requestIp = normalizeIpAddress(
     getRequestIP(event, { xForwardedFor: true }) || event.node.req.socket.remoteAddress || "unknown"
@@ -196,8 +163,7 @@ export const enforceTaikoOpenQuota = async (
   const config = getTaikoOpenConfig();
   const limit = developerToken ? config.developerDailyLimit : config.dailyLimit;
   const dayKey = getUsageDayKey();
-  const nextCount=postgresMode() ? await openQuota(quotaSubject,apiName,limit)
-      : await consumeOpenQuota(getAccountDb(),quotaSubject,apiName,dayKey,limit);
+  const nextCount=await openQuota(quotaSubject,apiName,limit);
   if (nextCount===0) {
     throw createError({ statusCode: 429, statusMessage: `当日请求次数已达上限（${limit}）` });
   }
@@ -205,16 +171,6 @@ export const enforceTaikoOpenQuota = async (
   setHeader(event, "X-Taiko-Api-Remaining", String(Math.max(0, limit - nextCount)));
   setHeader(event, "X-Taiko-Api-Day", dayKey);
   return { requestIp, limit, requestCount: nextCount, developerToken };
-};
-
-export const resolveTaikoDatasetFile = async (name: string) => {
-  const resolver = DATASET_PATH_RESOLVERS[name as TaikoDatasetName];
-  if (!resolver) {
-    throw createError({ statusCode: 400, statusMessage: `不支持的数据集：${name}` });
-  }
-  const filePath = resolver();
-  await ensureReadableFile(filePath);
-  return { filePath, name: name as TaikoDatasetName };
 };
 
 export const resolveTaikoResourceFile = async (name: string) => {
@@ -240,36 +196,16 @@ export const resolveTaikoAssetBundleFile = async () => {
 
 export const buildTaikoOpenManifest = async (event: H3Event) => {
   const origin = buildViewerOrigin(event);
-  const datasets: Record<string, Record<string, string | number>> = postgresMode() ? await catalogManifest(origin) : {};
-  for (const [name, resolver] of Object.entries(DATASET_PATH_RESOLVERS)) {
-    if (name === "constants_id_v2") {
-      const { info, stale } = await resolveTaikoV2ConstantsDataset();
-      datasets[name] = {
-        filename: info.filename,
-        size: info.size,
-        sha256: info.sha256,
-        updatedAt: info.updatedAt,
-        url: `${origin}/api/taiko/data/${name}`,
-        stale: stale ? 1 : 0
-      };
-      continue;
-    }
-    if (postgresMode()) continue;
-    const filePath = resolver();
-    try {
-      await ensureReadableFile(filePath);
-      const info = await getFileInfo(filePath);
-      datasets[name] = {
-        filename: info.filename,
-        size: info.size,
-        sha256: info.sha256,
-        updatedAt: info.updatedAt,
-        url: `${origin}/api/taiko/data/${name}`
-      };
-    } catch {
-      // Skip missing optional file.
-    }
-  }
+  const datasets: Record<string, Record<string, string | number>> = await catalogManifest(origin);
+  const { info, stale } = await resolveTaikoV2ConstantsDataset();
+  datasets.constants_id_v2 = {
+    filename: info.filename,
+    size: info.size,
+    sha256: info.sha256,
+    updatedAt: info.updatedAt,
+    url: `${origin}/api/taiko/data/constants_id_v2`,
+    stale: stale ? 1 : 0
+  };
 
   const resources: Record<string, Record<string, string | number>> = {};
   for (const [name, filename] of Object.entries(RESOURCE_FILES)) {

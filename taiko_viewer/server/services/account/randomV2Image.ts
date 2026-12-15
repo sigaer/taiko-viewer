@@ -2,8 +2,6 @@ import { createError } from "h3";
 import type { LegacyScorePayload } from "../../domain/score-read-contract";
 import type { rankRandomPlays } from "./randomV2Calculation";
 import { computeChannel } from "../../infrastructure/da2/compute-channel.ts";
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
-import { runPythonImage } from "./charts";
 
 type Ranking = ReturnType<typeof rankRandomPlays>;
 
@@ -36,30 +34,15 @@ export async function renderRandomB20(ranking: Ranking, profile: LegacyScorePayl
   if (rendering) throw createError({ statusCode: 503, statusMessage: "B20 renderer busy" });
   rendering = true;
   try {
-    if (postgresMode()) {
-      const { experimental, sameSampleOriginal } = ranking.result;
-      return await computeChannel("chart", [
-        sourceId, "random-b20", capturedAt,
-        JSON.stringify([experimental.rating, experimental.dimensions]),
-        JSON.stringify([sameSampleOriginal.rating, sameSampleOriginal.dimensions]),
-        String(ranking.winners.length),
-        ...ranking.winners.map(encodeCard),
-        ...ranking.originalTop.map(p => JSON.stringify([p.songId, p.level, p.rating]))
-      ]);
-    }
-    const source = await useStorage("assets:server").getItemRaw("random_v2_b20.py");
-    if (!source) throw new Error("Missing B20 renderer");
-    const script = typeof source === "string" ? source : Buffer.from(source).toString("utf8");
-    const costume = (profile?.gameCostume ?? {}) as Record<string, unknown>;
-    const input = {
-      entries: ranking.winners.map(cardEntry),
-      costume: { ...costume, mydon_name: profile?.mydon_name || costume.mydon_name || "" },
-      experimental: ranking.result.experimental,
-      original: ranking.result.sameSampleOriginal,
-      originalTop: ranking.originalTop.map(p => [p.songId, p.level, p.rating]),
-      capturedAt
-    };
-    return await runPythonImage(script, [], JSON.stringify(input));
+    const { experimental, sameSampleOriginal } = ranking.result;
+    return await computeChannel("chart", [
+      sourceId, "random-b20", capturedAt,
+      JSON.stringify([experimental.rating, experimental.dimensions]),
+      JSON.stringify([sameSampleOriginal.rating, sameSampleOriginal.dimensions]),
+      String(ranking.winners.length),
+      ...ranking.winners.map(encodeCard),
+      ...ranking.originalTop.map(p => JSON.stringify([p.songId, p.level, p.rating]))
+    ]);
   } finally {
     rendering = false;
   }

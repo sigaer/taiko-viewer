@@ -1,13 +1,13 @@
 import {createError} from 'h3';
 import {transaction} from './connection.ts';
 
-export async function drawGuessSnapshot() {
+export async function drawGuessSnapshot<RecordType>() {
   return transaction('control', async (sql,run)=>{
     const [game]=await sql`SELECT next_id,revision,(SELECT count(*) FROM jsonb_object_keys(players)) AS players,
       coalesce((SELECT jsonb_agg(record ORDER BY id) FROM control.draw_guess_record WHERE run_id=${run}),'[]'::jsonb) AS records
       FROM control.draw_guess_game WHERE run_id=${run}`;
     if (!game || !Array.isArray(game.records)) throw Error('Missing draw-guess data');
-    return {records:game.records, revision:String(game.revision), next_id:game.next_id, players:Number(game.players)};
+    return {records:game.records as RecordType[], revision:String(game.revision), next_id:game.next_id, players:Number(game.players)};
   });
 }
 

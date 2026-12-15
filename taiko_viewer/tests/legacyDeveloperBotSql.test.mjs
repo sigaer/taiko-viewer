@@ -12,7 +12,7 @@ test('approved legacy Developer token serves foreign Bot users without grants; r
   const [developer] = await c.pool.execute('INSERT INTO web_user_accounts(username,email,password_hash,email_verified) VALUES (?,?,?,1)', ['bot-'+tag, tag+'@example.test', 'synthetic']);
   const [application] = await c.pool.execute("INSERT INTO web_developer_applications(user_id,reply_email,reason,status) VALUES (?,'bot@example.test','isolated bot deployment','approved')", [developer.insertId]);
   const clientId='clt_'+randomBytes(16).toString('hex'),playerId='plr_'+randomBytes(16).toString('hex');
-  const {DEVELOPER_API_V1_TABLES}=await import('../server/infrastructure/developer-api-v1/schema.ts');
+  const {DEVELOPER_API_V1_TABLES}=await import('../scripts/mysql/developer-api-v1/schema.ts');
   for(const ddl of DEVELOPER_API_V1_TABLES)await c.pool.execute(ddl);
   await c.pool.execute('INSERT INTO web_developer_api_clients(client_id,application_id,owner_user_id,display_name) VALUES (?,?,?,?)',[clientId,application.insertId,developer.insertId,'Synthetic Bot']);
   await c.pool.execute('INSERT INTO web_developer_api_resources(player_id,binding_id) VALUES (?,?)',[playerId,c.bindingId]);

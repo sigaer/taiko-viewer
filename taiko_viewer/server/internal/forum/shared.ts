@@ -2,25 +2,12 @@ import {mentionedUsers,notify} from '../../infrastructure/da2/forum-actions.ts';
 import {discussion} from '../../infrastructure/da2/discussion.ts';
 import { forumProfile, blockedAuthors } from '../../infrastructure/da2/discussion.ts';
 import { badges, marks, unread, interactionStats, relationship } from '../../infrastructure/da2/social.ts';
-import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {forum} from '../../infrastructure/da2/community.ts';
-import { readFileSync } from "node:fs";
 import type { H3Event } from "h3";
-import { createError, getHeader } from "h3";
-import OSS from "ali-oss";
+import { createError } from "h3";
+import { createOssClient, getOssRuntimeConfig } from "../../infrastructure/oss.ts";
 import sharp from "sharp";
-import type {
-  ForumContentBlock,
-  ForumNotificationType,
-  ForumPostFloor,
-  ForumPostReply,
-  ForumRole,
-  ForumSection,
-  ForumThreadCard,
-  ForumThreadSort,
-  ForumThreadType,
-  ForumUserBadge
-} from "~/types/forum";
+import type { ForumContentBlock, ForumNotificationType, ForumRole, ForumSection, ForumThreadCard, ForumThreadSort, ForumThreadType, ForumUserBadge } from "~/types/forum";
 import { getIndexedSongCatalog as getSongCatalog } from "~/server/services/content/songs";
 import { getSongCoverUrl } from "~/server/services/content/covers";
 import {
@@ -29,9 +16,7 @@ import {
   FORUM_THREAD_SORTS,
   FORUM_THREAD_TYPES
 } from "~/types/forum";
-import { type DbRow, getAccountDb } from "~/server/utils/account-db";
 import { getAccountTitlesMap } from "~/server/utils/account-titles";
-import { getAccountProfile } from "~/server/utils/account/profile";
 import { getAccountUserFromEvent, requireAccountUser } from "~/server/utils/account/auth";
 import { ensureForumSchema } from "~/server/utils/forum-db";
 import { FORUM_IMAGE_MAX_BYTES } from "~/utils/forum";
@@ -48,12 +33,6 @@ export const ALLOWED_IMAGE_MIME_TYPES = [
   "image/gif"
 ] as const;
 export const ALLOWED_IMAGE_FORMATS = new Set(["jpeg", "png", "webp", "gif"]);
-
-type AccountRow = {
-  id: number;
-  username: string;
-  avatar_url: string | null;
-};
 
 export type ForumProfileRow = {
   user_id: number;
@@ -174,43 +153,8 @@ export const ensureNonEmpty = (value: string, message: string) => {
   }
 };
 
-const getIniValue = (content: string, key: string) => {
-  const match = content.match(new RegExp(`^${key}\\s*=\\s*(.+)$`, "m"));
-  return match?.[1]?.trim() || "";
-};
-
-const loadOssutilFallback = () => {
-  try {
-    const content = readFileSync("/root/.ossutilconfig", "utf-8");
-    return {
-      endpoint: getIniValue(content, "endpoint"),
-      accessKeyId: getIniValue(content, "accessKeyID"),
-      accessKeySecret: getIniValue(content, "accessKeySecret")
-    };
-  } catch {
-    return {
-      endpoint: "",
-      accessKeyId: "",
-      accessKeySecret: ""
-    };
-  }
-};
-
-const getAvatarConfig = () => {
-  const runtimeConfig = useRuntimeConfig();
-  const fallback = loadOssutilFallback();
-  return {
-    endpoint: String(runtimeConfig.ossEndpoint || process.env.OSS_ENDPOINT || fallback.endpoint || ""),
-    region: String(runtimeConfig.ossRegion || process.env.OSS_REGION || ""),
-    bucket: String(runtimeConfig.ossBucket || process.env.OSS_BUCKET || "sigaer"),
-    accessKeyId: String(runtimeConfig.ossAccessKeyId || process.env.OSS_ACCESS_KEY_ID || fallback.accessKeyId || ""),
-    accessKeySecret: String(runtimeConfig.ossAccessKeySecret || process.env.OSS_ACCESS_KEY_SECRET || fallback.accessKeySecret || ""),
-    publicBaseUrl: String(runtimeConfig.ossPublicBaseUrl || process.env.OSS_PUBLIC_BASE_URL || "https://static.sakura-bot.cn")
-  };
-};
-
 export const requireConfiguredOss = () => {
-  const config = getAvatarConfig();
+  const config = getOssRuntimeConfig();
   if (!config.endpoint || !config.bucket || !config.accessKeyId || !config.accessKeySecret) {
     throw createError({
       statusCode: 500,
@@ -220,17 +164,7 @@ export const requireConfiguredOss = () => {
   return config;
 };
 
-export const getOssClient = () => {
-  const config = requireConfiguredOss();
-  return new OSS({
-    endpoint: config.endpoint,
-    region: config.region || undefined,
-    bucket: config.bucket,
-    accessKeyId: config.accessKeyId,
-    accessKeySecret: config.accessKeySecret,
-    secure: true
-  });
-};
+export const getOssClient = () => createOssClient(requireConfiguredOss());
 
 export const getDifficultyLabel = (difficultyType: number | null | undefined) => {
   switch (Number(difficultyType || 0)) {
@@ -420,25 +354,7 @@ export const extractMentions = (texts: string[]) => {
 };
 
 export const ensureForumProfile = async (userId: number) => {
-  if (postgresMode()) return forumProfile(userId);
-  await ensureForumSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<ForumProfileRow>[]>(
-    "SELECT * FROM forum_user_profiles WHERE user_id = ? LIMIT 1",
-    [userId]
-  );
-  if (rows.length) {
-    return rows[0];
-  }
-  const [countRows] = await db.execute<DbRow<{ total: number }>[]>(
-    "SELECT COUNT(*) AS total FROM forum_user_profiles"
-  );
-  const role: ForumRole = Number(countRows[0]?.total || 0) === 0 ? "admin" : "user";
-  await db.execute(
-    "INSERT INTO forum_user_profiles (user_id, role) VALUES (?, ?)",
-    [userId, role]
-  );
-  return { user_id: userId, role, record_history_enabled: 1 };
+  return forumProfile(userId);
 };
 
 export const getViewer = async (event: H3Event) => {
@@ -451,58 +367,22 @@ export const getViewer = async (event: H3Event) => {
 export const loadBlockedUserSet = async (userId?: number | null) => {
   const result = new Set<number>();
   if (!userId) return result;
-  if (postgresMode()) return blockedAuthors(userId);
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<{ blocked_user_id: number }>[]>(
-    "SELECT blocked_user_id FROM forum_user_blocks WHERE user_id = ?",
-    [userId]
-  );
-  for (const row of rows) {
-    result.add(row.blocked_user_id);
-  }
-  return result;
+  return blockedAuthors(userId);
 };
 
 export const loadThreadFavoriteSet = async (threadIds: number[], viewerUserId?: number | null) => {
   const result = new Set<number>();
   if (!viewerUserId || !threadIds.length) return result;
-  if (postgresMode()) return marks('favorite', viewerUserId, threadIds);
-  const placeholders = threadIds.map(() => "?").join(", ");
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<{ thread_id: number }>[]>(
-    `SELECT thread_id FROM forum_thread_favorites WHERE user_id = ? AND thread_id IN (${placeholders})`,
-    [viewerUserId, ...threadIds]
-  );
-  for (const row of rows) {
-    result.add(row.thread_id);
-  }
-  return result;
+  return marks('favorite', viewerUserId, threadIds);
 };
 
 export const loadBadgeMap = async (userIds: number[]) => {
-  if (!postgresMode()) await ensureForumSchema();
+
   const deduped = Array.from(new Set(userIds.filter((id) => Number.isFinite(id) && id > 0)));
   const fallback = new Map<number, ForumUserBadge>();
   if (!deduped.length) return fallback;
-  const placeholders = deduped.map(() => "?").join(", ");
-  const rows = postgresMode() ? await badges(deduped) : (await getAccountDb().execute<
-    DbRow<{
-      id: number;
-      username: string;
-      avatar_url: string | null;
-      role: ForumRole | null;
-      taiko_id: string | null;
-      verified_title: string | null;
-      verified_titleplate_id: number | null;
-    }>[]
-  >(
-    `SELECT a.id, a.username, a.avatar_url, p.role, b.taiko_id, b.verified_title, b.verified_titleplate_id
-     FROM web_user_accounts a
-     LEFT JOIN forum_user_profiles p ON p.user_id = a.id
-     LEFT JOIN web_taiko_bindings b ON b.user_id = a.id AND b.is_current = 1
-     WHERE a.id IN (${placeholders})`,
-    deduped
-  ))[0];
+
+  const rows = await badges(deduped);
   const titles = await getAccountTitlesMap(deduped);
   for (const row of rows) {
     const role = FORUM_ROLES.includes((row.role || "user") as ForumRole)
@@ -605,138 +485,29 @@ export const sanitizeThreadCard = async (
 export const loadThreadLikeSet = async (threadIds: number[], viewerUserId?: number | null) => {
   const result = new Set<number>();
   if (!viewerUserId || !threadIds.length) return result;
-  if (postgresMode()) return marks('thread', viewerUserId, threadIds);
-  const placeholders = threadIds.map(() => "?").join(", ");
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<{ thread_id: number }>[]>(
-    `SELECT thread_id FROM forum_thread_likes WHERE user_id = ? AND thread_id IN (${placeholders})`,
-    [viewerUserId, ...threadIds]
-  );
-  for (const row of rows) {
-    result.add(row.thread_id);
-  }
-  return result;
+  return marks('thread', viewerUserId, threadIds);
 };
 
 export const loadPostLikeSet = async (postIds: number[], viewerUserId?: number | null) => {
   const result = new Set<number>();
   if (!viewerUserId || !postIds.length) return result;
-  if (postgresMode()) return marks('post', viewerUserId, postIds);
-  const placeholders = postIds.map(() => "?").join(", ");
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<{ post_id: number }>[]>(
-    `SELECT post_id FROM forum_post_likes WHERE user_id = ? AND post_id IN (${placeholders})`,
-    [viewerUserId, ...postIds]
-  );
-  for (const row of rows) {
-    result.add(row.post_id);
-  }
-  return result;
-};
-
-export const getSectionBySlug = async (slug: string) => {
-  await ensureForumSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<SectionRow>[]>(
-    "SELECT * FROM forum_sections WHERE slug = ? LIMIT 1",
-    [slug]
-  );
-  return rows[0] || null;
+  return marks('post', viewerUserId, postIds);
 };
 
 export const getThreadRowById = async (threadId: number, viewerId?: number) => {
-  if (postgresMode()) return threadId>0 ? (await discussion(threadId,viewerId))?.row??null : null;
-  await ensureForumSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<ThreadRow>[]>(
-    `SELECT t.*, s.slug AS section_slug, s.name AS section_name, s.icon AS section_icon, s.accent_color AS section_accent_color
-     FROM forum_threads t
-     INNER JOIN forum_sections s ON s.id = t.section_id
-     WHERE t.id = ?
-     LIMIT 1`,
-    [threadId]
-  );
-  return rows[0] || null;
+  return threadId>0 ? (await discussion(threadId,viewerId))?.row??null : null;
 };
 
 export const countUnreadNotifications = async (userId: number) => {
-  if (postgresMode()) return unread(userId);
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<{ total: number }>[]>(
-    `SELECT COUNT(*) AS total
-     FROM forum_notifications n
-     WHERE n.user_id = ? AND n.is_read = 0
-       AND NOT EXISTS (
-         SELECT 1 FROM forum_user_blocks b
-         WHERE b.user_id = ? AND b.blocked_user_id = n.actor_user_id
-       )`,
-    [userId, userId]
-  );
-  return sanitizeInt(rows[0]?.total);
+  return unread(userId);
 };
 
 export const recordThreadHistory = async (userId: number, threadId: number) => {
-  if (postgresMode()) return forum.view(userId,threadId);
-  const profile = await ensureForumProfile(userId);
-  if (!Boolean(profile.record_history_enabled ?? 1)) {
-    return;
-  }
-  const db = getAccountDb();
-  await db.execute(
-    `INSERT INTO forum_thread_history (thread_id, user_id, viewed_at)
-     VALUES (?, ?, NOW())
-     ON DUPLICATE KEY UPDATE viewed_at = NOW()`,
-    [threadId, userId]
-  );
-  await db.execute(
-    `DELETE FROM forum_thread_history
-     WHERE user_id = ?
-       AND id NOT IN (
-         SELECT id FROM (
-           SELECT id
-           FROM forum_thread_history
-           WHERE user_id = ?
-           ORDER BY viewed_at DESC, id DESC
-           LIMIT 500
-         ) AS keep_rows
-       )`,
-    [userId, userId]
-  );
+  return forum.view(userId,threadId);
 };
 
 export const getUserInteractionStats = async (userId: number) => {
-  if (postgresMode()) return interactionStats(userId);
-  const db = getAccountDb();
-  const [rows] = await db.execute<
-    DbRow<{
-      threadCount: number;
-      repliedThreadCount: number;
-      favoriteCount: number;
-      historyCount: number;
-      followerCount: number;
-      followingCount: number;
-      blockedCount: number;
-    }>[]
-  >(
-    `SELECT
-        (SELECT COUNT(*) FROM forum_threads WHERE author_user_id = ? AND status = 'published') AS threadCount,
-        (SELECT COUNT(DISTINCT thread_id) FROM forum_posts WHERE author_user_id = ? AND status = 'published') AS repliedThreadCount,
-        (SELECT COUNT(*) FROM forum_thread_favorites WHERE user_id = ?) AS favoriteCount,
-        (SELECT COUNT(*) FROM forum_thread_history WHERE user_id = ?) AS historyCount,
-        (SELECT COUNT(*) FROM forum_user_follows WHERE followed_user_id = ?) AS followerCount,
-        (SELECT COUNT(*) FROM forum_user_follows WHERE follower_user_id = ?) AS followingCount,
-        (SELECT COUNT(*) FROM forum_user_blocks WHERE user_id = ?) AS blockedCount`,
-    [userId, userId, userId, userId, userId, userId, userId]
-  );
-  return {
-    threadCount: sanitizeInt(rows[0]?.threadCount),
-    repliedThreadCount: sanitizeInt(rows[0]?.repliedThreadCount),
-    favoriteCount: sanitizeInt(rows[0]?.favoriteCount),
-    historyCount: sanitizeInt(rows[0]?.historyCount),
-    followerCount: sanitizeInt(rows[0]?.followerCount),
-    followingCount: sanitizeInt(rows[0]?.followingCount),
-    blockedCount: sanitizeInt(rows[0]?.blockedCount)
-  };
+  return interactionStats(userId);
 };
 
 export const getRelationshipState = async (viewerUserId: number | null | undefined, targetUserId: number) => {
@@ -758,39 +529,7 @@ export const getRelationshipState = async (viewerUserId: number | null | undefin
       isBlockedBy: false
     };
   }
-  if (postgresMode()) return relationship(viewerUserId, targetUserId);
-  const db = getAccountDb();
-  const [rows] = await db.execute<
-    DbRow<{
-      isFollowing: number;
-      isFollowedBy: number;
-      isBlocked: number;
-      isBlockedBy: number;
-    }>[]
-  >(
-    `SELECT
-        EXISTS(SELECT 1 FROM forum_user_follows WHERE follower_user_id = ? AND followed_user_id = ?) AS isFollowing,
-        EXISTS(SELECT 1 FROM forum_user_follows WHERE follower_user_id = ? AND followed_user_id = ?) AS isFollowedBy,
-        EXISTS(SELECT 1 FROM forum_user_blocks WHERE user_id = ? AND blocked_user_id = ?) AS isBlocked,
-        EXISTS(SELECT 1 FROM forum_user_blocks WHERE user_id = ? AND blocked_user_id = ?) AS isBlockedBy`,
-    [
-      viewerUserId,
-      targetUserId,
-      targetUserId,
-      viewerUserId,
-      viewerUserId,
-      targetUserId,
-      targetUserId,
-      viewerUserId
-    ]
-  );
-  return {
-    isSelf: false,
-    isFollowing: Boolean(rows[0]?.isFollowing),
-    isFollowedBy: Boolean(rows[0]?.isFollowedBy),
-    isBlocked: Boolean(rows[0]?.isBlocked),
-    isBlockedBy: Boolean(rows[0]?.isBlockedBy)
-  };
+  return relationship(viewerUserId, targetUserId);
 };
 
 export const createNotification = async (payload: {
@@ -805,44 +544,8 @@ export const createNotification = async (payload: {
   postId?: number | null;
 }) => {
   if (!FORUM_NOTIFICATION_TYPES.includes(payload.type)) return;
-  if (postgresMode()) return notify({...payload,body:clipText(payload.body,255)})
+  return notify({...payload,body:clipText(payload.body,255)})
     .catch(()=>console.warn("[forum] 通知暂时无法写入"));
-  await ensureForumSchema();
-  const db = getAccountDb();
-  const [existingRows] = await db.execute<DbRow<{ id: number }>[]>(
-    `SELECT id FROM forum_notifications
-     WHERE user_id = ? AND actor_user_id <=> ? AND type = ? AND thread_id <=> ? AND post_id <=> ? AND title = ? AND body = ?
-       AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)
-     ORDER BY id DESC LIMIT 1`,
-    [
-      payload.userId,
-      payload.actorUserId || null,
-      payload.type,
-      payload.threadId || null,
-      payload.postId || null,
-      payload.title,
-      clipText(payload.body, 255)
-    ]
-  );
-  if (existingRows.length) {
-    return;
-  }
-  await db.execute(
-    `INSERT INTO forum_notifications
-      (user_id, actor_user_id, type, title, body, message_key, message_params_json, thread_id, post_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      payload.userId,
-      payload.actorUserId || null,
-      payload.type,
-      payload.title,
-      clipText(payload.body, 255),
-      payload.messageKey || null,
-      payload.messageParams ? JSON.stringify(payload.messageParams) : null,
-      payload.threadId || null,
-      payload.postId || null
-    ]
-  );
 };
 
 export const createMentionNotifications = async (payload: {
@@ -856,11 +559,7 @@ export const createMentionNotifications = async (payload: {
   postId?: number | null;
 }) => {
   if (!payload.usernames.length) return;
-  const rows = postgresMode()
-    ? await mentionedUsers(payload.usernames).catch(()=>{ console.warn("[forum] 提及对象读取失败"); return []; })
-    : (await getAccountDb().execute<DbRow<{ id: number; username: string }>[]>(
-        `SELECT id, username FROM web_user_accounts WHERE username IN (${payload.usernames.map(()=>"?").join(", ")})`,
-        payload.usernames))[0];
+  const rows = await mentionedUsers(payload.usernames).catch(()=>{ console.warn("[forum] 提及对象读取失败"); return []; });
   for (const row of rows) {
     if (row.id === payload.actorUserId) continue;
     await createNotification({

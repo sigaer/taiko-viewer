@@ -5,23 +5,14 @@ import type {
   V2ConstantsPayload,
   V2ConstantsSortKey
 } from "~/types/content";
-import { getSongCatalog, resolveCatalogSongId } from "./songs";
-import { getCatalogConstants } from "./catalogConstants";
-import { readPersistentCache, writePersistentCache } from "./persistentCache";
+import { getSongCatalog } from "./songs";
 import { getSongAliasIndex } from "./songAliases";
 import { findMatchedAlias, normalizeSearchText, songAliases } from "./songSearch";
 import { filterByConstantRange, normalizeConstantRange } from "~/utils/rework/constantQuery";
 
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { publishedConstants } from "../../infrastructure/da2/constants.ts";
-import { buildV2ConstantsRows, DIFFICULTY_ORDER, isRecord, type RemoteConstantsPayload } from "./v2ConstantsModel";
+import { DIFFICULTY_ORDER } from "./v2ConstantsModel";
 export { buildV2ConstantsRows } from "./v2ConstantsModel";
-
-type SourceSnapshot = {
-  payload: RemoteConstantsPayload;
-  fetchedAt: string;
-  expiresAt: number;
-};
 
 export type V2ConstantsCsvDataset = {
   body: string;
@@ -44,11 +35,6 @@ export type V2ConstantsQuery = {
   max?: unknown;
 };
 
-const SOURCE_CACHE_TTL_MS = 60 * 60 * 1000;
-const SOURCE_RETRY_DELAY_MS = 5 * 60 * 1000;
-const SOURCE_TIMEOUT_MS = 10 * 1000;
-const SOURCE_MAX_STALE_MS = 7 * 24 * 60 * 60 * 1000;
-const SOURCE_CACHE_KEY = "v2-constants";
 const DEFAULT_PAGE_SIZE = 50;
 const PAGE_SIZE_OPTIONS = new Set([25, 50, 100]);
 const DIFFICULTY_RANK = new Map(DIFFICULTY_ORDER.map((difficulty, index) => [difficulty, index]));
@@ -67,125 +53,17 @@ const SORT_KEYS = new Set<V2ConstantsSortKey>([
   "rhythm"
 ]);
 
-let sourceCache: SourceSnapshot | null = null;
-let sourceRefreshPromise: Promise<SourceSnapshot> | null = null;
-let sourceCacheLoadPromise: Promise<void> | null = null;
-let sourceRetryAt = 0;
-
-const fetchSourceSnapshot = async (): Promise<SourceSnapshot> => {
-  const runtimeConfig = useRuntimeConfig();
-  const sourceUrl = String(runtimeConfig.v2ConstantsUrl || "").trim();
-  if (!sourceUrl) {
-    throw new Error("V2 constants source URL is not configured");
-  }
-  const payload = await $fetch<RemoteConstantsPayload>(sourceUrl, {
-    timeout: SOURCE_TIMEOUT_MS,
-    retry: 0
-  });
-  if (!isRecord(payload) || !isRecord(payload[Object.keys(payload)[0]])) {
-    throw new Error("V2 constants source returned an invalid payload");
-  }
-  const snapshot = {
-    payload,
-    fetchedAt: new Date().toISOString(),
-    expiresAt: Date.now() + SOURCE_CACHE_TTL_MS
-  };
-  await writePersistentCache(SOURCE_CACHE_KEY, snapshot, snapshot.fetchedAt);
-  return snapshot;
-};
-
-const loadSourceCache = async () => {
-  if (sourceCache || sourceCacheLoadPromise) return sourceCacheLoadPromise;
-  sourceCacheLoadPromise = (async () => {
-    const cached = await readPersistentCache<SourceSnapshot>(SOURCE_CACHE_KEY);
-    if (!cached || !isRecord(cached.data?.payload)) return;
-    const fetchedAt = Date.parse(cached.data.fetchedAt || cached.savedAt);
-    if (!Number.isFinite(fetchedAt) || Date.now() - fetchedAt > SOURCE_MAX_STALE_MS) return;
-    sourceCache = {
-      payload: cached.data.payload,
-      fetchedAt: new Date(fetchedAt).toISOString(),
-      expiresAt: fetchedAt + SOURCE_CACHE_TTL_MS
-    };
-  })();
-  await sourceCacheLoadPromise;
-};
-
-const refreshSourceSnapshot = () => {
-  sourceRefreshPromise ||= fetchSourceSnapshot()
-    .then((snapshot) => {
-      sourceCache = snapshot;
-      sourceRetryAt = 0;
-      return snapshot;
-    })
-    .finally(() => {
-      sourceRefreshPromise = null;
-    });
-  return sourceRefreshPromise;
-};
-
-const getSourceSnapshot = async () => {
-  await loadSourceCache();
-  const now = Date.now();
-  if (sourceCache && sourceCache.expiresAt > now) {
-    return { snapshot: sourceCache, stale: false };
-  }
-  if (sourceCache) {
-    if (sourceRetryAt <= now) {
-      void refreshSourceSnapshot().catch(() => {
-        sourceRetryAt = Date.now() + SOURCE_RETRY_DELAY_MS;
-      });
-    }
-    return { snapshot: sourceCache, stale: true };
-  }
-  if (sourceRetryAt > now) {
-    throw createError({ statusCode: 502, statusMessage: "V2 定数数据源暂不可用" });
-  }
-
-  try {
-    const snapshot = await refreshSourceSnapshot();
-    return { snapshot, stale: false };
-  } catch (error) {
-    sourceRetryAt = now + SOURCE_RETRY_DELAY_MS;
-    throw createError({
-      statusCode: 502,
-      statusMessage: "V2 定数数据源暂不可用",
-      cause: error
-    });
-  }
-};
-
 const parsePositiveInteger = (value: unknown, fallback: number) => {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-let lastRows: { payload?: RemoteConstantsPayload; songs: SongCatalogItem[]; supplement: Awaited<ReturnType<typeof getCatalogConstants>>; rows: V2ConstantsItem[] } | undefined;
 export const getV2ConstantsRowsSnapshot = async () => {
-  if (postgresMode()) return publishedConstants();
-  const { default: consoleSupplement } = await import("~/assets/data/v2_console_constants.json");
-  const [source, localSongs, catalogSupplement] = await Promise.all([
-    getSourceSnapshot().catch(() => null),
-    getSongCatalog(),
-    getCatalogConstants()
-  ]);
-  const payload = source?.snapshot.payload;
-  if (!lastRows || lastRows.payload !== payload || lastRows.songs !== localSongs || lastRows.supplement !== catalogSupplement) {
-    lastRows = { payload, songs: localSongs, supplement: catalogSupplement,
-      rows: buildV2ConstantsRows(payload || {}, localSongs, consoleSupplement, catalogSupplement || undefined) };
-  }
-  return {
-    rows: lastRows.rows,
-    generatedAt: source?.snapshot.fetchedAt || catalogSupplement?.generatedAt || consoleSupplement.generatedAt,
-    fetchedAt: source?.snapshot.fetchedAt || "",
-    stale: source?.stale ?? true
-  };
+  return publishedConstants();
 };
 
 export const getSongV2ConstantsPayload = async (songId: number) => {
-  if (postgresMode()) return { items: (await publishedConstants(songId)).rows };
-  songId = await resolveCatalogSongId(songId);
-  const snapshot = await getV2ConstantsRowsSnapshot();
-  return { items: snapshot.rows.filter((row) => row.id === songId) };
+  return { items: (await publishedConstants(songId)).rows };
 };
 
 const escapeCsvCell = (value: unknown) => {

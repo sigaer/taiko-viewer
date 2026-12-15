@@ -1,5 +1,5 @@
 import mysql from "mysql2/promise";
-import { OIDC_TABLES } from "../server/services/oidc/schema.ts";
+import { OIDC_TABLES } from "./mysql/oidc/schema.ts";
 import { installSchemaModuleLoader } from "./schema_module_loader.mjs";
 
 // Explicit OIDC DDL only. Never migrate at startup or during requests.
@@ -34,7 +34,7 @@ try {
   } else if (!identity.name.endsWith("_test")) {
     throw Error("Actual isolated _test database required");
   }
-  const { schemaRequirement, validateSchemaTables } = await import("../server/utils/account-schema-runtime.ts");
+  const { schemaRequirement, validateSchemaTables } = await import("./mysql/account-schema-runtime.ts");
   if (apply) {
     for (const sql of OIDC_TABLES) await db.execute(sql);
     // Additive transaction context only; never rewrite identity mappings.

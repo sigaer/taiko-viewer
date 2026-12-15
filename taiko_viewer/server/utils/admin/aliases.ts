@@ -1,9 +1,7 @@
 import {editableDataset,publishDataset} from '../../infrastructure/da2/admin-catalog.ts';
-import { postgresMode, transaction } from '../../infrastructure/da2/connection.ts';
+import { transaction } from '../../infrastructure/da2/connection.ts';
 import { createError } from "h3";
-import { createAdminBackupSnapshot } from "./backup";
 import { recordCommittedAdminAction } from "./audit";
-import { getAdminManagedPaths, readJsonFile, readOptionalJsonFile, writeFileAtomic } from "./shared";
 import { exportAdminSongs } from "./songs";
 
 type SongAliasEntry = {
@@ -35,9 +33,7 @@ const toSongId = (value: unknown) => {
 };
 
 const readAliasEntries = async () => {
-  if (postgresMode()) return editableDataset<SongAliasEntry>("song_alias.json");
-  const { songAliasPath } = getAdminManagedPaths();
-  return readOptionalJsonFile<SongAliasEntry[]>(songAliasPath, []);
+  return editableDataset<SongAliasEntry>("song_alias.json");
 };
 
 const writeAliasEntries = async (
@@ -46,23 +42,8 @@ const writeAliasEntries = async (
   actor: { id: number; username: string },
   reason: string
 ) => {
-  if (postgresMode()) return publishDataset("song_alias.json",base,
+  return publishDataset("song_alias.json",base,
     [...nextEntries].sort((a,b)=>Number(a.id)-Number(b.id)),actor,reason);
-  const { songAliasPath } = getAdminManagedPaths();
-  await createAdminBackupSnapshot({
-    category: "mutations",
-    label: "song-alias",
-    reason,
-    actorId: String(actor.id),
-    actorName: actor.username,
-    sources: [
-      {
-        path: songAliasPath
-      }
-    ]
-  });
-  const sorted = [...nextEntries].sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
-  await writeFileAtomic(songAliasPath, `${JSON.stringify(sorted, null, 2)}\n`);
 };
 
 export const listAdminAliases = async (query: { keyword?: unknown; page?: unknown; pageSize?: unknown }) => {
@@ -98,13 +79,11 @@ export const listAdminAliases = async (query: { keyword?: unknown; page?: unknow
 };
 
 export const readAliasHistory = async () => {
-  const logs = postgresMode()
-    ? await transaction('admin', async (sql, run) => {
+  const logs = await transaction('admin', async (sql, run) => {
         const rows = await sql`SELECT entry FROM admin.alias_history WHERE run_id=${run} ORDER BY ordinal`;
         if (!rows.length) throw Error('Missing alias history');
         return rows.map(row => row.entry as LegacyAliasLogEntry);
-      })
-    : await readJsonFile<LegacyAliasLogEntry[]>(getAdminManagedPaths().aliasLogPath);
+      });
   return [...logs].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
 };
 

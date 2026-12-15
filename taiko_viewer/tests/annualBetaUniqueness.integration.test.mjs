@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mysql from 'mysql2/promise';
 import {randomUUID} from 'node:crypto';
-import {BETA_TABLES,BETA_MIGRATIONS} from '../server/services/annual-beta/schema.ts';
+import {BETA_TABLES,BETA_MIGRATIONS} from '../scripts/mysql/annual-beta/schema.ts';
 import {BETA_FEATURE,createBetaInvite,validateBetaInvite,redeemBetaInvite} from '../server/services/annual-beta/core.ts';
 
 test('Beta invite user uniqueness: T1–T8 against isolated MySQL',async t=>{

@@ -32,12 +32,13 @@ test("period display is calendar-stable and matches the product range", () => {
 
 test("window identity invalidates jobs, producer fingerprints and stored summaries", async () => {
   const runtime = await read("server/services/account/annual-summary/runtime.ts");
-  const service = await read("server/services/account/annual-summary/index.ts");
+  const service = await read("server/services/account/annual-summary/archive.ts");
   const recovery = await read("server/services/account/annual-summary/build-recovery.ts");
   assert.ok(runtime.includes("ANNUAL_REPORTING_WINDOW"));
   assert.ok(runtime.includes("ANNUAL_PRODUCER_REVISION"));
   assert.ok(runtime.includes("getAnnualGeneratorVersion()"));
-  assert.ok(service.includes("ANNUAL_PRODUCER_REVISION"));
-  assert.ok(service.includes("version.endDate !== canonical.endDate"));
+  assert.ok(service.includes("ANNUAL_ALGORITHM_VERSION"));
+  assert.match(service,/version\.endDate\s*!==\s*period\.endDate/);
+  assert.match(service,/version\.effectiveEndDate\s*!==\s*period\.effectiveEndDate/);
   assert.ok(recovery.includes('annual-build-state-v2-report-window'));
 });

@@ -31,12 +31,12 @@ test('isolated community core HTTP preserves list filters, likes, replies, block
   const [initialTables]=await pool.query('SHOW TABLES');assert.equal(initialTables.length,0);
   const runtime={dbHost:'127.0.0.1',dbPort:'1',dbName:database,repoRoot:resolve(scratch,'synthetic-repo'),userdataDir:resolve(scratch,'synthetic-userdata'),accountCacheDir:resolve(scratch,'synthetic-cache')};
   uninstall=installGoalSqlRuntime(pool,runtime,{withProfile:true});globalThis.defineEventHandler=defineEventHandler;
-  const {CREATE_TABLES,MIGRATIONS}=await import('../server/utils/account-schema-definition.ts');
+  const {CREATE_TABLES,MIGRATIONS}=await import('../scripts/mysql/account-schema-definition.ts');
   const names=['web_user_accounts','web_user_sessions','web_taiko_bindings'];
   for(const sql of CREATE_TABLES)if(names.some(name=>sql.startsWith('CREATE TABLE IF NOT EXISTS '+name+' (')))await pool.execute(sql);
   for(const sql of MIGRATIONS)if(names.some(name=>sql.startsWith('ALTER TABLE '+name+' '))){try{await pool.execute(sql);}catch(e){if(!['ER_DUP_FIELDNAME','ER_DUP_KEYNAME'].includes(e.code))throw e;}}
-  const {initializeForumSchema}=await import('../server/utils/forum-schema-bootstrap.ts');await initializeForumSchema();
-  const {ACCOUNT_TITLE_TABLE_SQL}=await import('../server/services/account-titles/schema.ts');
+  const {initializeForumSchema}=await import('../scripts/mysql/forum-schema-bootstrap.ts');await initializeForumSchema(pool);
+  const {ACCOUNT_TITLE_TABLE_SQL}=await import('../scripts/mysql/account-titles/schema.ts');
   await pool.execute(ACCOUNT_TITLE_TABLE_SQL);
   for(const [id,name] of [[990331,'author'],[990332,'replier'],[990333,'admin']]){
    await pool.execute('INSERT INTO web_user_accounts(id,username,email,password_hash,email_verified) VALUES (?,?,?,?,1)',[id,'synthetic-'+name,name+'@example.test','synthetic-session-fixture']);

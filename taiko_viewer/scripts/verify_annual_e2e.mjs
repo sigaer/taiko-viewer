@@ -10,7 +10,7 @@ import { inflateSync } from "node:zlib";
 import mysql from "mysql2/promise";
 import { assertTestDatabaseMutationAllowed } from "./annual_test_db_guard.mjs";
 import { assertAnnualE2eEnvironment } from "./annual_e2e_safety.mjs";
-import { deleteUserWithGoalsConnection } from "../server/services/goals/lifecycle.ts";
+import { deleteUserWithGoalsConnection } from "./mysql/goals/lifecycle.ts";
 import { chromium } from "playwright-core";
 
 const parseEnvironmentFile = async (path) => {

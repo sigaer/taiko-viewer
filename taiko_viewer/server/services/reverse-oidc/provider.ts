@@ -20,7 +20,7 @@ export function createViewerProvider(db: ReturnType<typeof accountStore>, privat
   policy.get('login')!.checks.add(new interactionPolicy.Check('viewer_session', 'Viewer confirmation required',
     (ctx: any) => !ctx.oidc.result?.login));
   const provider = new Provider(VIEWER_ISSUER, {
-    adapter: databaseAdapter(db),
+    adapter: databaseAdapter(),
     clients: [{ client_id: 'OurTaiko', client_secret: privateConfig.clientSecret,
       client_name: 'OurTaiko', redirect_uris: [OURTAIKO_CALLBACK],
       response_types: ['code'], grant_types: ['authorization_code'],

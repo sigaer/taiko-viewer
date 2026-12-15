@@ -4,9 +4,8 @@ import type { ScoreReadPort } from "../../domain/score-read-contract.ts";
 import { withPublicationLease, PublicationUnavailableError, type PublicationLease, type PublicationReference } from "./client.ts";
 import { createPublicationScoreReader } from "./reader.ts";
 
-export type SourceOptions = { root: string; repoRoot: string; identity: string; now: () => string };
+export type SourceOptions = { identity: string; now: () => string };
 type SourceScope = {
-  root: string; repoRoot: string;
   identity: string; lease: PublicationLease; reader: ScoreReadPort; mode: "read" | "write";
   staged: Map<string, PublicationReference | null>;
   replaceHistory: boolean;
@@ -72,7 +71,6 @@ export async function clearScoreSource(identity: string) {
 async function runScope<T>(options: SourceOptions, mode: "read" | "write", task: () => Promise<T>): Promise<T> {
   const current = currentScoreScope(options.identity);
   if (current) {
-    if (current.root !== options.root || current.repoRoot !== options.repoRoot) throw new PublicationUnavailableError();
     if (mode === "write" && current.mode !== "write") throw new PublicationUnavailableError();
     return task();
   }
@@ -84,7 +82,7 @@ async function runScope<T>(options: SourceOptions, mode: "read" | "write", task:
   try {
     return await withPublicationLease({ ...options, mode }, async lease => {
       const staged = new Map<string, PublicationReference | null>();
-      scope = { root: options.root, repoRoot: options.repoRoot, identity: options.identity, lease, staged, replaceHistory: false, mode, active: true, reader: undefined as unknown as ScoreReadPort };
+      scope = { identity: options.identity, lease, staged, replaceHistory: false, mode, active: true, reader: undefined as unknown as ScoreReadPort };
       scope.reader = createPublicationScoreReader({ ...options, readObject:lease.readObject, readDaily:lease.readDaily, currentOnly:lease.currentOnly, assertActive: () => assertScope(scope!), staged, view: () => lease.view, historyReplaced: () => scope!.replaceHistory });
       try {
         result = await scopes.run(scope, task);

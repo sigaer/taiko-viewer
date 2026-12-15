@@ -7,7 +7,7 @@ import {promisify} from 'node:util';
 import {writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {accountSourceFixture,sourceSnapshot,deferred,bounded} from './fixtures/accountSourceHttp.mjs';
-import {provisionSourceService,parseSourceServiceRequest} from '../server/infrastructure/account/source-service-provision.ts';
+import {provisionSourceService,parseSourceServiceRequest} from '../scripts/mysql/account/source-service-provision.ts';
 const nonce=()=>randomUUID().replaceAll('-',''),hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const execFileAsync=promisify(execFile);
 import {botBindingFixture as fixture} from './fixtures/botBindingHttp.mjs';

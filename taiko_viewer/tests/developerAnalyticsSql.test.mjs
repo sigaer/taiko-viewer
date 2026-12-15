@@ -37,7 +37,7 @@ test('analysis HTTP uses installed algorithms, captured scores and existing Deve
   assert.equal(r.status,status,kind);const body=r.status===304?null:await r.json();
   if(r.status===200)validateGuideResponse(kind,body);observations.push({kind,status:r.status});return {body,etag:r.headers.get('etag')};
  }
- const ddl=await readFile(new URL('../server/utils/account-schema-definition.ts',import.meta.url),'utf8');let appDdl;
+ const ddl=await readFile(new URL('../scripts/mysql/account-schema-definition.ts',import.meta.url),'utf8');let appDdl;
  function visit(n){if(ts.isNoSubstitutionTemplateLiteral(n)&&n.text.startsWith('CREATE TABLE IF NOT EXISTS web_developer_applications ('))appDdl=n.text;ts.forEachChild(n,visit);}visit(ts.createSourceFile('schema.ts',ddl,ts.ScriptTarget.Latest,true));assert.ok(appDdl);await c.pool.execute(appDdl);
  execFileSync(process.execPath,['--experimental-strip-types',new URL('../scripts/migrate_developer_api_v1.ts',import.meta.url).pathname,'--apply'],{env:process.env,timeout:30000,maxBuffer:32768});
  await ask('catalog',{cookie:''});await ask('catalog',{cookie:'',token:'invalid-synthetic-token',status:401});

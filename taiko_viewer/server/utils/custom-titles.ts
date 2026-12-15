@@ -1,15 +1,12 @@
-import { postgresMode, transaction } from '../infrastructure/da2/connection.ts';
+import { transaction } from '../infrastructure/da2/connection.ts';
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { RowDataPacket } from "mysql2/promise";
-import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import { getOfficialTitlesContent } from "~/server/services/content/titles";
-import { getRuntimePaths } from "~/server/internal/account/shared";
 
 export const CUSTOM_TITLE_MAX_LENGTH = 30;
 
-export type CustomTitleRow = RowDataPacket & {
+export type CustomTitleRow = {
   id: number;
   title_name: string;
   title_key: string;
@@ -36,26 +33,15 @@ export const normalizeCustomTitleKey = (value: unknown) =>
   normalizeCustomTitleName(value).toLocaleLowerCase();
 
 export const readAllCustomTitleRows = async () => {
-  if (postgresMode()) return transaction('catalog', async sql => {
+  return transaction('catalog', async sql => {
     const rows = await sql`SELECT id,title_name,title_key,song_id,difficulty_level,achievement_type,
       creator_type,creator_id,creator_name,source,group_id,group_name,created_at,updated_at
       FROM catalog.taiko_custom_titles ORDER BY id`;
     return rows as unknown as CustomTitleRow[];
   });
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<CustomTitleRow[]>(
-    `SELECT id, title_name, title_key, song_id, difficulty_level, achievement_type,
-            creator_type, creator_id, creator_name, source, group_id, group_name,
-            created_at, updated_at
-       FROM taiko_custom_titles
-      ORDER BY id ASC`
-  );
-  return rows;
 };
 
 export const getCustomTitleCatalogFingerprint = async () => {
-  const { repoRoot } = getRuntimePaths();
   const [rows, plateHashes] = await Promise.all([
     readAllCustomTitleRows(),
     Promise.all(
@@ -65,7 +51,7 @@ export const getCustomTitleCatalogFingerprint = async () => {
         "name_plate_custom_rainbow.png"
       ].map(async (filename) => {
         try {
-          const content = await readFile(resolve(postgresMode() ? "/run/taiko-public" : repoRoot, "assets", "name_plate_custom", filename));
+          const content = await readFile(resolve("/run/taiko-public", "assets", "name_plate_custom", filename));
           return createHash("sha1").update(content).digest("hex").slice(0, 12);
         } catch {
           return `missing:${filename}`;

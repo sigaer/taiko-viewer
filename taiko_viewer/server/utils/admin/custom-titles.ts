@@ -1,8 +1,5 @@
-import {postgresMode} from '../../infrastructure/da2/connection.ts';
 import {changeTitle, type BotTitleCreator} from '../../infrastructure/da2/title-admin.ts';
 import { createError } from "h3";
-import type { PoolConnection, ResultSetHeader } from "mysql2/promise";
-import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import {
   CUSTOM_TITLE_MAX_LENGTH,
   getOfficialTitleKeys,
@@ -11,7 +8,6 @@ import {
   readAllCustomTitleRows,
   type CustomTitleRow
 } from "~/server/utils/custom-titles";
-import { safeJsonStringify } from "./shared";
 import { exportAdminSongs } from "./songs";
 
 const LEVEL_LABELS: Record<number, string> = { 1: "梅", 2: "竹", 3: "松", 4: "表", 5: "里" };
@@ -75,8 +71,7 @@ const validateTitleName = async (value: unknown, currentId?: number, bot = false
   return { titleName, titleKey };
 };
 
-const resolveSong = async (songId: number, level: number) => {
-  const songs = await exportAdminSongs();
+const validateSong = (songs: Awaited<ReturnType<typeof exportAdminSongs>>, songId: number, level: number) => {
   const song = songs.find((item) => Number(item.id) === songId);
   if (!song) {
     throw createError({ statusCode: 404, statusMessage: "歌曲不存在" });
@@ -115,47 +110,6 @@ const publicRecord = (row: CustomTitleRow, song: Record<string, any> | null, off
       }
     : null
 });
-
-const fetchRow = async (connection: PoolConnection, id: number) => {
-  const [rows] = await connection.execute<CustomTitleRow[]>(
-    `SELECT id, title_name, title_key, song_id, difficulty_level, achievement_type,
-            creator_type, creator_id, creator_name, source, group_id, group_name,
-            created_at, updated_at
-       FROM taiko_custom_titles WHERE id = ? LIMIT 1`,
-    [id]
-  );
-  return rows[0] || null;
-};
-
-const writeAudit = async (
-  connection: PoolConnection,
-  actor: { id: number; username: string },
-  action: "create" | "update" | "delete",
-  id: number,
-  before: unknown,
-  after: unknown
-) => {
-  await connection.execute(
-    `INSERT INTO web_admin_action_logs
-      (actor_type, actor_id, actor_name, source, target_type, target_key, action, before_json, after_json, extra_json)
-     VALUES ('admin', ?, ?, 'admin-web', 'custom-title', ?, ?, ?, ?, NULL)`,
-    [
-      String(actor.id),
-      actor.username,
-      String(id),
-      action,
-      before === undefined ? null : safeJsonStringify(before),
-      after === undefined ? null : safeJsonStringify(after)
-    ]
-  );
-};
-
-const translateDbError = (error: any): never => {
-  if (String(error?.code || "") === "ER_DUP_ENTRY" || Number(error?.errno || 0) === 1062) {
-    throw createError({ statusCode: 409, statusMessage: "该自定义称号已存在" });
-  }
-  throw error;
-};
 
 export const listAdminCustomTitles = async (query: {
   keyword?: unknown;
@@ -206,7 +160,7 @@ export async function createBotCustomTitle(actor: BotTitleCreator, payload: Reco
   const achievement = normalizeAchievement(payload.achievementType);
   const [{ titleName, titleKey }, song] = await Promise.all([
     validateTitleName(payload.titleName, undefined, true),
-    resolveSong(songId, level)
+    exportAdminSongs().then(songs => validateSong(songs, songId, level))
   ]);
   await changeTitle(actor, {action:'create', fields:{titleName,titleKey,songId,level,achievement}}, row => {
     const record = row;
@@ -231,33 +185,10 @@ export const createAdminCustomTitle = async (
   const achievement = normalizeAchievement(payload.achievement);
   const [{ titleName, titleKey }, song] = await Promise.all([
     validateTitleName(payload.titleName),
-    resolveSong(songId, level)
+    exportAdminSongs().then(songs => validateSong(songs, songId, level))
   ]);
-  if (postgresMode()) return changeTitle(actor,{action:'create',fields:{titleName,titleKey,songId,level,achievement}},
+  return changeTitle(actor,{action:'create',fields:{titleName,titleKey,songId,level,achievement}},
     row=>publicRecord(row,song));
-  await ensureAccountSchema();
-  const connection = await getAccountDb().getConnection();
-  try {
-    await connection.beginTransaction();
-    const [result] = await connection.execute<ResultSetHeader>(
-      `INSERT INTO taiko_custom_titles
-        (title_name, title_key, song_id, difficulty_level, achievement_type,
-         creator_type, creator_id, creator_name, source)
-       VALUES (?, ?, ?, ?, ?, 'admin', ?, ?, 'admin-web')`,
-      [titleName, titleKey, songId, level, achievement, String(actor.id), actor.username]
-    );
-    const row = await fetchRow(connection, Number(result.insertId));
-    if (!row) throw new Error("created custom title not found");
-    const after = publicRecord(row, song);
-    await writeAudit(connection, actor, "create", row.id, undefined, after);
-    await connection.commit();
-    return after;
-  } catch (error) {
-    await connection.rollback();
-    translateDbError(error);
-  } finally {
-    connection.release();
-  }
 };
 
 export const updateAdminCustomTitle = async (
@@ -271,48 +202,14 @@ export const updateAdminCustomTitle = async (
   const songId = normalizeSongId(payload.songId);
   const level = normalizeLevel(payload.level);
   const achievement = normalizeAchievement(payload.achievement);
-  const [{ titleName, titleKey }, song, songs] = await Promise.all([
+  const [{ titleName, titleKey }, songs] = await Promise.all([
     validateTitleName(payload.titleName, id),
-    resolveSong(songId, level),
     exportAdminSongs()
   ]);
+  validateSong(songs, songId, level);
   const songMap = new Map(songs.map((item) => [Number(item.id), item]));
-  if (postgresMode()) return changeTitle(actor,{action:'update',id,fields:{titleName,titleKey,songId,level,achievement}},
+  return changeTitle(actor,{action:'update',id,fields:{titleName,titleKey,songId,level,achievement}},
     row=>publicRecord(row,songMap.get(Number(row.song_id)) ?? null));
-  await ensureAccountSchema();
-  const connection = await getAccountDb().getConnection();
-  try {
-    await connection.beginTransaction();
-    const current = await fetchRow(connection, id);
-    if (!current) throw createError({ statusCode: 404, statusMessage: "未找到该自定义称号" });
-    const before = publicRecord(current, songMap.get(Number(current.song_id)) || null);
-    await connection.execute(
-      `UPDATE taiko_custom_titles
-          SET title_name = ?, title_key = ?, song_id = ?, difficulty_level = ?,
-              achievement_type = ?
-        WHERE id = ?`,
-      [titleName, titleKey, songId, level, achievement, id]
-    );
-    if (current.title_name !== titleName) {
-      await connection.execute(
-        `UPDATE web_taiko_binding_mydon_showcase_titles
-            SET title_name = ?
-          WHERE title_name = ?`,
-        [titleName, current.title_name]
-      );
-    }
-    const updated = await fetchRow(connection, id);
-    if (!updated) throw new Error("updated custom title not found");
-    const after = publicRecord(updated, song);
-    await writeAudit(connection, actor, "update", id, before, after);
-    await connection.commit();
-    return after;
-  } catch (error) {
-    await connection.rollback();
-    translateDbError(error);
-  } finally {
-    connection.release();
-  }
 };
 
 export const deleteAdminCustomTitle = async (
@@ -325,27 +222,6 @@ export const deleteAdminCustomTitle = async (
   }
   const songs = await exportAdminSongs();
   const songMap = new Map(songs.map((item) => [Number(item.id), item]));
-  if (postgresMode()) return changeTitle(actor,{action:'delete',id},
+  return changeTitle(actor,{action:'delete',id},
     row=>publicRecord(row,songMap.get(Number(row.song_id)) ?? null));
-  await ensureAccountSchema();
-  const connection = await getAccountDb().getConnection();
-  try {
-    await connection.beginTransaction();
-    const current = await fetchRow(connection, id);
-    if (!current) throw createError({ statusCode: 404, statusMessage: "未找到该自定义称号" });
-    const before = publicRecord(current, songMap.get(Number(current.song_id)) || null);
-    await connection.execute(
-      "DELETE FROM web_taiko_binding_mydon_showcase_titles WHERE title_name = ?",
-      [current.title_name]
-    );
-    await connection.execute("DELETE FROM taiko_custom_titles WHERE id = ?", [id]);
-    await writeAudit(connection, actor, "delete", id, before, undefined);
-    await connection.commit();
-    return { ok: true };
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
-  }
 };

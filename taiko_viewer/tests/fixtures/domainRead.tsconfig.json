@@ -17,7 +17,7 @@
     ]
   },
   "files": [
-    "../../server/domain/file-score-reader.ts",
+    "./file-score-reader.ts",
     "../../server/domain/score-read-contract.ts",
     "../domainScoreRead.test.ts",
     "../../utils/canonicalGrowth.ts",

@@ -12,7 +12,7 @@ import { buildPlayerGrowthState, growthCalendarDay } from "~/utils/playerGrowth"
 import { deriveDailyProgress } from "~/utils/dailyProgress";
 import { resolveDifficultyPresentation } from "~/utils/difficulty";
 import { getSongCatalog } from "~/server/services/content/songs";
-import { getCurrentBindingRow, getRuntimePaths } from "~/server/internal/account/shared";
+import { getCurrentBindingRow } from "~/server/internal/account/shared";
 import type { LegacyScorePayload as UserdataPayload, LegacyScoreRecord as UserdataSong } from "../../domain/score-read-contract.ts";
 import { runGrowthPythonJson } from "./personal";
 import { loadGrowthScoreEvidence } from "../growth-history/evidence";
@@ -41,7 +41,8 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
   const expected = captureBindingIdentity(binding);
   return withDomainScoreRead(binding.taiko_id, async () => {
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
-    if (!await getDomainScoreReader().currentExists(binding.taiko_id)) throw createError({ statusCode: 404, statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据" });
+    const reader = getDomainScoreReader();
+    if (!await reader.currentExists(binding.taiko_id)) throw createError({ statusCode: 404, statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据" });
     const scoreStartedAt = performance.now();
     const [snapshot, catalog, scoreEvidence] = await Promise.all([readGoalSnapshot(binding.taiko_id), getSongCatalog(), (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id)]);
     const history = scoreEvidence.snapshots;
@@ -53,7 +54,7 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     const stateAggregationStartedAt = performance.now();
     const playerState = buildPlayerGrowthState(computed.playerState.dimensions, computed.playerState.sampleCount, mode, computed.playerState.overallRating);
     const measurementDay = growthCalendarDay(snapshot.capturedAt);
-    const measurementPromise = readDailyAbilityArchive(getRuntimePaths().userdataDir, binding.taiko_id, userId, Number(binding.id), measurementDay, measurementDay)
+    const measurementPromise = readDailyAbilityArchive(reader, binding.taiko_id, userId, Number(binding.id), measurementDay, measurementDay)
       // A read-time calculation must not replace a value already frozen by the
       // snapshot writer/backfill, including accounts visiting Viewer first today.
       .then(async archived => archived.length ? { created: false } : upsertGrowthMeasurement(productStore(), { userId, bindingId: Number(binding.id), scoreRevision: snapshot.revision, capturedAt: snapshot.capturedAt, modelRevision: await getGrowthModelRevision(), playerState, rawDimensions: computed.playerState.dimensions }))
@@ -104,4 +105,3 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
   });
 
 };
-

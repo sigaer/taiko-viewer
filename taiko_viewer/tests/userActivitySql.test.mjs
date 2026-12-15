@@ -69,10 +69,12 @@ test('isolated SQL: user activity migration, visit recording, account activity, 
    }};
   }};
   uninstall=installGoalSqlRuntime(db,runtime,{withControlledMail:true});
-  const {CREATE_TABLES}=await import('../server/utils/account-schema-definition.ts');
+  const {CREATE_TABLES}=await import('../scripts/mysql/account-schema-definition.ts');
   for(const sql of CREATE_TABLES)if(['web_user_accounts','web_user_sessions','web_admin_action_logs','web_admin_ingest_state'].some(name=>sql.startsWith('CREATE TABLE IF NOT EXISTS '+name+' (')))await pool.execute(sql);
   const {activityDayKey,shiftDayKey,recordDailyActivity,createDailyActivityMemo}=await import('../server/services/user-activity/daily-activity.ts');
-  const {recordVisit,visitKey}=await import('../server/services/user-activity/visit-recorder.ts');
+  const {visitKey}=await import('../server/services/user-activity/visit-recorder.ts');
+  const {recordVisit}=await import('./fixtures/mysqlVisit.ts');
+  const activityDb = {recordActivity: (id, day) => pool.execute('INSERT IGNORE INTO web_user_daily_activity (day,user_id) VALUES (?,?)', [day,id])};
   const {readDailyActivityStats,dauSummaryFields}=await import('../server/services/user-activity/activity-stats.ts');
   const {getAccountUserFromEvent}=await import('../server/utils/account/auth.ts');
   const {listAdminActionLogs}=await import('../server/utils/admin/audit.ts');
@@ -158,14 +160,14 @@ test('isolated SQL: user activity migration, visit recording, account activity, 
    assert.ok([dayBefore,activityDayKey(new Date())].includes(row.day),'Beijing day of the request');
    // The table's primary key also holds when the in-process memo is bypassed.
    const memo=()=>createDailyActivityMemo();
-   assert.equal(await recordDailyActivity(pool,users['ua-two'],now,memo()),true);assert.equal(await recordDailyActivity(pool,users['ua-two'],now,memo()),true);
+   assert.equal(await recordDailyActivity(activityDb,users['ua-two'],now,memo()),true);assert.equal(await recordDailyActivity(activityDb,users['ua-two'],now,memo()),true);
    assert.equal(Number((await pool.query('SELECT COUNT(*) total FROM web_user_daily_activity WHERE user_id=? AND day=?',[users['ua-two'],T]))[0][0].total),1);
    await pool.execute('RENAME TABLE web_user_daily_activity TO web_user_daily_activity_off');
    try{
     const three=await token(users['ua-three']);
     assert.equal(await whoami(three),users['ua-three'],'auth still succeeds');
     await waitFor(()=>activityFailures.includes('ER_NO_SUCH_TABLE'),'activity write attempted and failed');
-    assert.equal(await recordDailyActivity(pool,users['ua-three'],now,memo()),false,'helper resolves false, never rejects');
+    assert.equal(await recordDailyActivity(activityDb,users['ua-three'],now,memo()),false,'helper resolves false, never rejects');
    }finally{await pool.execute('RENAME TABLE web_user_daily_activity_off TO web_user_daily_activity');}
    checks.push('account activity write, uniqueness, failure isolation');
   });

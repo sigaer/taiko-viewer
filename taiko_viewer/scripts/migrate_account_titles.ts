@@ -1,4 +1,4 @@
-import { ACCOUNT_TITLE_TABLE_SQL } from "../server/services/account-titles/schema.ts";
+import { ACCOUNT_TITLE_TABLE_SQL } from "./mysql/account-titles/schema.ts";
 import { openAccountTitleDb } from "./account_title_db.mjs";
 import { installSchemaModuleLoader } from "./schema_module_loader.mjs";
 
@@ -8,7 +8,7 @@ const apply = flags.has("--apply");
 const connection = await openAccountTitleDb({ production: flags.has("--production"), apply });
 const loader = installSchemaModuleLoader();
 try {
-  const { schemaRequirement, validateSchemaTables } = await import("../server/utils/account-schema-runtime.ts");
+  const { schemaRequirement, validateSchemaTables } = await import("./mysql/account-schema-runtime.ts");
   if (apply) await connection.db.execute(ACCOUNT_TITLE_TABLE_SQL);
   await validateSchemaTables(connection.db as any, [schemaRequirement(ACCOUNT_TITLE_TABLE_SQL)], "account-titles");
   console.log(JSON.stringify({ database: connection.database, action: apply ? "migrate" : "inspect", valid: true }));

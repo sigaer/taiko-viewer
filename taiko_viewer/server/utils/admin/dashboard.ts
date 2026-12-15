@@ -1,198 +1,14 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { dashboardStats } from '../../infrastructure/da2/dashboard.ts';
-import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
-import type { RowDataPacket } from "mysql2/promise";
-import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
-import type { DbRow } from "~/server/utils/account-db";
 import { listAdminActionLogs } from "./audit";
-import { listAdminBackups } from "./backup";
-import { getAdminManagedPaths } from "./shared";
 import { getViewerTrafficStore } from "./traffic-runtime";
-import { readAdminUserCounts } from "./user-counts";
 
-import { dashboardDayKey as formatDayKey, dashboardRollupTime } from "./dashboard-time";
-import { shiftDayKey } from "~/server/services/user-activity/daily-activity";
-import { dauSummaryFields, readDailyActivityStats } from "~/server/services/user-activity/activity-stats";
-
-type RollupRow = {
-  id: number;
-  source_key: string;
-  granularity: string;
-  bucket_start: string;
-  metric_count: number;
-  pv_count: number;
-  uv_count: number;
-  home_pv_count: number;
-  extra_json: string | null;
-  created_at: string;
-  updated_at: string;
-} & RowDataPacket;
-
-type IngestStateRow = {
-  source_key: string;
-  state_json: string;
-  updated_at: string;
-} & RowDataPacket;
-
-type UploadStatsCache = {
-  expiresAt: number;
-  totalUploads: number;
-  uploads24h: number;
-  uploaders24h: number;
-  dailyUploads: Array<{ day: string; count: number; uploaders: number }>;
-};
+import { dashboardRollupTime } from "./dashboard-time";
+import { dauSummaryFields } from "~/server/services/user-activity/activity-stats";
 
 const DASHBOARD_CACHE_TTL_MS = 60 * 1000;
-const UPLOAD_SCAN_CACHE_TTL_MS = 5 * 60 * 1000;
-const TAIKO_COMMAND_TOTAL_SOURCE = "taiko_commands_v2:total";
-const TAIKO_COMMAND_PLATFORM_SOURCE_QQ = "taiko_commands_v2:platform:qq_official";
-const TAIKO_COMMAND_PLATFORM_SOURCE_ONEBOT = "taiko_commands_v2:platform:onebot_v11";
-const TAIKO_COMMAND_COMMAND_SOURCE_PREFIX = "taiko_commands_v2:command:";
-const TAIKO_COMMAND_META_STATE_KEY = "taiko_commands_v2_meta";
+
 let dashboardCache: { expiresAt: number; data: Awaited<ReturnType<typeof buildDashboardPayload>> } | null =
   null;
-let uploadStatsCache: UploadStatsCache | null = null;
-
-const getIngestState = async (sourceKey: string) => {
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<IngestStateRow>[]>(
-    "SELECT * FROM web_admin_ingest_state WHERE source_key = ? LIMIT 1",
-    [sourceKey]
-  );
-  if (!rows.length) return {};
-  try {
-    return JSON.parse(rows[0].state_json || "{}") as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-};
-
-const scanUserdataUploadStats = async () => {
-  if (uploadStatsCache && uploadStatsCache.expiresAt > Date.now()) {
-    return uploadStatsCache;
-  }
-
-  const { userdataDir } = getAdminManagedPaths();
-  const dailyMap = new Map<string, number>();
-  const dailyUploaderMap = new Map<string, Set<string>>();
-  const uploaders24hSet = new Set<string>();
-  let totalUploads = 0;
-  let uploads24h = 0;
-  const now = Date.now();
-  // Distinct uploader sets are only kept for the window the dashboard shows.
-  const uploaderCutoffDay = shiftDayKey(formatDayKey(new Date(now)), -40);
-
-  try {
-    const rootEntries = await readdir(userdataDir, { withFileTypes: true });
-    for (const entry of rootEntries) {
-      if (!entry.isDirectory()) continue;
-      const userDir = join(userdataDir, entry.name);
-      let fileNames: string[] = [];
-      try {
-        fileNames = await readdir(userDir);
-      } catch {
-        continue;
-      }
-      for (const fileName of fileNames) {
-        if (!/^data_.+\.json$/i.test(fileName)) continue;
-        totalUploads += 1;
-        const fullPath = join(userDir, fileName);
-        try {
-          const fileStat = await stat(fullPath);
-          if (now - fileStat.mtimeMs <= 24 * 60 * 60 * 1000) {
-            uploads24h += 1;
-            uploaders24hSet.add(entry.name);
-          }
-          const dayKey = formatDayKey(fileStat.mtime);
-          dailyMap.set(dayKey, Number(dailyMap.get(dayKey) || 0) + 1);
-          if (dayKey >= uploaderCutoffDay) {
-            const uploaders = dailyUploaderMap.get(dayKey) || new Set<string>();
-            uploaders.add(entry.name);
-            dailyUploaderMap.set(dayKey, uploaders);
-          }
-        } catch {
-          // Ignore deleted or unreadable snapshots.
-        }
-      }
-    }
-  } catch {
-    // Ignore unreadable userdata root.
-  }
-
-  const dailyUploads = Array.from(dailyMap.entries())
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .slice(-30)
-    .map(([day, count]) => ({ day, count, uploaders: dailyUploaderMap.get(day)?.size || 0 }));
-
-  uploadStatsCache = {
-    expiresAt: Date.now() + UPLOAD_SCAN_CACHE_TTL_MS,
-    totalUploads,
-    uploads24h,
-    uploaders24h: uploaders24hSet.size,
-    dailyUploads
-  };
-  return uploadStatsCache;
-};
-
-const getRollupSeries = async (sourceKey: string, granularity: "hour" | "day", limit: number) => {
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const safeLimit = Math.min(720, Math.max(1, Math.floor(Number(limit) || 1)));
-  const [rows] = await db.execute<DbRow<RollupRow>[]>(
-    `SELECT DATE_FORMAT(bucket_start, '%Y-%m-%d %H:%i:%s') AS bucket_start,
-       pv_count, uv_count, home_pv_count, metric_count
-     FROM web_admin_access_rollups
-     WHERE source_key = ? AND granularity = ?
-     ORDER BY bucket_start DESC
-     LIMIT ${safeLimit}`,
-    [sourceKey, granularity]
-  );
-  return [...rows].reverse();
-};
-
-const getRollupMetricTotal = async (sourceKey: string, granularity: "hour" | "day", days: number) => {
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<{ total: number }>[]>(
-    `SELECT COALESCE(SUM(metric_count), 0) AS total
-     FROM web_admin_access_rollups
-     WHERE source_key = ? AND granularity = ? AND bucket_start >= NOW() - INTERVAL ? DAY`,
-    [sourceKey, granularity, days]
-  );
-  return Number(rows[0]?.total || 0);
-};
-
-const getTopCommandRows = async (limit = 10) => {
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 10)));
-  const [rows] = await db.execute<
-    Array<{
-      source_key: string;
-      total: number;
-    } & RowDataPacket>
-  >(
-    `SELECT source_key, COALESCE(SUM(metric_count), 0) AS total
-     FROM web_admin_access_rollups
-     WHERE source_key LIKE ? AND granularity = 'day' AND bucket_start >= NOW() - INTERVAL 30 DAY
-     GROUP BY source_key
-     ORDER BY total DESC
-     LIMIT ${safeLimit}`,
-    [`${TAIKO_COMMAND_COMMAND_SOURCE_PREFIX}%`]
-  );
-  return rows.map((row) => ({
-    name: String(row.source_key || "").replace(TAIKO_COMMAND_COMMAND_SOURCE_PREFIX, "") || "unknown",
-    count: Number(row.total || 0)
-  }));
-};
-
-const getTaikoCommandMeta = async () => {
-  const state = await getIngestState(TAIKO_COMMAND_META_STATE_KEY);
-  const raw = state.statsStartedAt;
-  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
-};
 
 const sumRecentHours = (
   items: Array<{ bucket: string; [key: string]: unknown }>,
@@ -209,76 +25,11 @@ const sumRecentHours = (
   }, 0);
 };
 
-const mysqlDashboardStats = async () => {
-  await ensureAccountSchema();
-
-
-  const db = getAccountDb();
-  const [
-    userCounts,
-    newUserRows,
-    newBindingRows,
-    botHourly,
-    botHourlyQq,
-    botHourlyOnebot,
-    backupRows,
-    topCommands,
-    uploadStats,
-    taikoCommandStatsSince,
-    activity
-  ] = await Promise.all([
-    readAdminUserCounts(db),
-    db.execute<DbRow<{ day_key: string; total: number }>[]>(
-      `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day_key, COUNT(*) AS total
-       FROM web_user_accounts
-       WHERE created_at >= NOW() - INTERVAL 30 DAY
-       GROUP BY day_key
-       ORDER BY day_key ASC`
-    ),
-    db.execute<DbRow<{ day_key: string; total: number }>[]>(
-      `SELECT day_key, SUM(total) AS total
-       FROM (
-         SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day_key, COUNT(*) AS total
-         FROM web_taiko_bindings
-         WHERE created_at >= NOW() - INTERVAL 30 DAY
-         GROUP BY day_key
-         UNION ALL
-         SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day_key, COUNT(*) AS total
-         FROM bind
-         WHERE created_at >= NOW() - INTERVAL 30 DAY
-         GROUP BY day_key
-       ) AS binding_growth
-       GROUP BY day_key
-       ORDER BY day_key ASC`
-    ),
-    getRollupSeries(TAIKO_COMMAND_TOTAL_SOURCE, "hour", 48),
-    getRollupSeries(TAIKO_COMMAND_PLATFORM_SOURCE_QQ, "hour", 48),
-    getRollupSeries(TAIKO_COMMAND_PLATFORM_SOURCE_ONEBOT, "hour", 48),
-    listAdminBackups(10),
-    getTopCommandRows(10),
-    scanUserdataUploadStats(),
-    getTaikoCommandMeta(),
-    readDailyActivityStats(getAccountDb())
-  ]);
-
-  return { userCounts,
-    newUserRows,
-    newBindingRows,
-    botHourly,
-    botHourlyQq,
-    botHourlyOnebot,
-    backupRows,
-    topCommands,
-    uploadStats,
-    taikoCommandStatsSince,
-    activity };
-};
-
 const buildDashboardPayload = async () => {
   const [traffic, recentAuditRows, stats] = await Promise.all([
     getViewerTrafficStore().snapshot(),
     listAdminActionLogs({page:1,pageSize:10,excludeActions:["read"]}),
-    postgresMode() ? dashboardStats() : mysqlDashboardStats()
+    dashboardStats()
   ]);
   const { userCounts,
     newUserRows,
@@ -337,7 +88,7 @@ const buildDashboardPayload = async () => {
   const pagePv24h = traffic.pagePv24h;
   const pageUv24h = traffic.pageUv24h;
   const homePv24h = traffic.homePv24h;
-  const botCommands24h = postgresMode() && !botHourly.length ? null : sumRecentHours(botHourlySeries, "count", 24);
+  const botCommands24h = !botHourly.length ? null : sumRecentHours(botHourlySeries, "count", 24);
   const botCommands24hByPlatform = {
     qqOfficial: sumRecentHours(botHourlyQqSeries, "count", 24),
     onebotV11: sumRecentHours(botHourlyOnebotSeries, "count", 24)

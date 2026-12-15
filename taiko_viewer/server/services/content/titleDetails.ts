@@ -1,3 +1,4 @@
+import { taikoPublicApiBase } from "../../infrastructure/taiko-api.ts";
 import { createError } from "h3";
 import type { TitleCatalogItem, TitlesPagePayload } from "~/types/content";
 
@@ -43,14 +44,7 @@ export const mergeOfficialTitleDetails = (
 };
 
 export const getLocalTitleDetails = async (baseOverride?: string): Promise<TitleCatalogItem[]> => {
-  const config = useRuntimeConfig();
-  const baseURL = String(
-    baseOverride || config.taikoApiBase ||
-      process.env.TAIKO_API_BASE ||
-      config.taikoAdminApiBase ||
-      process.env.TAIKO_ADMIN_API_BASE ||
-      "http://8.138.33.103:4290"
-  ).replace(/\/$/, "");
+  const baseURL = baseOverride?.replace(/\/$/, "") || taikoPublicApiBase(useRuntimeConfig());
   const titles: TitleCatalogItem[] = [];
   let total: number | undefined;
   const seenIds = new Set<number>();

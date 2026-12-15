@@ -6,9 +6,9 @@ import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
 import { chromium } from "playwright-core";
 import { authoritativeFixture } from "../tests/fixtures/goalAuthoritative.mjs";
-import { deleteUserWithGoals } from "../server/services/goals/lifecycle.ts";
-import { auditGoalOrphans } from "../server/services/goals/audit.ts";
-import { auditGrowthMeasurementOrphans } from "../server/services/growth-history/audit.ts";
+import { deleteUserWithGoals } from "./mysql/goals/lifecycle.ts";
+import { auditGoalOrphans } from "./mysql/goals/audit.ts";
+import { auditGrowthMeasurementOrphans } from "./mysql/growth-history/audit.ts";
 
 assert.equal(process.env.TAIKO_ALLOW_GROWTH_WEEKLY_PRODUCTION_SMOKE, "1");
 assert.equal(process.env.TAIKO_DB_NAME, "taiko");

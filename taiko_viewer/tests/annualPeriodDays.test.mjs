@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { readFile } from "node:fs/promises";
+// Date fields of a four-day synthetic summary from the installed annual
+// producer. The same assertions also run on the full export during QA.
+const sample = process.env.TAIKO_TEST_ANNUAL_SUMMARY || new URL('./fixtures/annualPeriod.json', import.meta.url);
+const {summary} = JSON.parse(await readFile(sample,"utf8"));
 
 // The annual recap reports its day count in the season time zone. These cases
 // pin the calendar arithmetic that `utils/annualSummary.ts` applies to the
@@ -64,20 +67,9 @@ test("the inclusive span counts both the first and the last day", () => {
 // The upstream `period.totalDays` stays the season-window length. The Viewer
 // independently derives the same reporting span and never substitutes the
 // account's earlier observation history.
-test("cached summaries keep a season-window length upstream", async () => {
-  const cacheRoot = resolve(process.cwd(), ".data/account-cache/annual-summary-v4/summaries");
-  const summaryFiles = [];
-  const walk = async (directory) => {
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const path = resolve(directory, entry.name);
-      if (entry.isDirectory()) await walk(path);
-      else if (entry.name === "summary.json") summaryFiles.push(path);
-    }
-  };
-  await walk(cacheRoot).catch(() => undefined);
-  assert.ok(summaryFiles.length > 0, "no cached annual summary is available to check");
-  for (const file of summaryFiles) {
-    const summary = JSON.parse(await readFile(file, "utf8"));
+test("published summaries keep a season-window length upstream", async () => {
+  {
+    const file = String(sample);
     const firstDay = calendarParts(summary.period?.firstRecordAt);
     const seasonStart = calendarParts(summary.version?.startDate);
     const upstreamDays = Number(summary.period?.totalDays);
@@ -93,20 +85,10 @@ test("cached summaries keep a season-window length upstream", async () => {
 // Only summaries produced by the current algorithm are audited; older cached
 // files still carry the previous anchor.
 test("current summaries preserve their first observed record as provenance", async () => {
-  const CURRENT_ALGORITHM = "annual-observation-v4.2.0";
-  const cacheRoot = resolve(process.cwd(), ".data/account-cache/annual-summary-v4/summaries");
-  const summaryFiles = [];
-  const walk = async (directory) => {
-    for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
-      const path = resolve(directory, entry.name);
-      if (entry.isDirectory()) await walk(path);
-      else if (entry.name === "summary.json") summaryFiles.push(path);
-    }
-  };
-  await walk(cacheRoot).catch(() => undefined);
-  for (const file of summaryFiles) {
-    const summary = JSON.parse(await readFile(file, "utf8").catch(() => "null") ?? "null");
-    if (!summary || summary.provenance?.algorithmVersion !== CURRENT_ALGORITHM) continue;
+  const CURRENT_ALGORITHM = "annual-observation-v4.5.4";
+  {
+    const file = String(sample);
+    assert.equal(summary.provenance.algorithmVersion, CURRENT_ALGORITHM);
     const firstActualPlayDay = calendarParts(summary.period?.firstActualPlayDate);
     const firstRecordDay = calendarParts(summary.period?.firstRecordAt);
     const lastRecordDay = calendarParts(summary.period?.lastRecordAt);

@@ -132,7 +132,7 @@ test(
     });
     const db = await import('../server/utils/account-db.ts');
     t.after(async () => {
-      await db.closeAccountDb();
+      await closePostgres();
       mysql.createPool = createPool;
       loader.deregister();
       compat.deregister();
@@ -142,14 +142,14 @@ test(
     const shared = await import('../server/internal/account/shared.ts');
     const { requireDeveloperToken } = await import('../server/utils/account/developer.ts');
     const { product } = await import('../server/infrastructure/da2/product.ts');
-    const { transaction } = await import('../server/infrastructure/da2/connection.ts');
+    const { transaction, closePostgres } = await import('../server/infrastructure/da2/connection.ts');
     const { browserAccount } = await import('../server/services/reverse-oidc/interaction.ts');
     const { findViewerOidcAccount } = await import('../server/services/reverse-oidc/account.ts');
     const { authorizationBinding, databaseAdapter } = await import(
       '../server/services/reverse-oidc/adapter.ts'
     );
     const { consent } = await import('../server/infrastructure/da2/oidc.ts');
-    assert.throws(() => db.getAccountDb(), /disabled/);
+    assert.equal('getAccountDb' in db, false, 'no alternate database connection in server code');
     await assert.rejects(
       auth.loginAccount(http(), { identifier: 'qa', password: 'bad' }),
       (e) => e.statusCode === 401,
@@ -204,7 +204,7 @@ test(
     assert.equal(await consent.offer('example', csrf, actor), true);
     assert.equal(await consent.take('example', csrf, actor), true);
     assert.equal(await consent.take('example', csrf, actor), false);
-    const Adapter = databaseAdapter(db.accountStore());
+    const Adapter = databaseAdapter();
     const { verifyDocuments } = await import('./da2Documents.mjs');
     await verifyDocuments(transaction, Adapter);
     const grant = new Adapter('Grant'),
@@ -314,7 +314,7 @@ test(
     dropResponse = true;
     const lost = { ...request, requestId: randomUUID() };
     await assert.rejects(sync.submitAccountSync(event, lost), (e) => e.statusCode === 503);
-    await db.closeAccountDb();
+    await closePostgres();
     await assert.rejects(sync.submitAccountSync(event, lost), (e) => e.statusCode === 503);
     await assert.rejects(
       sync.submitAccountSync(event, { ...request, requestId: randomUUID() }),
@@ -384,7 +384,7 @@ test(
     process.env.TAIKO_DA2_RUN_ID = randomUUID();
     await assert.rejects(shared.getCurrentBindingRow(42), /switch/);
     delete process.env.TAIKO_DA2_RUN_ID;
-    assert.throws(() => db.getAccountDb(), /disabled/);
+    assert.equal('getAccountDb' in db, false, 'no alternate database connection in server code');
     assert.equal(legacyReads, 0);
     assert.equal(mysqlCalls, 0);
   },

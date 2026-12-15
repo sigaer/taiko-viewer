@@ -1,8 +1,8 @@
 // Explicit deployment migration. Ordinary account requests never create this table.
 import mysql from "mysql2/promise";
 import { writeFile } from "node:fs/promises";
-import { GROWTH_MEASUREMENT_TABLE_SQL } from "../server/services/growth-history/schema.ts";
-import { auditGrowthMeasurementOrphans, inspectGrowthMeasurementSchema } from "../server/services/growth-history/audit.ts";
+import { GROWTH_MEASUREMENT_TABLE_SQL } from "./mysql/growth-history/schema.ts";
+import { auditGrowthMeasurementOrphans, inspectGrowthMeasurementSchema } from "./mysql/growth-history/audit.ts";
 
 for (const key of ["TAIKO_DB_HOST", "TAIKO_DB_USER", "TAIKO_DB_NAME"]) if (!process.env[key]) throw Error("Explicit DB configuration required");
 const apply = process.argv.includes("--apply");

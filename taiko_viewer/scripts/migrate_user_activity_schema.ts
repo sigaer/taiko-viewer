@@ -3,7 +3,7 @@ import {
   DAILY_VISITORS_TABLE_SQL,
   USER_DAILY_ACTIVITY_SEED_SQL,
   USER_DAILY_ACTIVITY_TABLE_SQL
-} from "../server/services/user-activity/schema.ts";
+} from "./mysql/user-activity/schema.ts";
 import { installSchemaModuleLoader } from "./schema_module_loader.mjs";
 
 // Explicit DDL for web_user_daily_activity (+ one-time seed) and web_daily_visitors. Never runs at startup or during requests.
@@ -39,7 +39,7 @@ try {
   } else if (!identity.name.endsWith("_test")) {
     throw Error("Actual isolated _test database required");
   }
-  const { schemaRequirement, validateSchemaTables } = await import("../server/utils/account-schema-runtime.ts");
+  const { schemaRequirement, validateSchemaTables } = await import("./mysql/account-schema-runtime.ts");
   let seededRows = 0;
   if (apply) {
     await db.execute(USER_DAILY_ACTIVITY_TABLE_SQL);

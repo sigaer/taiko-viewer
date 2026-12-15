@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import mysql from 'mysql2/promise';import {randomUUID} from 'node:crypto';
-import {BETA_TABLES,BETA_MIGRATIONS} from '../server/services/annual-beta/schema.ts';
+import {BETA_TABLES,BETA_MIGRATIONS} from '../scripts/mysql/annual-beta/schema.ts';
 import {createBetaInvite,validateBetaInvite,redeemBetaInvite,hashBetaToken} from '../server/services/annual-beta/core.ts';
 test('real MySQL: validate is free, pending survives auth, concurrent single-use has one winner',async()=>{
  const db=mysql.createPool({host:process.env.TAIKO_DB_HOST,port:Number(process.env.TAIKO_DB_PORT||3306),user:process.env.TAIKO_DB_USER,password:process.env.TAIKO_DB_PASSWORD,database:process.env.TAIKO_DB_NAME,connectionLimit:4});const ids=[],invites=[];let allowed=false;

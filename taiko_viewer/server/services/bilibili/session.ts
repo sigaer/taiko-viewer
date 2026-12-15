@@ -1,3 +1,4 @@
+import { createError } from "h3";
 import { readFile } from "node:fs/promises";
 import { BILIBILI_USER_AGENT } from "./constants";
 import { getBilibiliCookieHeader } from "./cookies";
@@ -16,31 +17,18 @@ let cachedLoginMid = 0;
 let sessionExpiresAt = 0;
 const SESSION_TTL_MS = 10 * 60 * 1000;
 
-const getSessDataFilePath = () => {
-  const runtimeConfig = useRuntimeConfig();
-  return String(
-    runtimeConfig.bilibiliSessDataFile ||
-      process.env.BILIBILI_SESSDATA_FILE ||
-      "/home/sigaer/bilisess.txt"
-  ).trim();
-};
+export const readBilibiliSession = async () => {
+  const config = useRuntimeConfig();
+  const cookie = String(config.bilibiliCookie || process.env.BILIBILI_COOKIE || "").trim();
+  if (cookie) return { cookie, sessData: "", authenticated: /(?:^|;\s*)SESSDATA=[^;\s]+/.test(cookie) };
 
-const loadSessDataFromFile = async () => {
-  const inlineSessData = String(useRuntimeConfig().bilibiliSessData || process.env.BILIBILI_SESSDATA || "").trim();
-  if (inlineSessData) {
-    return inlineSessData;
+  let sessData = String(config.bilibiliSessData || process.env.BILIBILI_SESSDATA || "").trim();
+  const path = String(config.bilibiliSessDataFile || process.env.BILIBILI_SESSDATA_FILE || "").trim();
+  if (!sessData && path) {
+    sessData = (await readFile(path, "utf8").catch(() => "")).trim();
+    if (!sessData) throw createError({ statusCode: 503, statusMessage: "Bilibili session unavailable" });
   }
-
-  const filePath = getSessDataFilePath();
-  if (!filePath) {
-    return "";
-  }
-
-  try {
-    return (await readFile(filePath, "utf8")).trim();
-  } catch {
-    return "";
-  }
+  return { cookie, sessData, authenticated: Boolean(sessData) };
 };
 
 const resolveLoginMid = async (sessData: string, cookieString: string) => {
@@ -50,7 +38,7 @@ const resolveLoginMid = async (sessData: string, cookieString: string) => {
     return configuredMid;
   }
 
-  if (cachedLoginMid > 0 && Date.now() < sessionExpiresAt) {
+  if (cachedSessData === sessData && cachedLoginMid > 0 && Date.now() < sessionExpiresAt) {
     return cachedLoginMid;
   }
 
@@ -73,6 +61,7 @@ const resolveLoginMid = async (sessData: string, cookieString: string) => {
   const nav = (await response.json()) as NavResponse;
   const mid = Number(nav.data?.mid || 0);
   if (nav.code === 0 && mid > 0) {
+    cachedSessData = sessData;
     cachedLoginMid = mid;
     sessionExpiresAt = Date.now() + SESSION_TTL_MS;
     return mid;
@@ -81,14 +70,8 @@ const resolveLoginMid = async (sessData: string, cookieString: string) => {
   return 0;
 };
 
-export const getBilibiliAuthCookieHeader = async () => {
-  const runtimeConfig = useRuntimeConfig();
-  const cookieString = String(runtimeConfig.bilibiliCookie || process.env.BILIBILI_COOKIE || "").trim();
-  if (cookieString) {
-    return cookieString;
-  }
-
-  const sessData = await loadSessDataFromFile();
+export const getBilibiliAuthCookieHeader = async ({ cookie, sessData }: Awaited<ReturnType<typeof readBilibiliSession>>) => {
+  if (cookie) return cookie;
   const guestCookie = await getBilibiliCookieHeader();
   if (!sessData) {
     return guestCookie;
@@ -105,5 +88,3 @@ export const getBilibiliAuthCookieHeader = async () => {
 
   return authParts.join("; ");
 };
-
-export const hasBilibiliLoginSession = async () => Boolean(await loadSessDataFromFile());

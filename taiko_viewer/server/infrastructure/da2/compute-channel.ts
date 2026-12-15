@@ -13,7 +13,7 @@ export function computeChannel(kind:'current'|'merged'|'developer'|'my-don-title
     const socket=createConnection(kind === 'current' ? '/run/taiko-da2-read.sock' : '/run/taiko-da2-compute.sock');
     const chunks:Buffer[]=[];
     let size=0;
-    socket.setTimeout(120000,()=>socket.destroy(Error('Worker timeout')));
+    socket.setTimeout(120000,()=>socket.destroy(Object.assign(Error('Worker timeout'), {code:'ETIMEDOUT'})));
     socket.once('connect',()=>socket.end(data));
     socket.on('data',(chunk:Buffer)=>{
       size+=chunk.length;

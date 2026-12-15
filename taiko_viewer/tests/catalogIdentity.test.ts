@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSongIdentityMap, normalizeScoreSongIds } from '../server/domain/catalog-identity.ts';
-import { createPublicationScoreReader } from '../server/infrastructure/taiko-publication/reader.ts';
+import { registerHooks } from 'node:module';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
@@ -28,11 +28,25 @@ test('unaffected payloads retain ownership, identity collisions fail', () => {
 test('score reader resolves IDs while raw bytes and publication revision remain exact', async () => {
   const root = await mkdtemp('/var/tmp/taiko-id-reader-');
   try {
-    await mkdir(root+'/songs'); await mkdir(root+'/userdata');
-    await writeFile(root+'/songs/song_data.json',JSON.stringify([{id:1530,legacy_ids:[100138]}]));
+    await mkdir(root+'/userdata');
+    const hook = registerHooks({
+      load(url, context, next) {
+        if (!url.endsWith('/da2/catalog.ts')) return next(url, context);
+        return { shortCircuit: true, format: 'module', source: `
+          export const publishedIdentities = async () => new Map([[100138,1530]]);
+        ` };
+      }
+    });
+    const { createPublicationScoreReader } = await import('../server/infrastructure/taiko-publication/reader.ts')
+      .finally(() => hook.deregister());
     const raw='{"songs":[{"song_no":100138,"level":4,"high_score":123}]}';
     await writeFile(root+'/userdata/syntheticdata.json',raw);
-    const reader=createPublicationScoreReader({root:root+'/userdata',identity:'synthetic',now:()=>'',assertActive:()=>{},view:()=>null,staged:new Map()});
+    const reader=createPublicationScoreReader({
+      identity:'synthetic', now:()=>'', assertActive:()=>{}, view:()=>null, staged:new Map(),
+      currentOnly:{sha256:createHash('sha256').update(raw).digest('hex'),bytes:Buffer.byteLength(raw)},
+      readObject:async()=>readFile(root+'/userdata/syntheticdata.json','utf8'),
+      readDaily:async()=>{throw Error('Unexpected daily read');}
+    });
     const result=await reader.readCurrent('synthetic');
     assert.equal(result.current.songs![0]!.song_no,1530);
     assert.equal(result.raw,raw);

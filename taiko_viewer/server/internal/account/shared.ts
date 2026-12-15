@@ -1,23 +1,16 @@
 import { wahlapSearch } from "../../infrastructure/da2/account-channel.ts";
 import { readSongLocks } from "../../infrastructure/da2/song-locks.ts";
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { identity } from "../../infrastructure/da2/identity.ts";
 export { formatLocalTimestamp, writeUserdataWithHistory } from "../../infrastructure/taiko-publication/writer.ts";
-import { getRuntimePaths } from "../../infrastructure/runtime-paths.ts";
 import { requiresBindingReverification } from "./legacy-binding.ts";
 import { selectBindingPlayer } from "./binding-player.ts";
 import type { BindingRow } from "./binding-read.ts";
 export type { BindingRow } from "./binding-read.ts";
-export { getRuntimePaths } from "../../infrastructure/runtime-paths.ts";
-import { access, readFile } from "node:fs/promises";
-import { constants as fsConstants, readFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { createHash, randomBytes, scrypt as nodeScrypt, timingSafeEqual } from "node:crypto";
-import { resolve } from "node:path";
 import { promisify } from "node:util";
 import nodemailer from "nodemailer";
-import OSS from "ali-oss";
-import sharp from "sharp";
+import { createOssClient, getOssRuntimeConfig } from "../../infrastructure/oss.ts";
 import type { H3Event, MultiPartData } from "h3";
 import { createError, getCookie, getHeader, readMultipartFormData } from "h3";
 import { getIndexedSongCatalog as getSongCatalog } from "~/server/services/content/songs";
@@ -162,45 +155,7 @@ export type EditableSongFields = {
   combo_cnt?: number;
 };
 
-
-
-const getIniValue = (content: string, key: string) => {
-  const match = content.match(new RegExp(`^${key}\\s*=\\s*(.+)$`, "m"));
-  return match?.[1]?.trim() || "";
-};
-
-const loadOssutilFallback = () => {
-  try {
-    const content = readFileSync("/root/.ossutilconfig", "utf-8");
-    return {
-      endpoint: getIniValue(content, "endpoint"),
-      accessKeyId: getIniValue(content, "accessKeyID"),
-      accessKeySecret: getIniValue(content, "accessKeySecret")
-    };
-  } catch {
-    return {
-      endpoint: "",
-      accessKeyId: "",
-      accessKeySecret: ""
-    };
-  }
-};
-
-export const getOssRuntimeConfig = () => {
-  const runtimeConfig = useRuntimeConfig();
-  const fallback = loadOssutilFallback();
-  return {
-    endpoint: String(runtimeConfig.ossEndpoint || process.env.OSS_ENDPOINT || fallback.endpoint || ""),
-    region: String(runtimeConfig.ossRegion || process.env.OSS_REGION || ""),
-    bucket: String(runtimeConfig.ossBucket || process.env.OSS_BUCKET || "sigaer"),
-    accessKeyId: String(runtimeConfig.ossAccessKeyId || process.env.OSS_ACCESS_KEY_ID || fallback.accessKeyId || ""),
-    accessKeySecret: String(runtimeConfig.ossAccessKeySecret || process.env.OSS_ACCESS_KEY_SECRET || fallback.accessKeySecret || ""),
-    publicBaseUrl: String(runtimeConfig.ossPublicBaseUrl || process.env.OSS_PUBLIC_BASE_URL || "https://static.sakura-bot.cn"),
-    avatarPrefix: String(runtimeConfig.ossAvatarPrefix || process.env.OSS_AVATAR_PREFIX || "viewer/account-avatars")
-  };
-};
-
-const getAvatarConfig = getOssRuntimeConfig;
+export { getOssRuntimeConfig };
 
 const getSmtpConfig = () => {
   const runtimeConfig = useRuntimeConfig();
@@ -370,24 +325,14 @@ export const sendAccountMail = async (payload: {
 };
 
 export const requireConfiguredOss = () => {
-  const config = getAvatarConfig();
+  const config = getOssRuntimeConfig();
   if (!config.endpoint || !config.bucket || !config.accessKeyId || !config.accessKeySecret) {
     throw createError({ statusCode: 500, statusMessage: "OSS 未配置，暂时无法上传头像" });
   }
   return config;
 };
 
-export const getOssClient = () => {
-  const config = requireConfiguredOss();
-  return new OSS({
-    endpoint: config.endpoint,
-    region: config.region || undefined,
-    bucket: config.bucket,
-    accessKeyId: config.accessKeyId,
-    accessKeySecret: config.accessKeySecret,
-    secure: true
-  });
-};
+export const getOssClient = () => createOssClient(requireConfiguredOss());
 
 export const sendMailCode = async (email: string, code: string, purpose: "register" | "reset" | "qq_bind") => {
   if (purpose === "qq_bind") {
@@ -407,30 +352,6 @@ export const sendMailCode = async (email: string, code: string, purpose: "regist
     text: `你的${label}验证码是 ${code}，10 分钟内有效。`,
     html: `<div style="font-family: sans-serif; line-height: 1.6;"><p>你的 ${label} 验证码是：</p><p style="font-size: 24px; font-weight: 700; letter-spacing: 0.2em;">${code}</p><p>验证码 10 分钟内有效。</p></div>`
   });
-};
-
-export const loadJsonFile = async <T>(filePath: string): Promise<T> => {
-  const content = await readFile(filePath, "utf-8");
-  return JSON.parse(content) as T;
-};
-
-export const loadConfigJson = async () => {
-  const { configPath } = getRuntimePaths();
-  try {
-    await access(configPath, fsConstants.R_OK);
-    return await loadJsonFile<Record<string, unknown>>(configPath);
-  } catch {
-    return {};
-  }
-};
-
-export const loadWahlapCookie = async () => {
-  if (postgresMode()) throw Error("External credentials disabled in DA2");
-  const runtimeConfig = useRuntimeConfig();
-  const fromRuntime = String(runtimeConfig.wahlapCookie || process.env.TAIKO_WAHLAP_COOKIE || "").trim();
-  if (fromRuntime) return fromRuntime;
-  const config = await loadConfigJson();
-  return String(config.cookie || "").trim();
 };
 
 export const fetchBindPlayerProfile = async (taikoIdInput: unknown, allowNickname = false) => {
@@ -462,11 +383,6 @@ export const setCurrentBindingById = async (userId: number, bindingId: number) =
 export const getCurrentBindingRow = (userId: number) => identity.binding(userId);
 
 export { getSongCatalog };
-
-export const getUserdataPath = (taikoId: string) => {
-  const { userdataDir } = getRuntimePaths();
-  return resolve(userdataDir, `${taikoId}data.json`);
-};
 
 const domainScoreReader = getDomainScoreReader;
 export const userdataFileExists = (taikoId: string) => domainScoreReader().currentExists(taikoId);

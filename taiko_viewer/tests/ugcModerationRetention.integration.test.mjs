@@ -5,7 +5,7 @@ import {
   inspectModerationLogRetention,
   migrateModerationLogRetentionDown,
   migrateModerationLogRetentionUp
-} from "../server/services/ugc/moderation-log-retention.ts";
+} from "../scripts/mysql/ugc/moderation-log-retention.ts";
 
 const config = {
   host: String(process.env.TAIKO_DB_HOST || ""),

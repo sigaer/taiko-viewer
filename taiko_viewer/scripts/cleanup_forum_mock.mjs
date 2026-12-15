@@ -1,4 +1,4 @@
-import { deleteUserAndGoalsInTransaction } from "../server/services/goals/lifecycle.ts";
+import { deleteUserAndGoalsInTransaction } from "./mysql/goals/lifecycle.ts";
 import mysql from "mysql2/promise";
 
 const MOCK_EMAIL_LIKE = "%\\_mock@sakura-bot.cn";

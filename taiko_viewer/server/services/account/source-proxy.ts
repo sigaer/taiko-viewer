@@ -1,13 +1,7 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { principalProxy } from '../../infrastructure/da2/principal-proxy.ts';
-import {randomUUID,createHash} from 'node:crypto';
-import {open,unlink} from 'node:fs/promises';
-import {constants} from 'node:fs';
-import {resolve} from 'node:path';
 import {getQuery,isError,type H3Event} from 'h3';
 import {enforceTaikoOpenQuota} from '../../utils/taiko-open.ts';
-import {captureAuthorizedSourceMutation,withCapturedSourceRead,withAuthorizedSourceRead} from './source-access.ts';
-import {runSourceMutationWorker} from '../../infrastructure/account/source-mutation-worker.ts';
+import { readPrivateSource } from '../../infrastructure/da2/source-read.ts';
 import {currentScoreScope} from '../../infrastructure/taiko-publication/scope.ts';
 import {PublicationUnavailableError} from '../../infrastructure/taiko-publication/client.ts';
 import {recordPrivateSourceView} from '../../infrastructure/account/private-source-response.ts';
@@ -20,37 +14,15 @@ export async function sourceProxyRequest<T>(event:H3Event,apiName:string,task:()
 }
 export async function updateAuthorizedSource(event:H3Event,sourceInput:unknown,platform:'wahlap'|'hiroba',
   options:{showAll?:boolean;includeImage?:boolean;email?:unknown;password?:unknown}={}){
-  if(postgresMode())return principalProxy(event,'update',{source:sourceInput,platform,showAll:Boolean(options.showAll),
+  return principalProxy(event,'update',{source:sourceInput,platform,showAll:Boolean(options.showAll),
     includeImage:options.includeImage!==false,email:typeof options.email==='string'?options.email:'',password:typeof options.password==='string'?options.password:''});
-  const ticket=await captureAuthorizedSourceMutation(event,sourceInput,platform==='wahlap'?'wahlap_update':'hiroba_sync');
-  const operationId=randomUUID().replaceAll('-',''),path=resolve(ticket.paths.cacheDir,'source-render',operationId+'.png');
-  try{
-    const result=await runSourceMutationWorker({operationId,source:ticket.source,scope:ticket.scope as 'wahlap_update'|'hiroba_sync',actor:ticket.actor,grant:ticket.grant,
-      showAll:Boolean(options.showAll),includeImage:options.includeImage!==false,email:typeof options.email==='string'?options.email:'',password:typeof options.password==='string'?options.password:''},ticket);
-    return await withCapturedSourceRead(ticket,async()=>{
-      const scope=currentScoreScope(ticket.source)!,publication=scope.lease.view;
-      if(!publication||publication.commitId!==result.commitId||publication.sequence!==result.sequence)throw new PublicationUnavailableError();
-      const userdata=JSON.parse(await scope.reader.readRawCurrent(ticket.source));
-      if(!userdata||typeof userdata!=='object'||Array.isArray(userdata))throw new PublicationUnavailableError();
-      let imageBase64:string|null=null;
-      if(result.imageBytes){
-        const file=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW);
-        try{const info=await file.stat();if(!info.isFile()||info.nlink!==1||info.size!==result.imageBytes||info.size>16*1024*1024)throw new PublicationUnavailableError();
-          const bytes=await file.readFile();if(createHash('sha256').update(bytes).digest('hex')!==result.imageHash)throw new PublicationUnavailableError();imageBase64=bytes.toString('base64');
-        }finally{await file.close();}
-      }
-      return {ok:true,taikoId:ticket.source,source:platform,message:platform==='wahlap'?'更新成功，成绩已写入中心设备。':'Hiroba 更新成功，成绩已写入中心设备。',
-        ...(result.danPromotion?{danPromotion:result.danPromotion}:{}),
-        userdata,imageBase64,imageMimeType:imageBase64?'image/png':null,imageFilename:imageBase64?`taiko-${platform==='wahlap'?'update':'hiroba-update'}-${ticket.source}.png`:null};
-    });
-  }finally{await unlink(path).catch(()=>{});}
 }
 export async function readAuthorizedSourceHistory(event:H3Event,sourceInput:unknown){
   const requested=getQuery(event).format;
   if(requested!==undefined&&requested!=='raw-v1')throw principalFailure(400,'历史格式无效。');
   const rawFormat=requested==='raw-v1';
   if(isMergedSource(sourceInput))return readAuthorizedMergedSource(event,sourceInput,'history',rawFormat);
-  return withAuthorizedSourceRead(event,sourceInput,'history_read',async()=>{
+  return readPrivateSource(event,sourceInput,'history_read',async()=>{
     const source=String(sourceInput).trim(),scope=currentScoreScope(source)!,names=(await scope.reader.listHistory(source)).filter(name=>name.startsWith('data_')&&name.endsWith('.json')).sort();
     if(rawFormat&&!scope.lease.view)throw new PublicationUnavailableError();
     const snapshots:Array<{capturedAt:string;payload:Record<string,unknown>;fileName?:string;fileMtime?:number;fileCtime?:number}>=[];let bytes=0;

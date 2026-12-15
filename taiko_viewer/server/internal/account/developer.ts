@@ -1,10 +1,8 @@
-import { postgresMode } from "../../infrastructure/da2/connection.ts";
 import { product } from "../../infrastructure/da2/product.ts";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { H3Event, MultiPartData } from "h3";
 import { createError, readMultipartFormData } from "h3";
-import { DbRow, ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
 import {
   type DeveloperApplicationRow,
   type DeveloperTokenRow,
@@ -308,34 +306,18 @@ export const sendDeveloperRejectedMail = async (payload: {
 };
 
 export const getActiveDeveloperTokenRow = async (userId: number) => {
-  if (postgresMode()) return product.token({userId});
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<DeveloperTokenRow>[]>(
-    "SELECT * FROM web_developer_tokens WHERE user_id = ? AND status = 'active' ORDER BY issued_at DESC, id DESC LIMIT 1",
-    [userId]
-  );
-  return rows[0] || null;
+  return product.token({userId});
 };
 
 export const getDeveloperTokenRowByHash = async (tokenInput: string) => {
-  await ensureAccountSchema();
+
   const token = String(tokenInput || "").trim();
   ensureNonEmpty(token, "缺少开发者 token");
-  if (postgresMode()) return product.token({hash:sha256(token)});
-  const db = getAccountDb();
-  const [rows] = await db.execute<DbRow<DeveloperTokenRow>[]>(
-    "SELECT * FROM web_developer_tokens WHERE token_hash = ? AND status = 'active' LIMIT 1",
-    [sha256(token)]
-  );
-  return rows[0] || null;
+  return product.token({hash:sha256(token)});
 };
 
 export const touchDeveloperToken = async (tokenId: number) => {
-  if (postgresMode()) return product.touch(tokenId);
-  await ensureAccountSchema();
-  const db = getAccountDb();
-  await db.execute("UPDATE web_developer_tokens SET last_used_at = NOW() WHERE id = ?", [tokenId]);
+  return product.touch(tokenId);
 };
 
 export const readDeveloperBearerToken = (event: H3Event) => readBearerTokenFromEvent(event);

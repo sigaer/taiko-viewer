@@ -1,8 +1,8 @@
 // Explicit deployment migration. Ordinary account requests never create this table.
 import mysql from 'mysql2/promise';
 import { writeFile } from 'node:fs/promises';
-import { GOAL_TABLE_SQL } from '../server/services/goals/schema.ts';
-import { inspectGoalSchema, auditGoalOrphans } from '../server/services/goals/audit.ts';
+import { GOAL_TABLE_SQL } from './mysql/goals/schema.ts';
+import { inspectGoalSchema, auditGoalOrphans } from './mysql/goals/audit.ts';
 for (const key of ['TAIKO_DB_HOST','TAIKO_DB_USER','TAIKO_DB_NAME']) if (!process.env[key]) throw Error('Explicit DB configuration required');
 const apply = process.argv.includes('--apply');
 const production = process.argv.includes('--production');

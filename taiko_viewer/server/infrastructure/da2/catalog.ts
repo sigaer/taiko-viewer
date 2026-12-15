@@ -25,7 +25,7 @@ export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBy
     const [source] = await sql`SELECT d.row_count,d.digest,d.byte_size,r.revision
       FROM catalog.dataset d JOIN catalog.release r USING(run_id)
       WHERE d.run_id=${run} AND d.name=${name}`;
-    if (!source || source.row_count < 1 || Number(source.byte_size) < 1 || Number(source.byte_size) > maxBytes || source.row_count > maxRows)
+    if (!source || source.row_count < (name === 'song_alias.json' ? 0 : 1) || Number(source.byte_size) < 1 || Number(source.byte_size) > maxBytes || source.row_count > maxRows)
       throw Error('Missing or oversized catalog dataset');
     const key = [run,source.revision,source.digest,source.row_count].join('/');
     const cached = published.get(name);
@@ -103,9 +103,4 @@ export async function readPublishedSong(sql: Tx, run: string, id: number, rating
     return {song, ratingEntries, constTable: meta.table};
   }
   return {song, ratingEntries};
-}
-
-export async function publicChart(id:number) {
-  const { song } = await publishedSong(id);
-  return song ? {path:song.tja_path, source:song.resource_source} : null;
 }

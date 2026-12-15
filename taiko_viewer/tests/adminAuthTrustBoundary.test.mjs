@@ -4,26 +4,10 @@ import { readdir, readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import mysql from "mysql2/promise";
 import { randomBytes } from "node:crypto";
 
 const projectRoot = new URL("../", import.meta.url);
 const readProjectFile = (path) => readFile(new URL(path, projectRoot), "utf8");
-
-const readEnvFile = async (path) => {
-  try {
-    const source = await readFile(path, "utf8");
-    return Object.fromEntries(
-      source
-        .split(/\r?\n/)
-        .map((line) => line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/))
-        .filter(Boolean)
-        .map((match) => [match[1], match[2].replace(/^['"]|['"]$/g, "")])
-    );
-  } catch {
-    return {};
-  }
-};
 
 const getFreePort = async () => {
   const server = createServer();
@@ -93,17 +77,13 @@ test("Taiko Admin authorization delegates authenticity to the trusted backend", 
   t.after(() => remote.close());
 
   const viewerPort = await getFreePort();
-  const testEnv = await readEnvFile(process.env.TAIKO_TEST_ENV_FILE || ".env.test.local");
-  assert.ok(String(testEnv.TAIKO_DB_NAME || "").endsWith("_test"), "Admin regression requires isolated test DB");
-  assert.equal(process.env.TAIKO_ALLOW_TEST_DB_MUTATION, "1");
-  const db = await mysql.createConnection({host:testEnv.TAIKO_DB_HOST,port:Number(testEnv.TAIKO_DB_PORT||3306),user:testEnv.TAIKO_DB_USER,password:testEnv.TAIKO_DB_PASSWORD,database:testEnv.TAIKO_DB_NAME});
-  try { const [[identity]] = await db.query("SELECT DATABASE() AS name"); assert.ok(identity.name.endsWith("_test")); }
-  finally { await db.end(); }
-  const child = spawn(process.execPath, [".output/server/index.mjs"], {
-    cwd: fileURLToPath(new URL("..", import.meta.url)),
+  // This route only calls the trusted admin service. Run the built Viewer
+  // without DB credentials or access to a production configuration.
+  const output = process.env.TAIKO_VIEWER_TEST_OUTPUT || fileURLToPath(new URL("../.output/", import.meta.url));
+  const child = spawn(process.execPath, ["server/index.mjs"], {
+    cwd: output,
     env: {
-      ...process.env,
-      ...testEnv,
+      PATH: process.env.PATH, HOST: "127.0.0.1",
       NODE_ENV: "test",
       TAIKO_ANNUAL_SHARE_SECRET: randomBytes(32).toString("hex"),
       TAIKO_ANNUAL_RENDER_SECRET: randomBytes(32).toString("hex"),

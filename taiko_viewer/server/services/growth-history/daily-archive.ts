@@ -1,6 +1,4 @@
-import { postgresMode } from '../../infrastructure/da2/connection.ts';
-import { getDomainScoreReader } from '../taiko-domain/read.ts';
-import { createFileScoreReader } from '../../domain/file-score-reader.ts';
+import type { ScoreReadPort } from '../../domain/score-read-contract.ts';
 import type { GrowthMeasurement } from '../../../types/player-growth.ts';
 import { growthCalendarDay } from '../../../utils/playerGrowth.ts';
 
@@ -9,12 +7,11 @@ const finite = (value: unknown): value is number => typeof value === 'number' &&
 
 // Shared with the authoritative bot snapshot writer. The request path only
 // reads final values; it never replays snapshots or computes historical skills.
-export async function readDailyAbilityArchive(userdataDir: string, taikoId: string, userId: number, bindingId: number, from: string, to: string): Promise<GrowthMeasurement[]> {
+export async function readDailyAbilityArchive(reader: Pick<ScoreReadPort, "readDailyAbility">, taikoId: string, userId: number, bindingId: number, from: string, to: string): Promise<GrowthMeasurement[]> {
   if (!/^[A-Za-z0-9_-]+$/.test(taikoId)) throw new Error('Invalid daily ability identity');
-  const reader = postgresMode()?getDomainScoreReader():createFileScoreReader(userdataDir, () => '');
   const payload = await reader.readDailyAbility(taikoId) as Record<string, any> | undefined;
   if (payload === undefined) return [];
-  if (payload.version !== 1 || payload.namespace !== 'v1-top20' || !payload.days || typeof payload.days !== 'object') throw new Error('Invalid daily ability archive');
+  if (!payload || payload.version !== 1 || payload.namespace !== 'v1-top20' || !payload.days || typeof payload.days !== 'object') throw new Error('Invalid daily ability archive');
   return Object.entries(payload.days).flatMap(([day, value]) => {
     if (day < from || day > to || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];
     const row = value as Record<string, any>;

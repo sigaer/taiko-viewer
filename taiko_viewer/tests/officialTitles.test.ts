@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { getOfficialTitlesContent, getTitlesPageContent } from "../server/services/content/titles.ts";
+import { registerHooks } from 'node:module';
+
+const hook = registerHooks({
+  load(url, context, next) {
+    if (url.endsWith('/da2/catalog.ts')) return { shortCircuit: true, format: 'module', source: `
+      export const catalogDataset = async name => {
+        if (name !== 'title_catalog_cache.json') throw Error('Unexpected catalog');
+        return {rows:[globalThis.officialRelease]};
+      };` };
+    if (url.endsWith('/da2/title-refresh.ts')) return { shortCircuit: true, format: 'module',
+      source: 'export const checkOfficialTitles = async () => {};' };
+    return next(url, context);
+  }
+});
+const { getOfficialTitlesContent, getTitlesPageContent } = await import('../server/services/content/titles.ts')
+  .finally(() => hook.deregister());
 import { getLocalTitleDetails, mergeOfficialTitleDetails } from "../server/services/content/titleDetails.ts";
 
 const item = (id, name, rarity, condition = "", songIds = []) => ({ id, name, rarity, condition, songIds });
@@ -10,11 +25,8 @@ const config = () => ({ taikoTitleApiBase: "http://center.test/", taikoApiBase: 
 test("page keeps official inventory and IDs while restoring local conditions and songs", async () => {
   const official = { titles: [item(134, "765の達人", 2), item(800, "新称号", 2, "API条件")], total: 2 };
   globalThis.useRuntimeConfig = config;
+  globalThis.officialRelease = { titles: official.titles.map(row => ({...row, subtitle: row.condition})) };
   globalThis.$fetch = async (path, options) => {
-    if (path === "/api/titles") {
-      assert.equal(options.baseURL, "http://center.test");
-      return official;
-    }
     assert.equal(path, "/taiko/title/page");
     assert.equal(options.baseURL, "http://local.test");
     assert.deepEqual(options.query, { page: 1, pageSize: 500 });
@@ -89,14 +101,12 @@ test("incomplete or repeated local pages fail instead of silently discarding kno
 
 test("official keys can load without local metadata; missing official inventory never falls back to local titles", async () => {
   globalThis.useRuntimeConfig = config;
-  const official = { titles: [item(1, "官方称号", 2)], total: 1 };
-  globalThis.$fetch = async (path) => {
-    assert.equal(path, "/api/titles");
-    return official;
-  };
-  assert.deepEqual(await getOfficialTitlesContent(), official);
+  globalThis.officialRelease = {titles: [{uid: 0, name: '官方称号', rarity: 2, subtitle: '？？'}]};
+  globalThis.$fetch = async () => { throw Error("local metadata not required"); };
+  assert.deepEqual(await getOfficialTitlesContent(), { titles: [item(0, "官方称号", 2)], total: 1 });
   for (const response of [null, { titles: [], total: 1 }]) {
-    globalThis.$fetch = async (path) => path === "/api/titles" ? response : { code: 0, data: { pageData: [], total: 0 } };
+    globalThis.officialRelease = response;
+    globalThis.$fetch = async () => ({ code: 0, data: { pageData: [item(1,'本地称号',2)], total: 1 } });
     await assert.rejects(getTitlesPageContent, (error: any) => error.statusCode === 503);
   }
 });

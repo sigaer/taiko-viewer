@@ -8,7 +8,7 @@ import {resolve} from 'node:path';
 import {botBindingFixture} from './fixtures/botBindingHttp.mjs';
 import {sourceSnapshot,deferred,bounded} from './fixtures/accountSourceHttp.mjs';
 import {openPublicationLease} from '../server/infrastructure/taiko-publication/client.ts';
-import {parseSourceServiceRequest} from '../server/infrastructure/account/source-service-provision.ts';
+import {parseSourceServiceRequest} from '../scripts/mysql/account/source-service-provision.ts';
 const digest=value=>createHash('sha256').update(value).digest('hex'),bindingHash=value=>digest(JSON.stringify(value)),exec=promisify(execFile);
 const snapshot=async c=>(await c.pool.query('SELECT id,token_hash,token_mask,last_used_at,created_at,updated_at FROM public_score_tokens WHERE taiko_id=?',[c.taikoId]))[0];
 async function fixture(task){return botBindingFixture(async c=>{

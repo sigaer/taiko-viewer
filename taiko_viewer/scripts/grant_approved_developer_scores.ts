@@ -1,6 +1,6 @@
 // Explicit policy backfill only. No DDL, bootstrap, score read or key output.
 import mysql from 'mysql2/promise';
-import {grantApprovedDeveloperScores} from '../server/infrastructure/account/approved-developer-scores.ts';
+import {grantApprovedDeveloperScores} from './mysql/account/approved-developer-scores.ts';
 const deadline=setTimeout(()=>process.exit(1),45000);
 const db=mysql.createPool({host:process.env.TAIKO_DB_HOST,port:Number(process.env.TAIKO_DB_PORT||3306),user:process.env.TAIKO_DB_USER,password:process.env.TAIKO_DB_PASSWORD,database:process.env.TAIKO_DB_NAME,connectionLimit:2,timezone:'Z'});
 try{
