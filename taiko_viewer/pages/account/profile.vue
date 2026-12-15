@@ -233,8 +233,13 @@ const {
   }
 );
 const myDonUrl = computed(() => {
-  if (!profile.value?.currentBinding) return "";
-  return `/api/account/my-don?binding=${profile.value.currentBinding.id}&t=${scoreGeneration.value}-${myDonTick.value}`;
+  const binding = profile.value?.currentBinding;
+  if (!binding || myDonShowcasePending.value) return "";
+  // A fresh binding may not yet have any scores. Wait for its own presence
+  // check. A failed title lookup must still allow the independent image read.
+  const showcase = myDonShowcaseData.value;
+  if (!myDonShowcaseError.value && (showcase?.bindingId !== binding.id || !showcase.hasUserdata)) return "";
+  return `/api/account/my-don?binding=${binding.id}&t=${scoreGeneration.value}-${myDonTick.value}`;
 });
 
 const normalizeShowcaseTitleNames = (values: Array<string | null | undefined>) => {
@@ -313,11 +318,12 @@ const getShowcaseSlotOptions = (slotIndex: number) => {
 };
 
 const refreshProfile = async () => {
-  await Promise.all([refresh(), refreshMyDonShowcase()]);
-  await fetchCurrentUser(true).catch(() => {});
-  displayedGeneration = scoreGeneration.value;
+  const generation = scoreGeneration.value;
   myDonTick.value += 1;
   myDonErrored.value = false;
+  await Promise.all([refresh(), refreshMyDonShowcase()]);
+  displayedGeneration = generation;
+  await fetchCurrentUser(true).catch(() => {});
 };
 
 const persistMyDonShowcase = async (
