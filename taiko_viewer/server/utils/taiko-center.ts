@@ -1,4 +1,6 @@
-import { access, readFile } from "node:fs/promises";
+import { wahlapRanking } from '../infrastructure/da2/account-channel.ts';
+import { postgresMode, transaction } from '../infrastructure/da2/connection.ts';
+import { access, readFile, readdir } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { resolve } from "node:path";
 import { createError } from "h3";
@@ -361,10 +363,21 @@ export const proxyTaikoWahlapRanking = async (
     throw createError({ statusCode: 400, statusMessage: "缺少歌曲或难度参数" });
   }
   const suffix = provinceId ? `/${provinceId}` : "";
-  return fetchWahlapJson(`https://wl-taiko.wahlap.net/api/ranking/${songId}/${diff}${suffix}`);
+  const path = `/api/ranking/${songId}/${diff}${suffix}`;
+  if (postgresMode()) return wahlapRanking(path);
+  return fetchWahlapJson('https://wl-taiko.wahlap.net' + path);
 };
 
 export const proxyTaikoArcadeSnapshot = async () => {
+  if (postgresMode()) return transaction('catalog', async (sql, run) => {
+    const [row] = await sql`SELECT attributes FROM catalog.item WHERE run_id=${run}
+      AND name='arcade_map-v1' AND ordinal=0`;
+    const snapshot = row?.attributes;
+    if (!Array.isArray(snapshot?.citySnapshots) || !('taklistSnapshot' in snapshot))
+      throw createError({statusCode:503, statusMessage:'Arcade snapshot unavailable'});
+    return {schemaVersion:1, generatedAt:new Date().toISOString(),
+      citySnapshots:snapshot.citySnapshots, taklistSnapshot:snapshot.taklistSnapshot};
+  });
   const { cacheDir, taklistPath } = resolveArcadeSnapshotPaths();
   const fileNames = await readdir(cacheDir).catch(() => [] as string[]);
   const citySnapshots: JsonObject[] = [];

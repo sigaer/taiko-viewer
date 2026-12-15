@@ -1,3 +1,5 @@
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { titleData } from "../../infrastructure/da2/publication-catalog.ts";
 import { access, readFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { resolve } from "node:path";
@@ -23,6 +25,10 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  if (postgresMode()) {
+    setHeader(event, "Cache-Control", "no-store");
+    return titleData(name);
+  }
   const runtimeConfig = useRuntimeConfig(event);
   const dataDirs = resolveDataDirs(String(runtimeConfig.dataDir || ""));
   const fileName = `${name}.json`;

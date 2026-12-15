@@ -1,3 +1,4 @@
+import { tjaCalculation } from '../../infrastructure/da2/tja.ts';
 import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import { ratingInputs } from '../../infrastructure/da2/rating.ts';
 import { execFile } from 'node:child_process';
@@ -23,6 +24,18 @@ export async function calculateTja(bytes: Buffer, encoding: string): Promise<Tja
   const runtime = resolve(process.cwd(), process.env.NODE_ENV === 'production' ? '.output/server/tja-runtime' : '.tja-runtime');
   try {
     const result = await new Promise<TjaResult>((accept, reject) => {
+      const parseResult = (stdout: string) => {
+        try {
+          const payload = JSON.parse(stdout);
+          if (payload.error) return reject(calculatorError(payload.error, payload.error === 'timeout' ? 504 : 422));
+          if (!Array.isArray(payload.charts) || !payload.charts.length) throw new Error('invalid result');
+          accept(payload);
+        } catch { reject(calculatorError('unavailable', 503)); }
+      };
+      if (process.env.TAIKO_DA2_MODE) {
+        tjaCalculation(encoding, header, bytes).then(parseResult, () => reject(calculatorError('unavailable', 503)));
+        return;
+      }
       const child = execFile('/usr/bin/systemd-run', [
         '--quiet', '--pipe', '--wait', '--collect', '--unit=taiko-tja-calculator',
         '-p', 'MemoryHigh=384M', '-p', 'MemoryMax=512M', '-p', 'MemorySwapMax=0',
@@ -35,12 +48,7 @@ export async function calculateTja(bytes: Buffer, encoding: string): Promise<Tja
         ...(header ? ['--sql-calibration'] : [])
       ], { timeout: 30_000, maxBuffer: 128 * 1024, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } }, (error, stdout) => {
         if (error) return reject(calculatorError(error.killed ? 'timeout' : 'unavailable', 503));
-        try {
-          const payload = JSON.parse(stdout);
-          if (payload.error) return reject(calculatorError(payload.error, payload.error === 'timeout' ? 504 : 422));
-          if (!Array.isArray(payload.charts) || !payload.charts.length) throw new Error('invalid result');
-          accept(payload);
-        } catch { reject(calculatorError('unavailable', 503)); }
+        parseResult(stdout);
       });
       child.stdin?.on('error', () => {});
       if (header) child.stdin?.write(header);

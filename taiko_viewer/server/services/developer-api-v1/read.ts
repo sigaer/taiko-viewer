@@ -18,8 +18,8 @@ const fields=['song_no','level','high_score','best_score_rank','good_cnt','ok_cn
 export async function publicRead(event:H3Event,kind:'meta'|'songs'){
  exactKeys(getQuery(event),[]);
  const db=await publicApiDb();await publicIdentity(event,db);const c=await catalog();
- const capabilities=postgresMode()?['catalog:read']:['catalog:read','profile:read','scores:read','account:read'];
- const unavailableScopes=postgresMode()?['profile:read','scores:read','account:read','history:read','growth:read']:['history:read','growth:read'];
+ const capabilities=['catalog:read','profile:read','scores:read','account:read'];
+ const unavailableScopes=['history:read','growth:read'];
  const payload=kind==='meta'?{apiVersion:'v1',contractVersion:'1.1',schemaRevision:SCHEMA_REVISION,catalogRevision:c.revision,capabilities,unavailableScopes,...contractRelease,runtimeEnabled:true,catalogProfile:'source-catalog-explicit-v1',pagination:'none-bounded-complete-response'}:{versions:catalogVersions(c.revision),items:catalogSongsWithCharts(c)};
  return conditional(event,payload);
 }

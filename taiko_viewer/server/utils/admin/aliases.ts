@@ -95,18 +95,21 @@ export const listAdminAliases = async (query: { keyword?: unknown; page?: unknow
   };
 };
 
+export const readAliasHistory = async () => {
+  const logs = postgresMode()
+    ? await transaction('admin', async (sql, run) => {
+        const rows = await sql`SELECT entry FROM admin.alias_history WHERE run_id=${run} ORDER BY ordinal`;
+        if (!rows.length) throw Error('Missing alias history');
+        return rows.map(row => row.entry as LegacyAliasLogEntry);
+      })
+    : await readJsonFile<LegacyAliasLogEntry[]>(getAdminManagedPaths().aliasLogPath);
+  return [...logs].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+};
+
 export const listLegacyAliasLogs = async (query: { page?: unknown; pageSize?: unknown }) => {
   const page = Math.max(1, Number(query.page || 1));
   const pageSize = Math.min(100, Math.max(10, Number(query.pageSize || 20)));
-  const { aliasLogPath } = getAdminManagedPaths();
-  const logs = postgresMode()
-    ? await transaction('admin',async (sql,run)=>{
-        const rows=await sql`SELECT entry FROM admin.alias_history WHERE run_id=${run} ORDER BY ordinal`;
-        if (!rows.length) throw Error('Missing alias history');
-        return rows.map(row=>row.entry as LegacyAliasLogEntry);
-      })
-    : await readJsonFile<LegacyAliasLogEntry[]>(aliasLogPath);
-  const sorted = [...logs].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+  const sorted = await readAliasHistory();
   const start = (page - 1) * pageSize;
   return {
     total: sorted.length,

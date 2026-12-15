@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { readPrivateSource } from '../../infrastructure/da2/source-read.ts';
 import {legacyDeveloperGrant, type LegacyDeveloperGrant} from './legacy-developer-access.ts';
 import {createHash} from 'node:crypto';
 import {createError, getCookie, getHeader, type H3Event} from 'h3';
@@ -125,16 +127,18 @@ export async function withCapturedSourceRead<T>(ticket:SourceAccessTicket,task:(
   }catch(error){throw safe(error);}
 }
 export async function withAuthorizedSourceRead<T>(event:H3Event,sourceInput:unknown,scope:SourceServiceScope,task:()=>Promise<T>):Promise<T> {
+  if (postgresMode() && (scope==='source_read' || scope==='history_read'))
+    return readPrivateSource(event,sourceInput,scope,task);
   return withCapturedSourceRead(await captureAccess(event,sourceInput,scope),task);
 }
 
 export async function readAuthorizedSourceUserdata(event:H3Event,sourceInput:unknown) {
   return withAuthorizedSourceRead(event,sourceInput,'source_read',async()=>{
     const source=String(sourceInput).trim(),scope=currentScoreScope(source)!;
-    const integrity=scope.lease.view?await captureProjectionIntegrity(scope.root,scope.lease.view):null;
+    const integrity=!postgresMode()&&scope.lease.view?await captureProjectionIntegrity(scope.root,scope.lease.view):null;
     if(!await scope.reader.currentExists(source))throw failure(404,'未找到该账号的成绩');
     const raw=await scope.reader.readRawCurrent(source);
-    if(scope.lease.view&&await captureProjectionIntegrity(scope.root,scope.lease.view)!==integrity)throw new PublicationUnavailableError();
+    if(!postgresMode()&&scope.lease.view&&await captureProjectionIntegrity(scope.root,scope.lease.view)!==integrity)throw new PublicationUnavailableError();
     recordPrivateSourceView(event,scope.lease.view);
     try{const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Invalid score object');return data as Record<string,unknown>;}
     catch{if(scope.lease.view)throw new PublicationUnavailableError();throw failure(500,'目标用户的本地 JSON 已损坏');}

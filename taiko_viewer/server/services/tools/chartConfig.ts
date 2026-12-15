@@ -1,3 +1,5 @@
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { publicDataset } from "../../infrastructure/da2/publication-catalog.ts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { getContentRuntimePaths } from "~/server/services/content/runtime";
@@ -50,6 +52,10 @@ export type ChartConfigResult = {
 let patternCache: PatternData | null = null;
 
 const loadPatternData = async (): Promise<PatternData> => {
+  if (postgresMode()) {
+    const data = await publicDataset("analyze_result_filtered");
+    return JSON.parse(data.toString("utf8")) as PatternData;
+  }
   if (patternCache) {
     return patternCache;
   }

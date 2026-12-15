@@ -63,6 +63,10 @@ export function publicDataset(id: string) {
   return dataset(filename);
 }
 
+export async function titleData(id: 'title_wikitable' | 'title_wikitable_cn' | 'title_song_relations') {
+  return JSON.parse((await dataset(id + '.json')).toString('utf8'));
+}
+
 export async function branchAudio<T>(): Promise<T> {
   return JSON.parse((await dataset('branch_audio_manifest.json')).toString('utf8'));
 }

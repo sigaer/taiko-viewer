@@ -1,3 +1,5 @@
+import { computeChannel } from '../../infrastructure/da2/compute-channel.ts';
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
 import {createHash} from 'node:crypto';
 import {createError,isError,type H3Event} from 'h3';
 import {getRuntimePaths} from '../../infrastructure/runtime-paths';
@@ -55,7 +57,9 @@ export async function getDeveloperAnalysisByUserid(event:H3Event,useridInput:unk
    if(!before||typeof before!=='object'||!Array.isArray(before.songs))throw new PublicationUnavailableError();
    if(before.songs.length>20000)throw new PublicationUnavailableError();
    const revision=digest({songs:before.songs,meta:before._meta??null});
-   const result=await runPython(kind,before.songs);
+   const result = postgresMode()
+     ? JSON.parse((await computeChannel('developer', [id, kind])).toString('utf8'))
+     : await runPython(kind,before.songs);
    const after=await readCurrent(event,id);
    if(!after||!Array.isArray(after.songs)||digest({songs:after.songs,meta:after._meta??null})!==revision)throw new PublicationUnavailableError();
    return {playerId:id,scoreRevision:revision,...result};

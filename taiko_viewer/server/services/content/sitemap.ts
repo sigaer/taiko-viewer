@@ -1,3 +1,4 @@
+import { postgresMode, transaction } from '../../infrastructure/da2/connection.ts';
 import { getAccountDb } from "~/server/utils/account-db";
 import { ensureForumSchema } from "~/server/utils/forum-db";
 import { GUIDE_DIFFICULTY_OPTIONS } from "~/utils/guide";
@@ -88,6 +89,18 @@ const buildStaticEntry = (path: string): SitemapEntry => {
 };
 
 const loadForumRoutes = async () => {
+  if (postgresMode()) {
+    return transaction('community', async (sql, run) => {
+      const sections = await sql`SELECT slug, updated_at AT TIME ZONE 'Asia/Shanghai' AS modified
+        FROM community.forum_sections WHERE run_id=${run} ORDER BY sort_order, id`;
+      const threads = await sql`SELECT id, updated_at AT TIME ZONE 'Asia/Shanghai' AS modified
+        FROM community.forum_threads WHERE run_id=${run} AND status='published' ORDER BY id DESC`;
+      return {
+        sections: sections.map(row => ({ path: `/forum/section/${row.slug}`, lastmod: toIsoDateTime(row.modified) })),
+        threads: threads.map(row => ({ path: `/forum/thread/${row.id}`, lastmod: toIsoDateTime(row.modified) }))
+      };
+    });
+  }
   try {
     await ensureForumSchema();
     const db = getAccountDb();

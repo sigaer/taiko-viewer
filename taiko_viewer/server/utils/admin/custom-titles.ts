@@ -1,5 +1,5 @@
 import {postgresMode} from '../../infrastructure/da2/connection.ts';
-import {changeTitle} from '../../infrastructure/da2/title-admin.ts';
+import {changeTitle, type BotTitleCreator} from '../../infrastructure/da2/title-admin.ts';
 import { createError } from "h3";
 import type { PoolConnection, ResultSetHeader } from "mysql2/promise";
 import { ensureAccountSchema, getAccountDb } from "~/server/utils/account-db";
@@ -51,7 +51,7 @@ const normalizeAchievement = (value: unknown): AchievementType => {
   return achievement;
 };
 
-const validateTitleName = async (value: unknown, currentId?: number) => {
+const validateTitleName = async (value: unknown, currentId?: number, bot = false) => {
   const titleName = normalizeCustomTitleName(value);
   const titleKey = normalizeCustomTitleKey(titleName);
   if (!titleName) {
@@ -64,8 +64,10 @@ const validateTitleName = async (value: unknown, currentId?: number) => {
     throw createError({ statusCode: 400, statusMessage: `称号名最多 ${CUSTOM_TITLE_MAX_LENGTH} 个字符` });
   }
   if ((await getOfficialTitleKeys()).has(titleKey)) {
-    throw createError({ statusCode: 409, statusMessage: "该名称已存在于既有称号中" });
+    throw createError({ statusCode: 409, statusMessage: bot ? "该称号名已存在于既有称号中，请换一个名字。" : "该名称已存在于既有称号中" });
   }
+  // The Bot checks cooldown before reporting a duplicate. The database enforces uniqueness.
+  if (bot) return { titleName, titleKey };
   const rows = await readAllCustomTitleRows();
   if (rows.some((row) => row.title_key === titleKey && Number(row.id) !== Number(currentId || 0))) {
     throw createError({ statusCode: 409, statusMessage: "该自定义称号已存在" });
@@ -197,6 +199,28 @@ export const listAdminCustomTitles = async (query: {
   const start = (page - 1) * pageSize;
   return { total: items.length, page, pageSize, items: items.slice(start, start + pageSize) };
 };
+
+export async function createBotCustomTitle(actor: BotTitleCreator, payload: Record<string, unknown>) {
+  const songId = normalizeSongId(payload.songId);
+  const level = normalizeLevel(payload.difficultyLevel);
+  const achievement = normalizeAchievement(payload.achievementType);
+  const [{ titleName, titleKey }, song] = await Promise.all([
+    validateTitleName(payload.titleName, undefined, true),
+    resolveSong(songId, level)
+  ]);
+  await changeTitle(actor, {action:'create', fields:{titleName,titleKey,songId,level,achievement}}, row => {
+    const record = row;
+    return {
+      id: Number(record.id), title_name: record.title_name, song_id: songId, song_title: song.song_name,
+      difficulty_level: level, difficulty: LEVEL_LABELS[level], achievement_type: achievement,
+      achievement: ACHIEVEMENT_LABELS[achievement], plate_style: ACHIEVEMENT_STYLES[achievement],
+      creator_type: record.creator_type, creator_id: record.creator_id, creator_name: record.creator_name,
+      source: record.source, group_id: record.group_id, group_name: record.group_name,
+      created_at: record.created_at, updated_at: record.updated_at
+    };
+  });
+  return { ok: true };
+}
 
 export const createAdminCustomTitle = async (
   actor: { id: number; username: string },

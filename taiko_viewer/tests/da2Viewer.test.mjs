@@ -314,7 +314,7 @@ test(
     const { getSongCatalog, getRatingEntries } = await import('../server/services/content/songs.ts');
     assert.equal((await getSongCatalog())[0].song_name, 'Demo');
     assert.equal((await getRatingEntries())[0].id, 1001);
-    assert.deepEqual((await publicRead(http(), 'meta')).capabilities, ['catalog:read']);
+    assert.deepEqual((await publicRead(http(), 'meta')).capabilities, ['catalog:read', 'profile:read', 'scores:read', 'account:read']);
     const publicSongs = await publicRead(http(), 'songs');
     assert.deepEqual(publicSongs.items[0].aliases, ['fixture']);
     assert.deepEqual(publicSongs.items[0].charts, [{ difficulty: 3, level: 7 }]);

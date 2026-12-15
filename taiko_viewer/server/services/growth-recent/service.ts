@@ -1,3 +1,5 @@
+import { postgresMode } from '../../infrastructure/da2/connection.ts';
+import { recentCursor, acknowledgeCursor } from '../../infrastructure/da2/growth-recent.ts';
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity";
 import { sourceLifecycleFailure } from "../../internal/account/source-lifecycle";
 import { PublicationUnavailableError } from "../../infrastructure/taiko-publication/client.ts";
@@ -5,7 +7,7 @@ import { withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { createError } from "h3";
 import type { RowDataPacket } from "mysql2/promise";
 import type { GrowthFact, RecentGrowthAcknowledgeResponse, RecentGrowthResponse } from "~/types/player-growth";
-import { getAccountDb } from "~/server/utils/account-db";
+import { getAccountDb, productStore } from "~/server/utils/account-db";
 import { getCurrentBindingRow } from "~/server/internal/account/shared";
 import { readGoalSnapshot } from "~/server/services/goals/snapshot";
 import { getSongCatalog } from "~/server/services/content";
@@ -31,11 +33,11 @@ const factsForObservations = async (
   if (!observations.length) return [] as GrowthFact[];
   const revisions = new Set(observations.flatMap(item => [item.revision, item.contentRevision].filter((value): value is string => Boolean(value))));
   const eventDays = [...new Set(observations.flatMap(item => item.eventDays))];
-  const db = getAccountDb();
+  const db = productStore();
   const [current, catalog, goalFacts] = await Promise.all([
-    readGoalSnapshot(taikoId).catch(error => { if (error instanceof PublicationUnavailableError) throw error; return null; }),
+    readGoalSnapshot(taikoId).catch(error => { if (postgresMode() || error instanceof PublicationUnavailableError) throw error; return null; }),
     getSongCatalog(),
-    loadGoalFacts(db, userId, bindingId, "1970-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z").catch(() => [])
+    loadGoalFacts(db, userId, bindingId, "1970-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z").catch(error => { if (postgresMode()) throw error; return []; })
   ]);
   const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
   const days = current && eventDays.length
@@ -58,7 +60,7 @@ export async function getRecentGrowth(userId: number): Promise<RecentGrowthRespo
     }
     const [evidence, cursor] = await Promise.all([
       loadGrowthScoreEvidence(binding.taiko_id),
-      readRecentCursor(getAccountDb(), userId, bindingId)
+      postgresMode() ? recentCursor(userId, bindingId) : readRecentCursor(getAccountDb(), userId, bindingId)
     ]);
     const window = selectRecentObservationWindow(evidence.observations, cursor);
     const current = window.current;
@@ -99,14 +101,17 @@ export async function acknowledgeRecentGrowth(userId: number, body: AcknowledgeI
   const initialBinding = await getCurrentBindingRow(userId);
   if (!initialBinding || String(initialBinding.id) !== profileId || initialBinding.source === "manual") throw createError({ statusCode: 409, statusMessage: "profile-changed" });
   const expected = captureBindingIdentity(initialBinding);
-  const db = getAccountDb();
   return withDomainScoreRead(expected.taiko_id, async () => {
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
     const evidence = await loadGrowthScoreEvidence(expected.taiko_id);
     const current = recentEligibleObservations(evidence.observations).at(-1);
     if (!current || current.token !== acknowledgeToken) throw createError({ statusCode: 409, statusMessage: "recent-boundary-changed" });
 
-    const connection = await db.getConnection();
+    if (postgresMode()) return acknowledgeCursor(
+      {taikoId: initialBinding.taiko_id, source: initialBinding.source}, expectedBoundary,
+      {userId, bindingId: Number(initialBinding.id), token: current.token, observationRevision: current.revision, observedAt: current.observedAt}
+    );
+    const connection = await getAccountDb().getConnection();
     try {
       await connection.beginTransaction();
       const [owners] = await connection.execute<RowDataPacket[]>("SELECT id FROM web_user_accounts WHERE id=? FOR UPDATE", [userId]);

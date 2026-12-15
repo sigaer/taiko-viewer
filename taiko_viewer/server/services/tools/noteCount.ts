@@ -1,3 +1,5 @@
+import { postgresMode } from "../../infrastructure/da2/connection.ts";
+import { publicDataset } from "../../infrastructure/da2/publication-catalog.ts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { getContentRuntimePaths } from "~/server/services/content/runtime";
@@ -26,6 +28,10 @@ type NoteCountData = Record<string, Record<string, Record<string, number>>>;
 let noteCountCache: NoteCountData | null = null;
 
 const loadNoteCountData = async () => {
+  if (postgresMode()) {
+    const data = await publicDataset("tja_note_counts");
+    return JSON.parse(data.toString("utf8")) as NoteCountData;
+  }
   if (noteCountCache) {
     return noteCountCache;
   }
