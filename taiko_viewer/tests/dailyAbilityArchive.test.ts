@@ -29,3 +29,19 @@ test('archive restores historical dates without replacing existing frozen Viewer
     await assert.rejects(readDailyAbilityArchive(reader,'123',7,9,'2026-09-01','2026-10-10'));
   } finally { await rm(root,{recursive:true,force:true}); }
 });
+
+test('a one-day growth read requests only that day from the score bridge', async () => {
+  const { objectReader } = await import('../server/infrastructure/da2/publication.ts');
+  const sent: unknown[] = [];
+  const pipe = objectReader(async message => {
+    sent.push(message);
+    return { version: 1, namespace: 'v1-top20', days: {} };
+  });
+  const reader = { readDailyAbility: async (identity: string, window?: { from: string; to: string }) => {
+    assert.equal(identity, '123');
+    return pipe.daily(window);
+  } };
+  const day = '2026-12-15';
+  assert.deepEqual(await readDailyAbilityArchive(reader, '123', 7, 9, day, day), []);
+  assert.deepEqual(sent, [{ method: 'read-daily', namespace: 'v1-top20', window: { from: day, to: day } }]);
+});

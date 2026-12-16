@@ -9,7 +9,7 @@ const finite = (value: unknown): value is number => typeof value === 'number' &&
 // reads final values; it never replays snapshots or computes historical skills.
 export async function readDailyAbilityArchive(reader: Pick<ScoreReadPort, "readDailyAbility">, taikoId: string, userId: number, bindingId: number, from: string, to: string): Promise<GrowthMeasurement[]> {
   if (!/^[A-Za-z0-9_-]+$/.test(taikoId)) throw new Error('Invalid daily ability identity');
-  const payload = await reader.readDailyAbility(taikoId) as Record<string, any> | undefined;
+  const payload = await reader.readDailyAbility(taikoId, { from, to }) as Record<string, any> | undefined;
   if (payload === undefined) return [];
   if (!payload || payload.version !== 1 || payload.namespace !== 'v1-top20' || !payload.days || typeof payload.days !== 'object') throw new Error('Invalid daily ability archive');
   return Object.entries(payload.days).flatMap(([day, value]) => {

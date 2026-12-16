@@ -47,7 +47,7 @@ export interface ScoreReadPort {
   readRawCurrent(taikoId: string): Promise<string>;
   currentExists(taikoId: string): Promise<boolean>;
   /** undefined means missing; JSON null is corrupt evidence, never missing. */
-  readDailyAbility(taikoId: string): Promise<unknown>;
+  readDailyAbility(taikoId: string, window?: { from: string; to: string }): Promise<unknown>;
   listHistory(taikoId: string): Promise<string[]>;
   readHistory(taikoId: string, name: string): Promise<string>;
   historyFileVersion(taikoId: string, name: string): Promise<string>;

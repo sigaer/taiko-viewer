@@ -63,9 +63,9 @@ export function createPublicationScoreReader(input: Input): ScoreReadPort {
       check(identity);
       return Boolean(referenceFor("current"));
     },
-    async readDailyAbility(identity) {
+    async readDailyAbility(identity, window) {
       check(identity);
-      const payload=await input.readDaily();
+      const payload = await input.readDaily(window);
       check(identity);
       if(payload.version!==1 || payload.namespace!=='v1-top20' || !payload.days || typeof payload.days!=='object' ||
          Array.isArray(payload.days)) throw new PublicationUnavailableError();

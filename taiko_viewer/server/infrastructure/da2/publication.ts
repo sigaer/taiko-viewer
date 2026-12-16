@@ -13,7 +13,8 @@ export function objectReader(send: (message: Message) => Promise<Message>) {
     );
     return read;
   }
-  const daily = () => enqueue(() => send({ method: 'read-daily', namespace: 'v1-top20' }));
+  const daily = (window?: { from: string; to: string }) =>
+    enqueue(() => send({ method: 'read-daily', namespace: 'v1-top20', window }));
   const object = (key: string, ref: PublicationReference, staged: boolean) =>
     enqueue(async () => {
       if (!Number.isSafeInteger(ref.bytes) || ref.bytes < 0 || ref.bytes > 64 * 1024 * 1024)

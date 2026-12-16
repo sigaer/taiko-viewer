@@ -16,7 +16,7 @@ export function getDomainScoreReader(): ScoreReadPort {
     readCurrent: identity => call("readCurrent", identity) as ReturnType<ScoreReadPort["readCurrent"]>,
     readRawCurrent: identity => call("readRawCurrent", identity) as Promise<string>,
     currentExists: identity => call("currentExists", identity) as Promise<boolean>,
-    readDailyAbility: identity => call("readDailyAbility", identity),
+    readDailyAbility: (identity, window) => call("readDailyAbility", identity, window),
     listHistory: identity => call("listHistory", identity) as Promise<string[]>,
     readHistory: (identity, name) => call("readHistory", identity, name) as Promise<string>,
     historyFileVersion: (identity, name) => call("historyFileVersion", identity, name) as Promise<string>,
