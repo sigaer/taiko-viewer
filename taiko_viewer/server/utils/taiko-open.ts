@@ -1,25 +1,13 @@
+import { getFileInfo, type FileInfo } from '../services/content/resourceArchive.ts';
 import { catalogManifest, openQuota } from '../infrastructure/da2/publication-catalog.ts';
 import { createHash } from "node:crypto";
-import { createReadStream, constants as fsConstants } from "node:fs";
-import { access, readdir, stat } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { constants as fsConstants } from "node:fs";
+import { access, readdir } from "node:fs/promises";
+import { resolve } from "node:path";
 import { createError, getHeader, getRequestIP, setHeader, type H3Event } from "h3";
 import { getDeveloperTokenRowByHash, readDeveloperBearerToken, touchDeveloperToken } from "~/server/internal/account/developer";
 import { getV2ConstantsCsvDataset } from "~/server/services/content/v2Constants";
 
-type FileInfo = {
-  filename: string;
-  size: number;
-  sha256: string;
-  updatedAt: string;
-};
-
-type FileInfoCache = {
-  mtimeMs: number;
-  info: FileInfo;
-};
-
-const fileInfoCache = new Map<string, FileInfoCache>();
 const RESOURCE_FILES = {
   "core-assets": "taiko-bot-core-assets.zip",
   "cover-assets": "taiko-bot-cover-assets.zip",
@@ -77,32 +65,6 @@ const ensureReadableFile = async (filePath: string) => {
   } catch {
     throw createError({ statusCode: 404, statusMessage: `文件不存在：${filePath}` });
   }
-};
-
-const hashFileSha256 = async (filePath: string) =>
-  new Promise<string>((resolvePromise, reject) => {
-    const hash = createHash("sha256");
-    const stream = createReadStream(filePath);
-    stream.on("data", (chunk) => hash.update(chunk));
-    stream.on("error", reject);
-    stream.on("end", () => resolvePromise(hash.digest("hex")));
-  });
-
-const getFileInfo = async (filePath: string): Promise<FileInfo> => {
-  const fileStat = await stat(filePath);
-  const cacheKey = resolve(filePath);
-  const cached = fileInfoCache.get(cacheKey);
-  if (cached && cached.mtimeMs === fileStat.mtimeMs) {
-    return cached.info;
-  }
-  const info = {
-    filename: basename(filePath),
-    size: fileStat.size,
-    sha256: await hashFileSha256(filePath),
-    updatedAt: fileStat.mtime.toISOString()
-  };
-  fileInfoCache.set(cacheKey, { mtimeMs: fileStat.mtimeMs, info });
-  return info;
 };
 
 export const resolveTaikoV2ConstantsDataset = async () => {
@@ -211,7 +173,7 @@ export const buildTaikoOpenManifest = async (event: H3Event) => {
   for (const [name, filename] of Object.entries(RESOURCE_FILES)) {
     const filePath = resolve(getTaikoOpenConfig().resourceDir, filename);
     try {
-      await ensureReadableFile(filePath);
+      await access(filePath, fsConstants.R_OK);
       const info = await getFileInfo(filePath);
       resources[name] = {
         filename: info.filename,
@@ -220,8 +182,9 @@ export const buildTaikoOpenManifest = async (event: H3Event) => {
         updatedAt: info.updatedAt,
         url: `${origin}/api/taiko/resources/${name}`
       };
-    } catch {
-      // Skip archives that have not been generated yet.
+    } catch (error) {
+      // A partial installation may not have generated every archive yet.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
 
