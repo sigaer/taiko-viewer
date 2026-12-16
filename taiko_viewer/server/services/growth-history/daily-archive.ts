@@ -15,15 +15,21 @@ export async function readDailyAbilityArchive(reader: Pick<ScoreReadPort, "readD
   return Object.entries(payload.days).flatMap(([day, value]) => {
     if (day < from || day > to || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];
     const row = value as Record<string, any>;
-    if (!row || typeof row.capturedAt !== 'string' || !Number.isFinite(Date.parse(row.capturedAt)) || growthCalendarDay(row.capturedAt) !== day || !finite(row.rating) || !Number.isInteger(row.sampleCount) || row.sampleCount < 1) throw new Error('Invalid daily ability point');
-    const dimensions = Object.fromEntries(Object.entries(dimensionNames).map(([key, name]) => [key, row.dimensions?.[name]])) as GrowthMeasurement['dimensions'];
-    if (!Object.values(dimensions).every(finite)) throw new Error('Invalid daily ability dimensions');
-    const sorted = Object.entries(dimensions).sort((a, b) => a[1]! - b[1]!);
-    const focus = row.sampleCount < 20 ? 'limited' : sorted.every(item => Math.abs(item[1]! - sorted[0]![1]!) <= 1e-6) ? 'balanced' : sorted[0]![0];
+    if (!row || typeof row.capturedAt !== 'string' || !Number.isFinite(Date.parse(row.capturedAt)) || growthCalendarDay(row.capturedAt) !== day || !finite(row.rating) || !Number.isInteger(row.sampleCount) || row.sampleCount < 0) throw new Error('Invalid daily ability point');
+    // A daily snapshot can contain plays without any rated charts.
+    const empty = row.sampleCount === 0;
+    const dimensions = Object.fromEntries(Object.entries(dimensionNames).map(([key, name]) => {
+      const value = row.dimensions?.[name];
+      if (!finite(value)) throw new Error('Invalid daily ability dimensions');
+      return [key, empty ? null : value];
+    })) as GrowthMeasurement['dimensions'];
+    const sorted = empty ? [] : Object.entries(dimensions).sort((a, b) => a[1]! - b[1]!);
+    const focus = empty ? 'insufficient-data' : row.sampleCount < 20 ? 'limited'
+      : sorted.every(item => Math.abs(item[1]! - sorted[0]![1]!) <= 1e-6) ? 'balanced' : sorted[0]![0];
     return [{ id: `daily:${day}`, ownerId: String(userId), bindingId: String(bindingId), capturedAt: new Date(row.capturedAt).toISOString(),
       scoreRevision: `daily:${day}`, measurementVersion: 1, algorithmVersion: 'daily-v1', modelRevision: null,
-      rating: row.rating, dimensions, focus: focus as GrowthMeasurement['focus'], sampleCount: row.sampleCount,
-      availabilityState: row.sampleCount < 20 ? 'limited' : 'ready' } satisfies GrowthMeasurement];
+      rating: empty ? null : row.rating, dimensions, focus: focus as GrowthMeasurement['focus'], sampleCount: row.sampleCount,
+      availabilityState: empty ? 'insufficient' : row.sampleCount < 20 ? 'limited' : 'ready' } satisfies GrowthMeasurement];
   }).sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
 }
 

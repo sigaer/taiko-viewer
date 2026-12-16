@@ -45,3 +45,28 @@ test('a one-day growth read requests only that day from the score bridge', async
   assert.deepEqual(await readDailyAbilityArchive(reader, '123', 7, 9, day, day), []);
   assert.deepEqual(sent, [{ method: 'read-daily', namespace: 'v1-top20', window: { from: day, to: day } }]);
 });
+
+test('days without rated charts preserve valid growth measurements on either side', async () => {
+  const point = (day: string, sampleCount: number) => ({
+    capturedAt: `${day}T14:00:00+08:00`, sampleCount, rating: sampleCount ? 9.5 : 0,
+    dimensions: Object.fromEntries(['大歌力','体力','高速处理','精度力','节奏处理','复合处理'].map(key => [key, sampleCount ? 9 : 0])),
+  });
+  const read = (days: Record<string, unknown>) => readDailyAbilityArchive(
+    { readDailyAbility: async () => ({ version: 1, namespace: 'v1-top20', days }) },
+    '123', 7, 9, '2026-12-01', '2026-12-07',
+  );
+  const empty = point('2026-12-02', 0);
+  const [gap] = await read({ '2026-12-02': empty });
+  assert.equal(gap!.focus, 'insufficient-data');
+  assert.equal(gap!.rating, null);
+  assert.ok(Object.values(gap!.dimensions).every(value => value === null));
+  const archive = await read({
+    '2026-12-01': point('2026-12-01', 1),
+    '2026-12-02': empty,
+    '2026-12-03': point('2026-12-03', 25),
+  });
+  assert.deepEqual(archive.map(item => [item.sampleCount, item.availabilityState]), [[1, 'limited'], [0, 'insufficient'], [25, 'ready']]);
+  await assert.rejects(read({ '2026-12-02': { ...empty, sampleCount: -1 } }), /Invalid daily ability point/);
+  await assert.rejects(read({ '2026-12-02': { ...empty, sampleCount: '0' } }), /Invalid daily ability point/);
+  await assert.rejects(read({ '2026-12-02': { ...empty, dimensions: {} } }), /Invalid daily ability dimensions/);
+});
