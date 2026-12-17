@@ -5,11 +5,13 @@ import {catalogDataset} from './catalog.ts';
 type Name = 'song_data.json'|'song_alias.json';
 type Actor = {id:number;username:string};
 const revisions = new WeakMap<object,string>();
+const releaseRevisions = new WeakMap<object,string>();
 export async function editableDataset<T>(name:Name) {
-  const {rows,digest} = name==='song_data.json' ? await catalogDataset<T>(name,16*1024*1024,10000)
+  const {rows,digest,releaseRevision} = name==='song_data.json' ? await catalogDataset<T>(name,16*1024*1024,10000)
     : await catalogDataset<T>(name,4*1024*1024,20000);
   const editable = structuredClone(rows);
   revisions.set(editable,digest);
+  if (releaseRevision) releaseRevisions.set(editable,releaseRevision);
   return editable;
 }
 
@@ -28,21 +30,21 @@ async function replace(sql:Tx,run:string,name:Name|'song_data_raw.json',rows:unk
 
 export function publishDataset(name:Name,base:object,rows:{id:unknown}[],actor:Actor,reason:string) {
   return transaction('admin',async(sql,run)=>{
+    if (name==='song_data.json') {
+      const [release]=await sql`SELECT revision FROM catalog.release WHERE run_id=${run} FOR UPDATE`;
+      if (!release) throw createError({statusCode:409,statusMessage:'曲库已更新，请刷新后重试'});
+      if (releaseRevisions.get(base)!==String(release.revision))
+        throw createError({statusCode:409,statusMessage:'曲库已更新，请刷新后重试'});
+      const previous=Buffer.from(JSON.stringify(base,null,2)+'\n');
+      await sql`INSERT INTO admin.asset_change(run_id,actor_id,reason,target,previous_bytes)
+        VALUES (${run},${actor.id},${reason},'song_data.json',${previous})`;
+      await sql`SELECT catalog.publish_admin_songs(${String(release.revision)}, ${JSON.stringify(rows)}::jsonb)`;
+      return;
+    }
     await sql`SELECT revision FROM catalog.release WHERE run_id=${run} FOR UPDATE`;
     const [source]=await sql`SELECT digest FROM catalog.dataset WHERE run_id=${run} AND name=${name} FOR UPDATE`;
     if (!source || source.digest!==revisions.get(base))
       throw createError({statusCode:409,statusMessage:'曲库已更新，请刷新后重试'});
-    if (name==='song_data.json') {
-      // Keep the raw feed in the same ID order for the scheduled OurTaiko publisher.
-      // A manual edit never replaces existing raw fields.
-      const raw=await sql`SELECT song_id,attributes FROM catalog.item WHERE run_id=${run}
-        AND name='song_data_raw.json' ORDER BY ordinal`;
-      if (!raw.length) throw Error('Missing source catalog');
-      if (raw.length!==rows.length || raw.some((r,i)=>r.song_id!==String(rows[i].id))) {
-        const byId=new Map(raw.map(r=>[r.song_id,r.attributes]));
-        await replace(sql,run,'song_data_raw.json',rows.map(r=>byId.get(String(r.id))??r),actor,reason);
-      }
-    }
     await replace(sql,run,name,rows,actor,reason);
     await sql`UPDATE catalog.release SET created_at=now(), revision=(
         SELECT 'sha256:'||encode(sha256(string_agg(convert_to(name,'UTF8')||decode('00'||digest,'hex'),
@@ -50,7 +52,7 @@ export function publishDataset(name:Name,base:object,rows:{id:unknown}[],actor:A
         FROM catalog.dataset WHERE run_id=${run} AND name IN ('song_data.json','song_data_raw.json',
           'rating_structured_with_ids.json','taiko_goku_onis.json','constants_id_v2.csv'))
       WHERE run_id=${run}`;
-    await sql`SELECT catalog.refresh_growth_model()`;
+    await sql`SELECT catalog.refresh_growth_model_slim((SELECT revision FROM catalog.release WHERE run_id=${run}))`;
   });
 }
 

@@ -22,14 +22,56 @@ const exposed = new Map(
 exposed.set('song_data_with_roll', 'song_data.json');
 exposed.set('twso', 'twso_data.json');
 
+type SongPublication = {
+  key: string;
+  bytes: Buffer;
+  digest: string;
+  size: number;
+  updatedAt: string;
+};
+let songCache: SongPublication | undefined;
+
+function songPublicationFromRows(rows: Array<{attributes:unknown}>, release:any, run:string): SongPublication {
+  const attrs = rows.map(row => row.attributes);
+  const bytes = Buffer.from(JSON.stringify(attrs));
+  return {
+    key: [run,String(release.revision)].join('/'),
+    bytes,
+    digest: createHash('sha256').update(bytes).digest('hex'),
+    size: bytes.length,
+    updatedAt: new Date(release.created_at).toISOString(),
+  };
+}
+
 export async function catalogManifest(origin: string) {
   return transaction('catalog', async (sql, run) => {
+    const [release] = await sql`SELECT revision,created_at FROM catalog.release WHERE run_id=${run}`;
+    if (!release) throw Error('Missing catalog release');
+    const songKeyValue = [run,String(release.revision)].join('/');
+    let song = songCache?.key === songKeyValue ? songCache : undefined;
+    if (!song) {
+      const rows = await sql`SELECT attributes FROM da2_slim.song_data_item ORDER BY ordinal`;
+      if (!rows.length) throw Error('Missing public dataset song_data');
+      song = songPublicationFromRows(rows, release, run);
+      songCache = song;
+    }
+    const regular = [...new Set(exposed.values())].filter(name => name !== 'song_data.json');
     const rows =
       await sql`SELECT name,digest,byte_size,created_at FROM catalog.dataset JOIN catalog.release USING(run_id)
-      WHERE run_id=${run} AND name IN ${sql([...new Set(exposed.values())])}`;
+      WHERE run_id=${run} AND name IN ${sql(regular)}`;
     const byName = new Map(rows.map((r) => [String(r.name), r]));
     const result: Record<string, Record<string, string | number>> = {};
     for (const [id, filename] of exposed) {
+      if (filename === 'song_data.json') {
+        result[id] = {
+          filename,
+          size: song.size,
+          sha256: song.digest,
+          updatedAt: song.updatedAt,
+          url: origin + '/api/taiko/data/' + id,
+        };
+        continue;
+      }
       const row = byName.get(filename);
       if (!row || Number(row.byte_size) < 1) throw Error('Missing public dataset ' + id);
       result[id] = {
@@ -41,6 +83,19 @@ export async function catalogManifest(origin: string) {
       };
     }
     return result;
+  });
+}
+
+async function songPublication() {
+  return transaction('catalog', async (sql, run) => {
+    const [release] = await sql`SELECT revision,created_at FROM catalog.release WHERE run_id=${run}`;
+    if (!release) throw Error('Missing catalog release');
+    const key = [run,String(release.revision)].join('/');
+    if (songCache?.key === key) return songCache;
+    const rows = await sql`SELECT attributes FROM da2_slim.song_data_item ORDER BY ordinal`;
+    if (!rows.length) throw createError({ statusCode: 404, statusMessage: 'Dataset not published' });
+    songCache = songPublicationFromRows(rows, release, run);
+    return songCache;
   });
 }
 
@@ -60,6 +115,7 @@ async function dataset(filename: string) {
 export function publicDataset(id: string) {
   const filename = exposed.get(id);
   if (!filename) throw createError({ statusCode: 400, statusMessage: 'Invalid dataset' });
+  if (filename === 'song_data.json') return songPublication().then(song => song.bytes);
   return dataset(filename);
 }
 

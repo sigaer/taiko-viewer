@@ -43,14 +43,14 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
   const single = songId !== undefined;
   if (!single && source.revision && last?.key === key) return last.data;
   const charts = single
-    ? await sql`SELECT c.*, s.attributes->>'shelf_status' AS shelf_status
+    ? await sql`SELECT c.*, s.extra->>'shelf_status' AS shelf_status
         FROM catalog.item i JOIN catalog.v2_chart c USING(run_id,ordinal)
-        JOIN catalog.item s ON s.run_id=i.run_id AND s.name='song_data.json' AND s.song_id=i.song_id
+        JOIN da2_slim.song s ON s.id::text=i.song_id
         WHERE i.run_id=${run} AND i.name='constants_id_v2.csv' AND i.song_id=${songKey(sql,run,songId)}
         ORDER BY c.ordinal`
-    : await sql`SELECT c.*, s.attributes->>'shelf_status' AS shelf_status
-        FROM catalog.v2_chart c JOIN catalog.item s
-          ON s.run_id=c.run_id AND s.name='song_data.json' AND s.song_id=c.song_id::text
+    : await sql`SELECT c.*, s.extra->>'shelf_status' AS shelf_status
+        FROM catalog.v2_chart c JOIN da2_slim.song s
+          ON s.id=c.song_id
         WHERE c.run_id=${run} ORDER BY c.ordinal LIMIT 100001`;
   if (!single && charts.length !== source.row_count - 1) throw Error('Incomplete V2 export');
   if (!single && !charts.some(chart => chart.shelf_status === '0')) throw Error('Missing on-shelf V2 charts');

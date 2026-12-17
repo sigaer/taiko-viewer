@@ -1,11 +1,13 @@
 import type { SongCatalogItem, RatingContentItem } from '../../../types/content';
+import { createHash } from 'node:crypto';
 import { transaction, type Tx } from './connection.ts';
 
 type Dataset = 'title_catalog_cache.json' | 'progress-options-v1' | 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
+type DatasetResult<T> = {digest:string; rows:T[]; releaseRevision?:string};
 
 // Only public datasets are shared. Every hit still checks the active run and
 // the published digest. Administrative edits receive their own mutable copy.
-const published = new Map<Dataset, { key: string; rows: unknown[] }>();
+const published = new Map<Dataset, { key: string; rows: unknown[]; digest?: string; releaseRevision?: string }>();
 
 function freezeRows<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -20,7 +22,8 @@ function validateSong(song: SongCatalogItem) {
       !['0','1','2'].includes(String(song.shelf_status))) throw Error('Invalid song catalog');
 }
 
-export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBytes: number, maxRows: number) {
+export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBytes: number, maxRows: number): Promise<DatasetResult<T>> {
+  if (name === 'song_data.json') return songCatalogDataset<T>(maxBytes, maxRows);
   return transaction('catalog', async (sql, run) => {
     const [source] = await sql`SELECT d.row_count,d.digest,d.byte_size,r.revision
       FROM catalog.dataset d JOIN catalog.release r USING(run_id)
@@ -49,6 +52,34 @@ export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBy
   });
 }
 
+/** Song rows come from the normalized six-table model, never catalog.item. */
+async function songCatalogDataset<T>(maxBytes: number, maxRows: number): Promise<DatasetResult<T>> {
+  return transaction('catalog', async (sql, run) => {
+    const [release] = await sql`SELECT revision FROM catalog.release WHERE run_id=${run}`;
+    if (!release) throw Error('Missing catalog release');
+    const releaseRevision = String(release.revision);
+    const key = [run,releaseRevision].join('/');
+    const cached = published.get('song_data.json');
+    if (cached?.key === key && typeof cached.digest === 'string')
+      return {digest:cached.digest, rows:cached.rows as T[], releaseRevision};
+    const rows = await sql`SELECT ordinal,attributes FROM da2_slim.song_data_item
+      ORDER BY ordinal LIMIT ${maxRows + 1}`;
+    if (!rows.length || rows.length > maxRows ||
+        rows.some((row, index) => row.ordinal !== index))
+      throw Error('Incomplete or oversized song catalog');
+    for (const row of rows) validateSong(row.attributes);
+    if (!rows.some(({attributes: song}) => Number(song.shelf_status) === 0) ||
+        new Set(rows.map(row => Number(row.attributes.id))).size !== rows.length)
+      throw Error('Invalid song catalog');
+    const values = freezeRows(rows.map(row => row.attributes as T));
+    const bytes = Buffer.from(JSON.stringify(values));
+    if (bytes.length > maxBytes) throw Error('Oversized song catalog');
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    published.set('song_data.json', {key, rows:values, digest, releaseRevision});
+    return {digest, rows:values, releaseRevision};
+  });
+}
+
 export function growthModel() {
   return transaction('catalog', async (sql, run) => {
     const [row] = await sql`SELECT m.model_revision,r.revision FROM catalog.growth_model m
@@ -61,8 +92,8 @@ export function growthModel() {
 // Imported numeric IDs and search aliases are different relations. Keep
 // external identifiers in the attributes untouched, including leading zeros.
 export function songKey(sql:Tx, run:string, id:number) {
-  return sql`COALESCE((SELECT current_id FROM catalog.song_alias
-      WHERE run_id=${run} AND legacy_id=${id}::bigint),${id}::bigint)::text`;
+  return sql`COALESCE((SELECT song_id FROM da2_slim.song_external_id
+      WHERE namespace='legacy' AND external_id=${String(id)}),${id}::bigint)::text`;
 }
 
 export function publishedId(id:number) {
@@ -74,8 +105,9 @@ export function publishedId(id:number) {
 
 export function publishedIdentities() {
   return transaction('catalog', async (sql,run) => {
-    const rows = await sql`SELECT legacy_id,current_id FROM catalog.song_alias WHERE run_id=${run}`;
-    return new Map(rows.map(row => [Number(row.legacy_id),Number(row.current_id)] as const));
+    const rows = await sql`SELECT external_id,song_id FROM da2_slim.song_external_id
+      WHERE namespace='legacy' AND external_id ~ '^[0-9]+$'`;
+    return new Map(rows.map(row => [Number(row.external_id),Number(row.song_id)] as const));
   });
 }
 
@@ -84,8 +116,8 @@ export function publishedSong(id: number, ratings = false) {
 }
 
 export async function readPublishedSong(sql: Tx, run: string, id: number, ratings: boolean | 'calculator') {
-  const rows = await sql`SELECT s.attributes FROM catalog.item s
-    WHERE s.run_id=${run} AND s.name='song_data.json' AND s.song_id=${songKey(sql,run,id)} LIMIT 2`;
+  const rows = await sql`SELECT attributes FROM da2_slim.song_data_item s
+    WHERE s.id=${songKey(sql,run,id)}::bigint LIMIT 2`;
   if (rows.length > 1) throw Error('Ambiguous published song');
   const song = (rows[0]?.attributes ?? null) as SongCatalogItem | null;
   if (song) validateSong(song);
