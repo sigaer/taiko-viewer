@@ -7,6 +7,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createApp,toNodeListener,defineEventHandler,createError} from 'h3';
 import {build} from 'esbuild';
+import sharp from 'sharp';
 
 const exec=promisify(execFile);
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
@@ -46,10 +47,13 @@ async function fixture(task){
    return (await command).stdout;
   };
   state.options=options;
+  state.toJpeg=buffer=>sharp(buffer).jpeg({quality:85}).toBuffer();
   const source=`const s=globalThis[${JSON.stringify(key)}];`;
   const dependencies={name:'progress-test',setup(builder){
    const stub=(filter,contents)=>builder.onLoad({filter},()=>({contents:source+contents}));
    stub(/\/da2\/compute-channel\.ts$/,'export const computeChannel=(...args)=>s.compute(...args)');
+   // sharp is native: keep it out of the bundle and encode with the installed module.
+   stub(/\/account\/image-encoding\.ts$/,'export const toJpeg=buffer=>s.toJpeg(buffer)');
    stub(/\/da2\/catalog\.ts$/,'export const catalogDataset=async()=>({rows:s.mode==="bad-options"?[]:[s.options]})');
    stub(/\/internal\/account\/shared\.ts$/,'export const getCurrentBindingRow=async()=>s.binding;export const userdataFileExists=async()=>s.readable;');
    stub(/\/taiko-domain\/publication\.ts$/,'export const withDomainScoreRead=async(_,fn)=>fn();');
@@ -77,10 +81,11 @@ async function fixture(task){
  }
 }
 
-test('all progress families preserve returned PNG bytes and private response headers',{timeout:15000},()=>fixture(async s=>{
+test('all progress families return the rendered image as JPEG with private response headers',{timeout:15000},()=>fixture(async s=>{
  for(const query of [{kind:'dani',version:'2025',grade:'六段'},{kind:'constant',mode:'pass',constant:'10'},{kind:'constant',mode:'comprehensive',constant:'10'},{kind:'star',star:9},{kind:'named',name:'SS'}]){
-  const response=await s.request(query);assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/image\/png/);assert.equal(response.headers.get('cache-control'),'no-store');
-  assert.ok(Buffer.from(await response.arrayBuffer()).equals(png),'PNG output changed');
+  const response=await s.request(query);assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/image\/jpeg/);assert.match(response.headers.get('content-disposition'),/taiko-progress\.jpg/);assert.equal(response.headers.get('cache-control'),'no-store');
+  const meta=await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+  assert.deepEqual([meta.format,meta.width,meta.height],['jpeg',1,1],'rendered image changed');
  }
  assert.equal(s.logs.length,0);
  assert.deepEqual(s.calls,[
@@ -136,7 +141,7 @@ test('HTTP route renders an installed wheel over synthetic canonical history, em
   for(const [identity,version,grade] of [['114514','2025','六段'],['114516','2026','六段'],['114516','2026','五級']]){
    s.binding={taiko_id:identity};
    const response=await s.request({kind:'dani',version,grade});assert.equal(response.status,200,JSON.stringify({diagnostic:s.logs,syntheticFailure:s.syntheticFailure}));
-   const bytes=Buffer.from(await response.arrayBuffer());assert.ok(bytes.length>1000);assert.ok(bytes.subarray(0,8).equals(png.subarray(0,8)));
+   const bytes=Buffer.from(await response.arrayBuffer());assert.ok(bytes.length>1000);assert.ok(bytes.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff])));
   }
   assert.equal(s.logs.length,0);
  }));

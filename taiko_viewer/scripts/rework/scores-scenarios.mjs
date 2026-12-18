@@ -654,7 +654,7 @@ export async function runScoresScenarios({ browser, base, out, web = webRoot, la
     await waitImage(page);
     assert.equal(lastCall(calls, "progress").query.page, "2");
     assert.ok(await page.locator(".ir .rw-seg button", { hasText: msg(m, "rework.library.next") }).isDisabled());
-    assert.equal(await page.locator(".ir a[download]").getAttribute("download"), "taiko-progress.png");
+    assert.equal(await page.locator(".ir a[download]").getAttribute("download"), "taiko-progress.jpg");
     await shot(page, "progress-result-intercepted-zh-1440-light", true);
     // star kind
     await page.locator(".rw-seg button", { hasText: msg(m, "rework.progressTool.kinds.star") }).first().click();

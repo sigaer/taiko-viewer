@@ -3,6 +3,7 @@ import {assertBindingIdentity,captureBindingIdentity} from '../../internal/accou
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
 import { withDomainScoreRead } from "../taiko-domain/publication";
 import { failProgressPython, failProgressOutput } from "./progress-errors";
+import { toJpeg } from "./image-encoding";
 import {
   getCurrentBindingRow,
   userdataFileExists
@@ -103,5 +104,6 @@ export const getProgressImageBuffer = async (userId: number, request: ProgressIm
   if (!Buffer.isBuffer(buffer) || buffer.length < 8 || !buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
     failProgressOutput(`render-${kind}`);
   }
-  return buffer;
+  // The worker contract stays PNG and is checked above; only the response is JPEG.
+  return toJpeg(buffer);
 };

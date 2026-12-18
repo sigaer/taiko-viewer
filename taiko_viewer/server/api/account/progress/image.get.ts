@@ -15,8 +15,8 @@ export default defineEventHandler(async (event) => {
     name: String(query.name || ""),
     page: query.page === undefined ? undefined : Number(query.page)
   });
-  setHeader(event, "Content-Type", "image/png");
+  setHeader(event, "Content-Type", "image/jpeg");
   setHeader(event, "Cache-Control", "no-store");
-  setHeader(event, "Content-Disposition", "inline; filename=taiko-progress.png");
+  setHeader(event, "Content-Disposition", "inline; filename=taiko-progress.jpg");
   return buffer;
 });

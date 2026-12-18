@@ -52,7 +52,7 @@ const submit = async () => {
         :error="errorMessage"
         :status="errorStatus"
         :alt="copy.imageAlt"
-        download="taiko-word-cloud.png"
+        download="taiko-word-cloud.jpg"
         @retry="submit"
       />
     </ReworkGate>

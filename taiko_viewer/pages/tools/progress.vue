@@ -192,7 +192,7 @@ onMounted(() => {
         :idle-text="changed ? t('rework.imageTool.changed') : t('rework.progressTool.ready')"
         :alt="t('rework.progressTool.imageAlt')"
         :summary="resultQuery ? `${resultSummary} · ${pageText}` : ''"
-        download="taiko-progress.png"
+        download="taiko-progress.jpg"
         @retry="submit"
       >
         <template v-if="imageUrl && resultQuery && totalPages > 1" #actions>

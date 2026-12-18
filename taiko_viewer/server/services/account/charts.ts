@@ -1,5 +1,6 @@
 import { withPersonalScoreRead } from "./personal";
 import { computeChannel } from "../../infrastructure/da2/compute-channel.ts";
+import { toJpeg } from "./image-encoding";
 
 const DIM_ALIASES: Record<string, string> = {
   大歌: "big_song",
@@ -48,10 +49,7 @@ const resolveTrendDim = (token: string) => TREND_DIM_ALIASES[normalizeTrendDim(t
 
 const resolveB30Dim = (token: string) => DIM_ALIASES[token.trim()];
 
-export const toJpeg = async (pngBuffer: Buffer) => {
-  const sharp = (await import("sharp")).default;
-  return sharp(pngBuffer).jpeg({ quality: 85 }).toBuffer();
-};
+export { toJpeg };
 
 export const getB30ImageBuffer = async (
   userId: number,
@@ -145,5 +143,5 @@ export const getRecommendImageBuffer = async (
 });
 
 export const getWordCloudImageBuffer = async (userId: number) => withPersonalScoreRead(userId, async binding => {
-  return computeChannel("chart", [binding.taiko_id, "cloud"]);
+  return toJpeg(await computeChannel("chart", [binding.taiko_id, "cloud"]));
 });
