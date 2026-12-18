@@ -2,9 +2,6 @@ import { readPublishedSong, songKey } from './catalog.ts';
 import { transaction, type Tx } from './connection.ts';
 import type { V2ConstantsItem } from '../../../types/content';
 
-const header =
-  'id,title,difficulty,totalNotes,sub_constant_1,main_constant,sub_constant_2,stamina,handspeed,burst,complex,rhythm';
-
 /** Consume the published, already reconciled V2 export. No upstream fetch or on-disk source cache. */
 type Publication = {rows:V2ConstantsItem[]; generatedAt:string; fetchedAt:string; stale:boolean};
 let last: {key:string; data:Publication} | undefined;
@@ -24,38 +21,39 @@ export function publishedCalculator(songId: number) {
 }
 
 async function readConstants(sql: Tx, run: string, songId?: number): Promise<Publication> {
-  const [source] = await sql`SELECT d.row_count, d.byte_size, r.revision, r.created_at, i.attributes
-    FROM catalog.dataset d JOIN catalog.release r USING(run_id)
-    JOIN catalog.item i USING(run_id,name)
-    WHERE d.run_id=${run} AND d.name='constants_id_v2.csv' AND i.ordinal=0`;
-  if (
-    !source ||
-    source.row_count < 2 ||
-    source.row_count > 100001 ||
-    !(Number(source.byte_size) > 0) ||
-    Number(source.byte_size) > 32 * 1024 * 1024 ||
-    !Array.isArray(source.attributes) ||
-    source.attributes.join(',') !== header
-  ) {
+  const [source] = await sql`SELECT r.revision, r.created_at
+    FROM catalog.release r WHERE r.run_id=${run}`;
+  if (!source) {
     throw Error('Invalid V2 revision');
   }
   const key = [run,source.revision].join('/');
   const single = songId !== undefined;
   if (!single && source.revision && last?.key === key) return last.data;
   const charts = single
-    ? await sql`SELECT c.*, s.extra->>'shelf_status' AS shelf_status
-        FROM catalog.item i JOIN catalog.v2_chart c USING(run_id,ordinal)
-        JOIN da2_slim.song s ON s.id::text=i.song_id
-        WHERE i.run_id=${run} AND i.name='constants_id_v2.csv' AND i.song_id=${songKey(sql,run,songId)}
-        ORDER BY c.ordinal`
-    : await sql`SELECT c.*, s.extra->>'shelf_status' AS shelf_status
-        FROM catalog.v2_chart c JOIN da2_slim.song s
-          ON s.id=c.song_id
-        WHERE c.run_id=${run} ORDER BY c.ordinal LIMIT 100001`;
-  if (!single && charts.length !== source.row_count - 1) throw Error('Incomplete V2 export');
+    ? await sql`SELECT c.song_id,
+          CASE c.course WHEN 3 THEN 'hard' WHEN 4 THEN 'oni' WHEN 5 THEN 'edit' END AS difficulty,
+          s.title, c.notes AS total_notes, s.extra->>'shelf_status' AS shelf_status,
+          k.sub_constant_1,k.main_constant,k.sub_constant_2,k.stamina,
+          k.handspeed,k.burst,k.complex,k.rhythm
+        FROM da2_slim.chart c
+        JOIN da2_slim.song s ON s.id=c.song_id
+        JOIN da2_catalog.chart_constant k ON k.chart_id=c.id
+        WHERE c.side='single' AND c.course IN (3,4,5)
+          AND c.rating_constant IS NOT NULL AND c.song_id=${songKey(sql,run,songId)}
+        ORDER BY c.song_id,c.course`
+    : await sql`SELECT c.song_id,
+          CASE c.course WHEN 3 THEN 'hard' WHEN 4 THEN 'oni' WHEN 5 THEN 'edit' END AS difficulty,
+          s.title, c.notes AS total_notes, s.extra->>'shelf_status' AS shelf_status,
+          k.sub_constant_1,k.main_constant,k.sub_constant_2,k.stamina,
+          k.handspeed,k.burst,k.complex,k.rhythm
+        FROM da2_slim.chart c
+        JOIN da2_slim.song s ON s.id=c.song_id
+        JOIN da2_catalog.chart_constant k ON k.chart_id=c.id
+        WHERE c.side='single' AND c.course IN (3,4,5) AND c.rating_constant IS NOT NULL
+        ORDER BY c.song_id,c.course LIMIT 100001`;
   if (!single && !charts.some(chart => chart.shelf_status === '0')) throw Error('Missing on-shelf V2 charts');
   const seen = new Set<string>();
-  const rows: V2ConstantsItem[] = charts.map((chart, index) => {
+  const rows: V2ConstantsItem[] = charts.map((chart) => {
     const key = [chart.song_id, chart.difficulty].join('/');
     const values = [
       chart.sub_constant_1,
@@ -68,7 +66,6 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
       chart.rhythm,
     ];
     if (
-      (single ? chart.ordinal < 1 : chart.ordinal !== index + 1) ||
       !(chart.song_id > 0) ||
       !['0', '1', '2'].includes(chart.shelf_status) ||
       !(chart.total_notes > 0) ||
@@ -78,7 +75,7 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
       seen.has(key)
     )
       throw Error('Invalid V2 chart');
-    seen.add(key);
+      seen.add(key);
     return {
       id: chart.song_id,
       songName: chart.title,
