@@ -33,8 +33,14 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
     ? await sql`SELECT c.song_id,
           CASE c.course WHEN 3 THEN 'hard' WHEN 4 THEN 'oni' WHEN 5 THEN 'edit' END AS difficulty,
           s.title, c.notes AS total_notes, s.extra->>'shelf_status' AS shelf_status,
-          k.sub_constant_1,k.main_constant,k.sub_constant_2,k.stamina,
-          k.handspeed,k.burst,k.complex,k.rhythm
+          k.sub_constant_1::double precision AS sub_constant_1,
+          k.main_constant::double precision AS main_constant,
+          k.sub_constant_2::double precision AS sub_constant_2,
+          k.stamina::double precision AS stamina,
+          k.handspeed::double precision AS handspeed,
+          k.burst::double precision AS burst,
+          k.complex::double precision AS complex,
+          k.rhythm::double precision AS rhythm
         FROM da2_slim.chart c
         JOIN da2_slim.song s ON s.id=c.song_id
         JOIN da2_catalog.chart_constant k ON k.chart_id=c.id
@@ -44,8 +50,14 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
     : await sql`SELECT c.song_id,
           CASE c.course WHEN 3 THEN 'hard' WHEN 4 THEN 'oni' WHEN 5 THEN 'edit' END AS difficulty,
           s.title, c.notes AS total_notes, s.extra->>'shelf_status' AS shelf_status,
-          k.sub_constant_1,k.main_constant,k.sub_constant_2,k.stamina,
-          k.handspeed,k.burst,k.complex,k.rhythm
+          k.sub_constant_1::double precision AS sub_constant_1,
+          k.main_constant::double precision AS main_constant,
+          k.sub_constant_2::double precision AS sub_constant_2,
+          k.stamina::double precision AS stamina,
+          k.handspeed::double precision AS handspeed,
+          k.burst::double precision AS burst,
+          k.complex::double precision AS complex,
+          k.rhythm::double precision AS rhythm
         FROM da2_slim.chart c
         JOIN da2_slim.song s ON s.id=c.song_id
         JOIN da2_catalog.chart_constant k ON k.chart_id=c.id
