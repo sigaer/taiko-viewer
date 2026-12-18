@@ -26,6 +26,20 @@ async function replace(sql:Tx,run:string,name:Name|'song_data_raw.json',rows:unk
     SELECT ${run},${name},n-1,s->>'id',s FROM catalog.dataset d
     CROSS JOIN LATERAL jsonb_array_elements(convert_from(d.original_bytes,'UTF8')::jsonb) WITH ORDINALITY AS item(s,n)
     WHERE d.run_id=${run} AND d.name=${name}`;
+  if (name === 'song_alias.json') {
+    await sql`INSERT INTO da2_catalog.shared_dataset
+      (name,digest,byte_size,row_count,original_bytes,updated_at)
+      SELECT name,digest,byte_size,row_count,original_bytes,now()
+        FROM catalog.dataset WHERE run_id=${run} AND name=${name}
+      ON CONFLICT (name) DO UPDATE SET
+        digest=EXCLUDED.digest,byte_size=EXCLUDED.byte_size,row_count=EXCLUDED.row_count,
+        original_bytes=EXCLUDED.original_bytes,updated_at=now()`;
+    await sql`DELETE FROM da2_catalog.shared_item WHERE name=${name}`;
+    await sql`INSERT INTO da2_catalog.shared_item
+      (name,ordinal,external_key,song_id,level,attributes)
+      SELECT name,ordinal,external_key,song_id,level,attributes
+        FROM catalog.item WHERE run_id=${run} AND name=${name} ORDER BY ordinal`;
+  }
 }
 
 export function publishDataset(name:Name,base:object,rows:{id:unknown}[],actor:Actor,reason:string) {

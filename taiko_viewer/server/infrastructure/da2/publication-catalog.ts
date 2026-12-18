@@ -69,8 +69,8 @@ export async function catalogManifest(origin: string) {
     const regular = [...new Set(exposed.values())].filter(name =>
       name !== 'song_data.json' && name !== 'rating_structured_with_ids.json');
     const rows =
-      await sql`SELECT name,digest,byte_size,created_at FROM catalog.dataset JOIN catalog.release USING(run_id)
-      WHERE run_id=${run} AND name IN ${sql(regular)}`;
+      await sql`SELECT name,digest,byte_size,updated_at FROM da2_catalog.shared_dataset
+      WHERE name IN ${sql(regular)}`;
     const byName = new Map(rows.map((r) => [String(r.name), r]));
     const result: Record<string, Record<string, string | number>> = {};
     for (const [id, filename] of exposed) {
@@ -103,7 +103,7 @@ export async function catalogManifest(origin: string) {
         filename,
         size: Number(row.byte_size),
         sha256: row.digest,
-        updatedAt: new Date(row.created_at).toISOString(),
+        updatedAt: new Date(row.updated_at).toISOString(),
         url: origin + '/api/taiko/data/' + id,
       };
     }
@@ -136,7 +136,7 @@ async function ratingPublication() {
 async function dataset(filename: string) {
   return transaction('catalog', async (sql, run) => {
     const [row] =
-      await sql`SELECT original_bytes,digest FROM catalog.dataset WHERE run_id=${run} AND name=${filename}
+      await sql`SELECT original_bytes,digest FROM da2_catalog.shared_dataset WHERE name=${filename}
         AND byte_size BETWEEN 1 AND 67108864`;
     if (!row) throw createError({ statusCode: 404, statusMessage: 'Dataset not published' });
     const bytes = Buffer.from(row.original_bytes);

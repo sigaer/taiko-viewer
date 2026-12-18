@@ -27,15 +27,15 @@ export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBy
   if (name === 'rating_structured_with_ids.json') return ratingCatalogDataset<T>(maxBytes, maxRows);
   return transaction('catalog', async (sql, run) => {
     const [source] = await sql`SELECT d.row_count,d.digest,d.byte_size,r.revision
-      FROM catalog.dataset d JOIN catalog.release r USING(run_id)
-      WHERE d.run_id=${run} AND d.name=${name}`;
+      FROM da2_catalog.shared_dataset d JOIN catalog.release r ON r.run_id=${run}
+      WHERE d.name=${name}`;
     if (!source || source.row_count < (name === 'song_alias.json' ? 0 : 1) || Number(source.byte_size) < 1 || Number(source.byte_size) > maxBytes || source.row_count > maxRows)
       throw Error('Missing or oversized catalog dataset');
     const key = [run,source.revision,source.digest,source.row_count].join('/');
     const cached = published.get(name);
     if (cached?.key === key) return {digest:String(source.digest), rows:cached.rows as T[]};
-    const rows = await sql`SELECT ordinal,attributes FROM catalog.item
-      WHERE run_id=${run} AND name=${name} ORDER BY ordinal LIMIT ${maxRows + 1}`;
+    const rows = await sql`SELECT ordinal,attributes FROM da2_catalog.shared_item
+      WHERE name=${name} ORDER BY ordinal LIMIT ${maxRows + 1}`;
     if (rows.length !== source.row_count || rows.some((row, index) => row.ordinal !== index))
       throw Error('Incomplete catalog dataset');
     if (name === 'song_data.json') {

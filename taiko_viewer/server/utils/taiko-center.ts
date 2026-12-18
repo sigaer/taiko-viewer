@@ -23,8 +23,8 @@ export const proxyTaikoWahlapRanking = async (
 
 export const proxyTaikoArcadeSnapshot = async () => {
   return transaction('catalog', async (sql, run) => {
-    const [row] = await sql`SELECT attributes FROM catalog.item WHERE run_id=${run}
-      AND name='arcade_map-v1' AND ordinal=0`;
+    const [row] = await sql`SELECT attributes FROM da2_catalog.shared_item
+      WHERE name='arcade_map-v1' AND ordinal=0`;
     const snapshot = row?.attributes;
     if (!Array.isArray(snapshot?.citySnapshots) || !('taklistSnapshot' in snapshot))
       throw createError({statusCode:503, statusMessage:'Arcade snapshot unavailable'});
