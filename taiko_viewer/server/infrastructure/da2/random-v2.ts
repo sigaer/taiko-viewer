@@ -8,7 +8,7 @@ const model = 'ourtaiko-v2-62a3a597';
 export function experimentRevision() {
   return transaction('catalog', async (sql, run) => {
     const [row] = await sql`SELECT r.revision AS digest, count(i.song_id) AS n, max(i.created_at)::text AS updated
-      FROM catalog.release r LEFT JOIN catalog.random_v2_increment i ON i.run_id=r.run_id AND i.model=${model}
+      FROM catalog.release r LEFT JOIN da2_catalog.random_v2_increment i ON i.run_id=r.run_id AND i.model=${model}
       WHERE r.run_id=${run} GROUP BY r.revision`;
     return [run, row.digest, row.n, row.updated].join('/');
   });
@@ -16,9 +16,9 @@ export function experimentRevision() {
 
 export async function publishedExperiment(){
   const {row, additions}=await transaction('catalog',async(sql,run)=>{
-    const [row]=await sql`SELECT manifest,summary,skipped FROM catalog.random_v2 WHERE run_id=${run}`;
+    const [row]=await sql`SELECT manifest,summary,skipped FROM da2_catalog.random_v2 WHERE run_id=${run}`;
     const additions=await sql`SELECT a.song_id,a.difficulty,a.result,c.notes AS total_notes
-      FROM catalog.random_v2_increment a JOIN da2_slim.chart c
+      FROM da2_catalog.random_v2_increment a JOIN da2_slim.chart c
         ON c.song_id=a.song_id AND c.side='single'
         AND c.course=CASE a.difficulty WHEN 'hard' THEN 3 WHEN 'oni' THEN 4 WHEN 'edit' THEN 5 END
       WHERE a.run_id=${run} AND a.model=${model} ORDER BY a.song_id,a.difficulty`;
