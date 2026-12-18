@@ -45,7 +45,7 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
         JOIN da2_slim.song s ON s.id=c.song_id
         JOIN da2_catalog.chart_constant k ON k.chart_id=c.id
         WHERE c.side='single' AND c.course IN (3,4,5)
-          AND c.rating_constant IS NOT NULL AND c.song_id=${songKey(sql,run,songId)}
+          AND c.rating_constant IS NOT NULL AND c.song_id=(${songKey(sql,run,songId)})::bigint
         ORDER BY c.song_id,c.course`
     : await sql`SELECT c.song_id,
           CASE c.course WHEN 3 THEN 'hard' WHEN 4 THEN 'oni' WHEN 5 THEN 'edit' END AS difficulty,
