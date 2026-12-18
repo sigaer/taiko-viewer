@@ -43,6 +43,17 @@ function songPublicationFromRows(rows: Array<{attributes:unknown}>, release:any,
   };
 }
 
+function ratingPublicationFromDocument(document: unknown, release:any, run:string): SongPublication {
+  const bytes = Buffer.from(JSON.stringify(document));
+  return {
+    key: [run,String(release.revision)].join('/'),
+    bytes,
+    digest: createHash('sha256').update(bytes).digest('hex'),
+    size: bytes.length,
+    updatedAt: new Date(release.created_at).toISOString(),
+  };
+}
+
 export async function catalogManifest(origin: string) {
   return transaction('catalog', async (sql, run) => {
     const [release] = await sql`SELECT revision,created_at FROM catalog.release WHERE run_id=${run}`;
@@ -55,7 +66,8 @@ export async function catalogManifest(origin: string) {
       song = songPublicationFromRows(rows, release, run);
       songCache = song;
     }
-    const regular = [...new Set(exposed.values())].filter(name => name !== 'song_data.json');
+    const regular = [...new Set(exposed.values())].filter(name =>
+      name !== 'song_data.json' && name !== 'rating_structured_with_ids.json');
     const rows =
       await sql`SELECT name,digest,byte_size,created_at FROM catalog.dataset JOIN catalog.release USING(run_id)
       WHERE run_id=${run} AND name IN ${sql(regular)}`;
@@ -68,6 +80,19 @@ export async function catalogManifest(origin: string) {
           size: song.size,
           sha256: song.digest,
           updatedAt: song.updatedAt,
+          url: origin + '/api/taiko/data/' + id,
+        };
+        continue;
+      }
+      if (filename === 'rating_structured_with_ids.json') {
+        const [rating] = await sql`SELECT document FROM da2_catalog.rating_document`;
+        if (!rating?.document) throw Error('Missing public dataset ' + id);
+        const publication = ratingPublicationFromDocument(rating.document, release, run);
+        result[id] = {
+          filename,
+          size: publication.size,
+          sha256: publication.digest,
+          updatedAt: publication.updatedAt,
           url: origin + '/api/taiko/data/' + id,
         };
         continue;
@@ -99,6 +124,15 @@ async function songPublication() {
   });
 }
 
+async function ratingPublication() {
+  return transaction('catalog', async (sql, run) => {
+    const [release] = await sql`SELECT revision,created_at FROM catalog.release WHERE run_id=${run}`;
+    const [rating] = await sql`SELECT document FROM da2_catalog.rating_document`;
+    if (!release || !rating?.document) throw createError({ statusCode: 404, statusMessage: 'Dataset not published' });
+    return ratingPublicationFromDocument(rating.document, release, run);
+  });
+}
+
 async function dataset(filename: string) {
   return transaction('catalog', async (sql, run) => {
     const [row] =
@@ -116,6 +150,7 @@ export function publicDataset(id: string) {
   const filename = exposed.get(id);
   if (!filename) throw createError({ statusCode: 400, statusMessage: 'Invalid dataset' });
   if (filename === 'song_data.json') return songPublication().then(song => song.bytes);
+  if (filename === 'rating_structured_with_ids.json') return ratingPublication().then(rating => rating.bytes);
   return dataset(filename);
 }
 

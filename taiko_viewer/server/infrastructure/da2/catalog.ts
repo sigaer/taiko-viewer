@@ -24,6 +24,7 @@ function validateSong(song: SongCatalogItem) {
 
 export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBytes: number, maxRows: number): Promise<DatasetResult<T>> {
   if (name === 'song_data.json') return songCatalogDataset<T>(maxBytes, maxRows);
+  if (name === 'rating_structured_with_ids.json') return ratingCatalogDataset<T>(maxBytes, maxRows);
   return transaction('catalog', async (sql, run) => {
     const [source] = await sql`SELECT d.row_count,d.digest,d.byte_size,r.revision
       FROM catalog.dataset d JOIN catalog.release r USING(run_id)
@@ -49,6 +50,29 @@ export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBy
     const values = freezeRows(rows.map(row => row.attributes as T));
     published.set(name, {key, rows:values});
     return {digest:String(source.digest), rows:values};
+  });
+}
+
+async function ratingCatalogDataset<T>(maxBytes: number, maxRows: number): Promise<DatasetResult<T>> {
+  return transaction('catalog', async (sql, run) => {
+    const [release] = await sql`SELECT revision FROM catalog.release WHERE run_id=${run}`;
+    if (!release) throw Error('Missing catalog release');
+    const rows = await sql`SELECT ordinal,attributes FROM da2_catalog.rating_item
+      ORDER BY ordinal LIMIT ${maxRows + 1}`;
+    if (!rows.length || rows.length > maxRows ||
+        rows.some((row, index) => row.ordinal !== index))
+      throw Error('Incomplete or oversized rating catalog');
+    const values = rows.map(row => row.attributes as T);
+    const meta = values[0] as {const_table?: {const_to_score?: Record<string, unknown>}} | undefined;
+    if (!Object.keys(meta?.const_table?.const_to_score ?? {}).length)
+      throw Error('Incomplete rating catalog');
+    const bytes = Buffer.from(JSON.stringify(values));
+    if (bytes.length > maxBytes) throw Error('Oversized rating catalog');
+    return {
+      digest: createHash('sha256').update(bytes).digest('hex'),
+      rows: values,
+      releaseRevision: String(release.revision),
+    };
   });
 }
 
@@ -123,14 +147,13 @@ export async function readPublishedSong(sql: Tx, run: string, id: number, rating
   if (song) validateSong(song);
   let ratingEntries: RatingContentItem[] = [];
   if (ratings && song) {
-    const entries = await sql`SELECT attributes FROM catalog.item
-      WHERE run_id=${run} AND name='rating_structured_with_ids.json' AND song_id=${String(song.id)}
-        AND ordinal > 0 ORDER BY ordinal`;
+    const entries = await sql`SELECT attributes FROM da2_catalog.rating_item
+      WHERE song_id=${Number(song.id)} AND ordinal > 0 ORDER BY ordinal`;
     ratingEntries = entries.map(row => row.attributes as RatingContentItem);
   }
   if (ratings === 'calculator' && song) {
-    const [meta] = await sql`SELECT attributes->'const_table' AS table FROM catalog.item
-      WHERE run_id=${run} AND name='rating_structured_with_ids.json' AND ordinal=0`;
+    const [meta] = await sql`SELECT attributes->'const_table' AS table
+      FROM da2_catalog.rating_item WHERE ordinal=0`;
     if (!meta?.table?.const_to_score) throw Error('Incomplete rating table');
     return {song, ratingEntries, constTable: meta.table};
   }
