@@ -61,6 +61,7 @@ export function chartTimeline(text: string, difficulty: number, side: string): C
   if (!chart || !(chart.bpm > 0)) return null;
   const branched = chart.lines.some(line => line.startsWith("#BRANCHSTART"));
   const bins: number[] = [];
+  const notes: number[] = [];
   let hits = 0;
   const beatMap: ChartTimeline["beatMap"] = [[0, 0]];
   let beats = 0;
@@ -103,11 +104,12 @@ export function chartTimeline(text: string, difficulty: number, side: string): C
       if (!Number.isFinite(time) || time < 0 || time > 3600 || !(bpm > 0 && ratio > 0)) return false;
       if (i === count) break;
       if (i === 0) measures++;
-      // The sheet already contains all note graphics. Transfer just the combo
-      // counts for each second and the tempo changes needed to locate the cursor.
+      // The sheet already contains all note graphics. Transfer just the time of
+      // every hit and the tempo changes needed to locate the cursor.
       if (/[1234]/.test(slots[i] || "0")) {
         const second = Math.floor(rounded(time));
         bins[second] = (bins[second] || 0) + 1;
+        notes.push(Math.round(time * 1000));
         hits++;
       }
       beats += 4 * ratio / count;
@@ -136,5 +138,5 @@ export function chartTimeline(text: string, difficulty: number, side: string): C
   beatMap.push([duration, rounded(beats)]);
   const count = Math.ceil(duration);
   for (let i = 0; i < count; i++) bins[i] ??= 0;
-  return { duration, bins, beatMap, gogo, branched };
+  return { duration, bins, notes, beatMap, gogo, branched };
 }

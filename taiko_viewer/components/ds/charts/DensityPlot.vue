@@ -2,7 +2,7 @@
 import type { ChartTimeline } from "~/types/chartTimeline";
 import type { ChartRow } from "~/utils/chartRows";
 import DensityPreview from "./DensityPreview.vue";
-import { chartDensity, chartClock } from "~/utils/chartDensity";
+import { chartDensity, chartClock, chartStamp, densityAt } from "~/utils/chartDensity";
 
 const props = defineProps<{
   chart: ChartTimeline;
@@ -14,18 +14,18 @@ const props = defineProps<{
 const emit = defineEmits<{ inspect: [] }>();
 const { t } = useI18n();
 const { duration, gogo } = props.chart;
-const { bins, total, average, peak } = chartDensity(props.chart);
+const { times, total, average, peak, curve, step } = chartDensity(props.chart);
 const scale = Math.max(4, Math.ceil(peak / 4) * 4);
-const path = "M0 0" + bins.map((value, i) => `V${value}H${Math.min(i + 1, duration)}`).join("");
+const line = curve.map((value, i) => `${+(i * step).toFixed(3)} ${+value.toFixed(3)}`).join("L");
 const percent = (time: number) => (time / duration) * 100 + "%";
 const plot = ref<HTMLElement>();
 const width = ref(0);
 const time = ref(0);
 const active = ref(false);
 const below = ref(false);
-const current = computed(() => bins[Math.min(bins.length - 1, Math.floor(time.value))]);
+const current = computed(() => densityAt(times, time.value));
 const inGogo = computed(() => gogo.some(([a, b]) => time.value >= a && time.value < b));
-const readout = computed(() => `${chartClock(time.value === duration ? Math.round(duration) : time.value)} · ${current.value} ${t("rework.songDetail.density.unit")}${inGogo.value ? " · GOGOTIME" : ""}`);
+const readout = computed(() => `${chartStamp(time.value)} · ${current.value.toFixed(1)} ${t("rework.songDetail.density.unit")}${inGogo.value ? " · GOGOTIME" : ""}`);
 const ticks = computed(() => {
   const gap = width.value < 450 ? 4 : 7;
   const stride = [1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600].find(n => n >= duration / gap) ?? 900;
@@ -81,7 +81,7 @@ function move(event: KeyboardEvent) {
     </div>
     <div>
       <dt>{{ t("rework.songDetail.density.peak") }}</dt>
-      <dd>{{ peak }} <small>{{ t("rework.songDetail.density.unit") }}</small></dd>
+      <dd>{{ peak.toFixed(1) }} <small>{{ t("rework.songDetail.density.unit") }}</small></dd>
     </div>
   </dl>
   <div class="legend">
@@ -107,8 +107,8 @@ function move(event: KeyboardEvent) {
           <rect :x="start" y="0" :width="end - start" :height="scale" class="gogo-band" />
           <path :d="`M${start} ${scale}H${end}`" class="gogo-top" />
         </g>
-        <path :d="path + 'V0Z'" class="area" />
-        <path :d="path" class="curve" />
+        <path :d="`M0 0L${line}V0Z`" class="area" />
+        <path :d="`M${line}`" class="curve" />
       </g>
     </svg>
     <span v-for="n in [0, scale / 2, scale]" :key="n" class="y-axis" :style="{ bottom: n / scale * 100 + '%' }">{{ n }}</span>
@@ -117,7 +117,7 @@ function move(event: KeyboardEvent) {
     </span>
     <template v-if="active">
       <div class="cursor" :style="{ left: percent(time) }">
-        <i :style="{ bottom: (current || 0) / scale * 100 + '%' }" />
+        <i :style="{ bottom: current / scale * 100 + '%' }" />
       </div>
       <DensityPreview
         :sheet="sheet" :state="previewState" :rows="rows" :beat-map="chart.beatMap" :duration="duration" :time="time" :width="Math.min(720, width + 24)" :readout="readout" :below="below"

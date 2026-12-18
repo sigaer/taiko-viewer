@@ -88,9 +88,10 @@ const localePath = useLocalePath();
   align-items: center;
   gap: var(--sp-3) var(--sp-4);
   padding: var(--sp-4);
+  border: 1px solid var(--line);
   border-radius: var(--r-sheet);
-  background: var(--side-bg);
-  color: var(--side-ink-strong);
+  background: var(--surface);
+  color: var(--ink);
 }
 .mh-who {
   flex: 1 1 240px;
@@ -99,7 +100,7 @@ const localePath = useLocalePath();
   align-items: center;
   gap: var(--sp-3);
   min-height: var(--hit);
-  color: var(--side-ink-strong);
+  color: var(--ink);
   text-decoration: none;
   border-radius: var(--r-ctl);
 }
@@ -117,13 +118,13 @@ const localePath = useLocalePath();
 }
 .mh-who__label {
   font-size: var(--fs-13);
-  color: var(--side-ink);
+  color: var(--ink-2);
 }
 .mh-who:hover .mh-who__name {
   text-decoration: underline;
 }
 .mh-who .mh-chev {
-  color: var(--side-ink);
+  color: var(--ink-3);
 }
 .mh-primary {
   flex: none;
