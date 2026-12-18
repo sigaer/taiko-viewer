@@ -99,6 +99,33 @@ export type V2ConstantsSortKey =
   | "complex"
   | "rhythm";
 
+export type V1ConstantsSortKey = "id" | "songName" | "difficulty" | "constant" | "totalNotes" | "stamina" | "speed" | "rhythm" | "complex";
+
+/** One 魔王 / 里 chart of the V1 rating catalogue (GET /api/content/v1-constants). */
+export type V1ConstantsItem = {
+  id: number;
+  songName: string;
+  songNameJp: string;
+  difficulty: "oni" | "edit";
+  totalNotes: number;
+  constant: number;
+  stamina: number | null;
+  speed: number | null;
+  rhythm: number | null;
+  complex: number | null;
+  /** Keyword search only: the alias the keyword matched when the id and titles did not. */
+  matchedAlias?: string;
+};
+
+export type V1ConstantsPayload = {
+  total: number;
+  page: number;
+  pageSize: number;
+  sortBy: V1ConstantsSortKey;
+  sortOrder: "asc" | "desc";
+  items: V1ConstantsItem[];
+};
+
 export type V2ConstantsItem = {
   id: number;
   songName: string;

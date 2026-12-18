@@ -1108,6 +1108,23 @@
         "desc": "中国版太鼓の達人の全楽曲（実装曲・未収録曲・その他）。曲名、分類、ID で検索できます。",
         "keyword": "太鼓の達人 楽曲一覧"
       },
+      "v1Constants": {
+        "title": "V1 定数",
+        "searchPlaceholder": "曲名または ID で検索",
+        "loadFailed": "V1 定数を読み込めませんでした。しばらくしてからもう一度お試しください",
+        "empty": "条件に合う V1 定数がありません",
+        "columns": {
+          "songName": "曲",
+          "id": "ID",
+          "difficulty": "難易度",
+          "constant": "V1 定数",
+          "totalNotes": "ノーツ数",
+          "stamina": "体力",
+          "speed": "高速処理",
+          "rhythm": "リズム処理",
+          "complex": "複合処理"
+        }
+      },
       "v2Constants": {
         "title": "V2 定数",
         "desc": "太鼓の達人の譜面ごとの V2 定数、ノーツ数、能力値を確認できます。定数は、対応する精度を達成するために必要な相対的な難易度を表します。",

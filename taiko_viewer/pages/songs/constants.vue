@@ -88,7 +88,7 @@ const rangeMin = ref(boundText(initialRange?.min));
 const rangeMax = ref(boundText(initialRange?.max));
 let rangeTimer: ReturnType<typeof setTimeout> | null = null;
 const readRange = () => normalizeConstantRange({ dimension: rangeDimension.value, min: rangeMin.value, max: rangeMax.value });
-const isOwnRoute = () => withoutLocale(route.path) === CONSTANTS_PATH && !['small','large'].includes(String(route.query.mode));
+const isOwnRoute = () => withoutLocale(route.path) === CONSTANTS_PATH && !['small','large','v1'].includes(String(route.query.mode));
 function saveQuery() {
   if (!isOwnRoute()) return;
   const query = {...route.query,keyword:keyword.value || undefined,difficulty:difficulty.value || undefined,
@@ -144,10 +144,11 @@ onBeforeUnmount(() => {
 });
 
 const randomMode = computed(() => ['small','large'].includes(String(route.query.mode)));
+const v1Mode = computed(() => route.query.mode === 'v1');
 const emptyTable = (): V2ConstantsPayload => ({total:0,page:1,pageSize:50,generatedAt:'',fetchedAt:'',stale:false,items:[]});
 const { data, pending, error, refresh } = await useAsyncData<V2ConstantsPayload>(
   "v2-constants-table",
-  () => randomMode.value ? Promise.resolve(emptyTable()) :
+  () => randomMode.value || v1Mode.value ? Promise.resolve(emptyTable()) :
     apiFetch("/api/content/v2-constants", {
       query: {
         keyword: keyword.value,
@@ -160,7 +161,7 @@ const { data, pending, error, refresh } = await useAsyncData<V2ConstantsPayload>
       }
     }),
   {
-    watch: [randomMode, keyword, difficulty, page, pageSize, sortBy, sortOrder, range],
+    watch: [randomMode, v1Mode, keyword, difficulty, page, pageSize, sortBy, sortOrder, range],
     default: emptyTable
   }
 );
@@ -184,13 +185,14 @@ const clearFilters = () => {
 <template>
   <div class="rw-stack">
   <nav class="mode-nav" :aria-label="t('rv2.mode')">
-    <NuxtLink v-for="m in ['original','small','large']" :key="m" class="rw-btn"
+    <NuxtLink v-for="m in ['original','small','large','v1']" :key="m" class="rw-btn"
       :aria-current="(route.query.mode || 'original') === m ? 'page' : undefined"
       :to="{path:route.path,query:{...route.query,mode:m === 'original' ? undefined : m,page:undefined}}">
-      {{ t('rv2.' + m) }}
+      {{ m === 'v1' ? t('page.songs.v1Constants.title') : t('rv2.' + m) }}
     </NuxtLink>
   </nav>
   <ReworkConstantsRandomLibrary v-if="randomMode" />
+  <ReworkConstantsV1Table v-else-if="v1Mode" />
   <ReworkConstantsTable v-else
     v-model:keyword-input="keywordInput"
     v-model:difficulty="difficulty"

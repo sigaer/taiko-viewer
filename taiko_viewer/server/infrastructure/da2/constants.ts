@@ -89,7 +89,8 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
       throw Error('Invalid V2 chart');
       seen.add(key);
     return {
-      id: chart.song_id,
+      // bigint arrives as text; covers, links and the alias lookup need the number.
+      id: Number(chart.song_id),
       songName: chart.title,
       difficulty: chart.difficulty,
       totalNotes: chart.total_notes,

@@ -1109,6 +1109,23 @@
         "desc": "国行太鼓达人全部歌曲，含实装、未上架与其他歌曲，支持按曲名、分类与 ID 搜索。",
         "keyword": "太鼓达人歌曲列表"
       },
+      "v1Constants": {
+        "title": "V1 定数",
+        "searchPlaceholder": "搜索歌曲名或 ID",
+        "loadFailed": "V1 定数加载失败，请稍后重试",
+        "empty": "没有符合条件的 V1 定数",
+        "columns": {
+          "songName": "歌曲",
+          "id": "ID",
+          "difficulty": "难度",
+          "constant": "V1 定数",
+          "totalNotes": "物量",
+          "stamina": "体力",
+          "speed": "高速处理",
+          "rhythm": "节奏处理",
+          "complex": "复合处理"
+        }
+      },
       "v2Constants": {
         "title": "V2 定数",
         "desc": "查看太鼓达人谱面的 V2 定数、物量与五项能力值；定数表示达到对应良率所需要的相对难度。",
