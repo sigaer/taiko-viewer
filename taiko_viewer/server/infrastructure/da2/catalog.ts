@@ -59,8 +59,9 @@ async function ratingCatalogDataset<T>(maxBytes: number, maxRows: number): Promi
     if (!release) throw Error('Missing catalog release');
     const rows = await sql`SELECT ordinal,attributes FROM da2_catalog.rating_item
       ORDER BY ordinal LIMIT ${maxRows + 1}`;
+    // rating_item.ordinal is bigint and arrives as text.
     if (!rows.length || rows.length > maxRows ||
-        rows.some((row, index) => row.ordinal !== index))
+        rows.some((row, index) => Number(row.ordinal) !== index))
       throw Error('Incomplete or oversized rating catalog');
     const values = rows.map(row => row.attributes as T);
     const meta = values[0] as {const_table?: {const_to_score?: Record<string, unknown>}} | undefined;
