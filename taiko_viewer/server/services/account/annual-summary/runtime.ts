@@ -24,6 +24,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import type { ValidateFunction } from "ajv";
 import { getRuntimePaths } from "../../../infrastructure/runtime-paths.ts";
+import { transaction } from "../../../infrastructure/da2/connection.ts";
 import {
   ANNUAL_ALGORITHM_VERSION,
   ANNUAL_BUILD_TIMEOUT_MS,
@@ -183,13 +184,41 @@ const addDirectoryToHash = async (
   }
 };
 
+type AnnualCatalogPaths = { songDataPath: string; ratingPath: string };
+let annualCatalogPathsMemo: { key: string; paths: AnnualCatalogPaths } | null = null;
+
+const getAnnualCatalogPaths = async (): Promise<AnnualCatalogPaths> => {
+  return transaction('catalog', async (sql, run) => {
+    const [release] = await sql`SELECT revision FROM catalog.release WHERE run_id=${run}`;
+    if (!release) throw createError({ statusCode: 503, statusMessage: "Catalog unavailable" });
+    const key = [run, String(release.revision)].join('/');
+    if (annualCatalogPathsMemo?.key === key) return annualCatalogPathsMemo.paths;
+    const rows = await sql`SELECT attributes FROM da2_slim.song_data_item ORDER BY ordinal`;
+    const [rating] = await sql`SELECT document FROM da2_catalog.rating_document`;
+    if (!rows.length || !rating?.document)
+      throw createError({ statusCode: 503, statusMessage: "Catalog unavailable" });
+    const dir = resolve(getAnnualCacheRoot(), "catalog", createHash('sha256').update(key).digest('hex').slice(0, 24));
+    const songDataPath = join(dir, "song_data.json");
+    const ratingPath = join(dir, "rating_structured_with_ids.json");
+    await ensurePrivateDir(dir);
+    const writeIfMissing = async (path: string, body: string) => {
+      try {
+        await access(path);
+      } catch {
+        await atomicWriteFile(path, body);
+      }
+    };
+    await writeIfMissing(songDataPath, JSON.stringify(rows.map((row) => row.attributes)));
+    await writeIfMissing(ratingPath, JSON.stringify(rating.document));
+    const paths = { songDataPath, ratingPath };
+    annualCatalogPathsMemo = { key, paths };
+    return paths;
+  });
+};
+
 export const getAnnualInputFingerprint = async (taikoId: string) => {
-  const { repoRoot, userdataDir } = getRuntimePaths();
-  const runtimeConfig = useRuntimeConfig();
-  const songDataPath = resolve(String(runtimeConfig.songDataPath || resolve(repoRoot, "songs", "song_data.json")));
-  const ratingPath = resolve(
-    String(runtimeConfig.ratingStructPath || resolve(repoRoot, "songs", "rating_structured_with_ids.json"))
-  );
+  const { userdataDir } = getRuntimePaths();
+  const { songDataPath, ratingPath } = await getAnnualCatalogPaths();
   const currentPath = resolve(userdataDir, `${taikoId}data.json`);
   try {
     await access(currentPath);
@@ -278,12 +307,8 @@ export type AnnualRatingDistribution = {
 let ratingFingerprintMemo: { manifestFingerprint: string; contentFingerprint: string } | null = null;
 
 const getAnnualRatingInputFingerprint = async () => {
-  const { repoRoot, userdataDir } = getRuntimePaths();
-  const runtimeConfig = useRuntimeConfig();
-  const songDataPath = resolve(String(runtimeConfig.songDataPath || resolve(repoRoot, "songs", "song_data.json")));
-  const ratingPath = resolve(
-    String(runtimeConfig.ratingStructPath || resolve(repoRoot, "songs", "rating_structured_with_ids.json"))
-  );
+  const { userdataDir } = getRuntimePaths();
+  const { songDataPath, ratingPath } = await getAnnualCatalogPaths();
   const files: Array<{ path: string; label: string }> = [];
   const names = (await readdir(userdataDir).catch(() => []))
     .filter((name) => !name.startsWith("data_") && name.endsWith("data.json"))
@@ -327,9 +352,7 @@ const getAnnualRatingInputFingerprint = async () => {
 const runAnnualRatingsCli = async (): Promise<Omit<AnnualRatingDistribution, "fingerprint">> => annualAdmission.run(
   'generator', `ratings:${await getAnnualRatingInputFingerprint()}`, ANNUAL_RATING_TIMEOUT_MS, async admissionId => {
   const { repoRoot, userdataDir, configPath } = getRuntimePaths();
-  const runtimeConfig = useRuntimeConfig();
-  const songDataPath = resolve(String(runtimeConfig.songDataPath || resolve(repoRoot, 'songs', 'song_data.json')));
-  const ratingPath = resolve(String(runtimeConfig.ratingStructPath || resolve(repoRoot, 'songs', 'rating_structured_with_ids.json')));
+  const { songDataPath, ratingPath } = await getAnnualCatalogPaths();
   const child = await spawnAnnualWorker('generator', admissionId, {
     cwd: repoRoot,
     args: [
@@ -534,11 +557,7 @@ const runAnnualSummaryCliUnadmitted = async (
   allowCurrentArchive = false
 ): Promise<AnnualCliEnvelope> => {
   const { repoRoot, userdataDir, configPath } = getRuntimePaths();
-  const runtimeConfig = useRuntimeConfig();
-  const songDataPath = resolve(String(runtimeConfig.songDataPath || resolve(repoRoot, "songs", "song_data.json")));
-  const ratingPath = resolve(
-    String(runtimeConfig.ratingStructPath || resolve(repoRoot, "songs", "rating_structured_with_ids.json"))
-  );
+  const { songDataPath, ratingPath } = await getAnnualCatalogPaths();
   const args = [
     "-I", "-m", "taiko_bot.offline.annual_summary",
     "build",
