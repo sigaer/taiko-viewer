@@ -36,6 +36,10 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
   const expected = captureBindingIdentity(binding);
   return withDomainScoreRead(binding.taiko_id, async () => {
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
+    const manual = binding.source === "manual";
+    // A bound source that has never synced has no score object: both the history
+    // version and the current read would throw ENOENT. Answer like Overview does.
+    if (!manual && !await getDomainScoreReader().currentExists(binding.taiko_id)) throw createError({ statusCode: 404, statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据" });
     const db = productStore();
     const measurementPromise = options.includeMeasurements === false
       ? Promise.resolve([])
@@ -49,7 +53,6 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
       ]).then(([stored, archive]) => options.includeDailyAbilityArchive
         ? mergeWeeklyAbilityMeasurements(stored, archive, growthCalendarDay(new Date())) : stored);
     const goalPromise = loadGoalFacts(db, userId, Number(binding.id), range.fromUtc, range.toExclusiveUtc);
-    const manual = binding.source === "manual";
     const evidencePromise = manual ? Promise.resolve({ snapshots: [], totalFiles: 0, filesRead: 0, invalidFiles: 0, truncated: false, fromDay: null, toDay: null }) : (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id);
     const currentPromise = manual ? Promise.resolve(null) : readGoalSnapshot(binding.taiko_id).catch(error => { throw error; });
     const catalogPromise = manual ? Promise.resolve([]) : getSongCatalog();
