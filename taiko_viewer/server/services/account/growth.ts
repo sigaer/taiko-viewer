@@ -1,5 +1,5 @@
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity";
-import { withDomainScoreRead } from "../taiko-domain/publication.ts";
+import { withDomainScoreRead, scorePublication } from "../taiko-domain/publication.ts";
 import { readRecentCompletedGoal } from '../goals/evaluation-store';
 import { readGoalSnapshot } from "../goals/snapshot";
 import { readActiveGoal } from "../goals/store";
@@ -17,6 +17,7 @@ import type { LegacyScorePayload as UserdataPayload, LegacyScoreRecord as Userda
 import { runGrowthPythonJson } from "./personal";
 import { loadGrowthScoreEvidence } from "../growth-history/evidence";
 import { getGrowthModelRevision } from "../growth-history/model-revision";
+import { createPublicationRetention } from "~/server/services/growth-history/retention";
 import { readDailyAbilityArchive } from "../growth-history/daily-archive";
 import { upsertGrowthMeasurement } from "../growth-history/measurements";
 import { legacyScoreReader } from "@sakura-taiko/contract";
@@ -32,6 +33,31 @@ const buildDailyProgress = (current: UserdataPayload, catalog: Awaited<ReturnTyp
   return deriveDailyProgress(current.songs || [], history, growthCalendarDay(new Date(), TIMEZONE), song => titles.get(Number(song.song_no)) || song.song_name || `#${song.song_no}`);
 };
 
+// The computation is a pure function of the published scores and the model, and
+// starting it costs a fresh process every time. Home is reopened far more often
+// than scores change, so its result is kept per publication and model revision.
+type GrowthComputation = Awaited<ReturnType<typeof runGrowthPythonJson>>;
+const retainedComputation = createPublicationRetention<GrowthComputation>({ ttlMs: 10 * 60_000, limit: 256 });
+const inFlightComputation = new Map<string, Promise<GrowthComputation>>();
+
+function computeGrowth(taikoId: string, mode: GrowthDataMode, modelRevision: string | null): { result: Promise<GrowthComputation>; retained: boolean } {
+  const commit = scorePublication(taikoId)?.commitId;
+  if (!commit || !modelRevision) return { result: runGrowthPythonJson(taikoId, mode, 3), retained: false };
+  const key = `${taikoId}:${commit}:${modelRevision}:${mode}`;
+  const retained = retainedComputation.get(key);
+  if (retained) return { result: Promise.resolve(retained), retained: true };
+  const existing = inFlightComputation.get(key);
+  if (existing) return { result: existing, retained: false };
+  const pending = runGrowthPythonJson(taikoId, mode, 3).then(result => {
+    retainedComputation.set(key, result);
+    return result;
+  }).finally(() => {
+    if (inFlightComputation.get(key) === pending) inFlightComputation.delete(key);
+  });
+  inFlightComputation.set(key, pending);
+  return { result: pending, retained: false };
+}
+
 export const getPlayerGrowthOverview = async (userId: number, options: { loadScoreEvidence?: typeof loadGrowthScoreEvidence } = {}): Promise<PlayerGrowthOverview> => {
   const requestStartedAt = performance.now();
   const authStartedAt = performance.now();
@@ -44,13 +70,27 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     const reader = getDomainScoreReader();
     if (!await reader.currentExists(binding.taiko_id)) throw createError({ statusCode: 404, statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据" });
     const scoreStartedAt = performance.now();
-    const [snapshot, catalog, scoreEvidence] = await Promise.all([readGoalSnapshot(binding.taiko_id), getSongCatalog(), (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id)]);
-    const history = scoreEvidence.snapshots;
+    const catalogPromise = getSongCatalog();
+    const evidencePromise = (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id);
+    // Until the snapshot is read these may fail unobserved; both are awaited below.
+    catalogPromise.catch(() => undefined);
+    evidencePromise.catch(() => undefined);
+    const [snapshot, modelRevision] = await Promise.all([readGoalSnapshot(binding.taiko_id), getGrowthModelRevision().catch(() => null)]);
     const { current } = snapshot;
+    // The computation reads only the current scores, so it need not wait for the
+    // history replay. Its one use of the mode is "no data at all", and a current
+    // without songs gives it no samples either way: the result is the same for
+    // the mode known now and the one the history decides below.
+    const computation = computeGrowth(binding.taiko_id, current.songs?.length ? "SNAPSHOT_LIMITED" : "INSUFFICIENT", modelRevision);
+    const computePromise = computation.result;
+    computePromise.catch(() => undefined);
+    const [catalog, scoreEvidence] = await Promise.all([catalogPromise, evidencePromise]);
+    const history = scoreEvidence.snapshots;
     const scoreDurationMs = performance.now() - scoreStartedAt;
     const mode: GrowthDataMode = history.some((item) => item.full) ? "FULL_HISTORY" : current.songs?.length ? "SNAPSHOT_LIMITED" : "INSUFFICIENT";
-    const computePromise = runGrowthPythonJson(binding.taiko_id, mode, 3);
+    const computeWaitStartedAt = performance.now();
     const computed = await computePromise;
+    const computeWaitDurationMs = performance.now() - computeWaitStartedAt;
     const stateAggregationStartedAt = performance.now();
     const playerState = buildPlayerGrowthState(computed.playerState.dimensions, computed.playerState.sampleCount, mode, computed.playerState.overallRating);
     const measurementDay = growthCalendarDay(snapshot.capturedAt);
@@ -86,6 +126,8 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
       stateDurationMs: Math.round(stateDurationMs),
       planDurationMs: Math.round(planDurationMs),
       pythonDurationMs: Number(computed.timing?.totalPythonMs || 0),
+      computeWaitDurationMs: Math.round(computeWaitDurationMs),
+      computeRetained: computation.retained,
       pythonTiming: computed.timing || null,
       stateAggregationDurationMs: Math.round(stateAggregationDurationMs),
       progressDurationMs: Math.round(progressDurationMs),

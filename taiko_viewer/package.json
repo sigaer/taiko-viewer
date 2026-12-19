@@ -1,7 +1,7 @@
 {
   "name": "taiko",
   "private": true,
-  "version": "1.28.38",
+  "version": "1.28.39",
   "type": "module",
   "scripts": {
     "test:da2": "node --test tests/da2Viewer.test.mjs",
@@ -65,7 +65,7 @@
     "test:growth:session-audit": "node --experimental-strip-types --test tests/growthSessionIdentifiability.test.ts",
     "audit:growth:session": "node scripts/audit_recent_growth_session.mjs",
     "audit:growth:session:performance": "node --experimental-strip-types scripts/benchmark_recent_growth_session.mjs",
-    "test:growth:recent": "node --experimental-strip-types --test tests/growthRecent.test.ts tests/growthRecentHttp.test.mjs",
+    "test:growth:recent": "node --experimental-strip-types --test tests/growthRecent.test.ts tests/growthRecentHttp.test.mjs tests/growthRetention.test.ts",
     "test:growth:recent:db": "node --experimental-strip-types --test --test-concurrency=1 tests/growthRecentSql.test.ts tests/growthRecentSqlHttp.test.mjs",
     "test:growth:recent:browser": "node scripts/verify_growth_recent_browser.mjs",
     "growth:recent:migrate": "node --experimental-strip-types scripts/migrate_growth_recent_schema.ts",

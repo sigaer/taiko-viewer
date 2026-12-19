@@ -11,6 +11,7 @@ import { memoizeGrowthString } from "~/utils/growthRequestMemo";
 import { GROWTH_HISTORY_FILE_LIMIT } from "./constants";
 import { legacyScoreReader, legacyScoreInstant } from "@sakura-taiko/contract";
 import type { GrowthObservation } from "../../../../packages/sakura-taiko-contract/src/index";
+import { createPublicationRetention } from "./retention";
 export type { GrowthObservation } from "../../../../packages/sakura-taiko-contract/src/index";
 
 export type GrowthScoreEvidence = {
@@ -255,12 +256,28 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
   });
 }
 
+// One visit to the signed-in home replays the same history three times: for the
+// overview, for the recent changes, and again to acknowledge what was shown.
+// A publication is immutable, so its replay is kept for a moment. It is handed
+// out only inside the caller's own score lease for the same account, like the
+// in-flight sharing above; a long history is not worth pinning in memory.
+const RETAINED_EVIDENCE_RECORDS = 60_000;
+const retainedEvidence = createPublicationRetention<GrowthScoreEvidence>({ ttlMs: 30_000, limit: 4 });
+const retainable = (evidence: GrowthScoreEvidence) => !evidence.invalidFiles
+  && evidence.snapshots.reduce((total, snapshot) => total + snapshot.songs.length, 0) <= RETAINED_EVIDENCE_RECORDS;
+
 export function loadGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvidence> {
   return withDomainScoreRead(taikoId, async () => {
-    const key = `${taikoId}:${scorePublication(taikoId)?.commitId || "legacy"}`;
+    const commit = scorePublication(taikoId)?.commitId;
+    const key = `${taikoId}:${commit || "legacy"}`;
+    const retained = commit ? retainedEvidence.get(key) : undefined;
+    if (retained) return retained;
     const existing = inFlightEvidence.get(key);
     if (existing) return existing;
-    const pending = readGrowthScoreEvidence(taikoId).finally(() => {
+    const pending = readGrowthScoreEvidence(taikoId).then(evidence => {
+      if (commit && retainable(evidence)) retainedEvidence.set(key, evidence);
+      return evidence;
+    }).finally(() => {
       if (inFlightEvidence.get(key) === pending) inFlightEvidence.delete(key);
     });
     inFlightEvidence.set(key, pending);

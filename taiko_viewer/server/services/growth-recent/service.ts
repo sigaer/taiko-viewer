@@ -13,7 +13,7 @@ import { loadGrowthScoreEvidence, type GrowthObservation } from "~/server/servic
 import { deriveProgressForCalendarDays } from "~/utils/dailyProgress";
 import { projectScoreFacts, sortGrowthFacts } from "~/utils/growthHistory";
 import { canonicalGrowthProjection } from "~/utils/canonicalGrowth.ts";
-import { recentEligibleObservations, selectRecentObservationWindow } from "./boundary";
+import { chartBaselineRevisions, recentEligibleObservations, selectRecentObservationWindow } from "./boundary";
 
 const RECENT_FACT_LIMIT = 24;
 const RECENT_SCORE_TYPES = new Set(["score-pb", "ng-reduced", "combo-improved", "clear", "fc", "df", "rank-upgrade"]);
@@ -36,8 +36,12 @@ const factsForObservations = async (
     loadGoalFacts(db, userId, bindingId, "1970-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z").catch(error => { throw error; })
   ]);
   const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
+  // No current revision is given to the replay: it would relabel every fact of a
+  // chart still in the current scores with the current's revision, and a sync
+  // stored as a delta never shares that revision, so the newest sync would show
+  // nothing. Left alone, each fact keeps the revision of the sync that proved it.
   const days = current && eventDays.length
-    ? deriveProgressForCalendarDays(current.current.songs || [], evidence.snapshots, eventDays, song => titles.get(Number(song.song_no)) || song.song_name || `#${song.song_no}`, current.revision)
+    ? deriveProgressForCalendarDays(current.current.songs || [], evidence.snapshots, eventDays, song => titles.get(Number(song.song_no)) || song.song_name || `#${song.song_no}`)
     : [];
   const scoreFacts = projectScoreFacts(userId, bindingId, days).filter(fact => RECENT_SCORE_TYPES.has(fact.type) && Boolean(fact.evidence.sourceRevision && revisions.has(fact.evidence.sourceRevision)));
   const completed = goalFacts.filter(fact => Boolean(fact.evidence.sourceRevision && revisions.has(fact.evidence.sourceRevision)));
@@ -58,7 +62,7 @@ export async function getRecentGrowth(userId: number): Promise<RecentGrowthRespo
       loadGrowthScoreEvidence(binding.taiko_id),
       recentCursor(userId, bindingId)
     ]);
-    const window = selectRecentObservationWindow(evidence.observations, cursor);
+    const window = selectRecentObservationWindow(evidence.observations, cursor, chartBaselineRevisions(evidence));
     const current = window.current;
     if (!current) {
       assertBindingIdentity(expected, await getCurrentBindingRow(userId));
@@ -100,7 +104,7 @@ export async function acknowledgeRecentGrowth(userId: number, body: AcknowledgeI
   return withDomainScoreRead(expected.taiko_id, async () => {
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
     const evidence = await loadGrowthScoreEvidence(expected.taiko_id);
-    const current = recentEligibleObservations(evidence.observations).at(-1);
+    const current = recentEligibleObservations(evidence.observations, chartBaselineRevisions(evidence)).at(-1);
     if (!current || current.token !== acknowledgeToken) throw createError({ statusCode: 409, statusMessage: "recent-boundary-changed" });
 
     return acknowledgeCursor(

@@ -15,6 +15,27 @@ for(const fixture of fixtures)test(`authoritative replay: ${fixture.id}`,async()
  assert.deepEqual(counters,{compute:1,current:1,catalog:1,historyLoads:1,replays:1,measurements:1});
  for(const event of p.events)assert.match(event.title,/^Replay Song (Alpha|Beta)$/);
 });
+test('one score publication is computed once however often home is opened',async()=>{
+ const a='a'.repeat(32),b='b'.repeat(32);
+ const {overviews,counters}=await replayOverview(fixtures[0],'ready','success',{commits:[a,a,a,b,a]});
+ // a, then b; coming back to a is still within its lifetime.
+ assert.equal(counters.compute,2);
+ assert.equal(counters.current,5);
+ for(const overview of overviews){
+  assert.deepEqual(overview.playerState,overviews[0].playerState);
+  assert.deepEqual(overview.todayPlan,overviews[0].todayPlan);
+  assert.deepEqual(overview.dailyProgress,overviews[0].dailyProgress);
+ }
+});
+test('without a score publication nothing is kept',async()=>{
+ const {counters}=await replayOverview(fixtures[0],'ready','success',{commits:[null,null]});
+ assert.equal(counters.compute,2);
+});
+test('the computation does not wait for the history replay',async()=>{
+ const {overview,counters}=await replayOverview(fixtures[0],'ready','success',{gated:true});
+ assert.equal(counters.compute,1);
+ assert.equal(overview.dailyProgress.calendarDay,'2026-09-17');
+});
 test.after(async()=>{await mkdir('/var/tmp/growth-closure',{recursive:true});await writeFile('/var/tmp/growth-closure/replay.json',JSON.stringify(report,null,2));});
 
 for(const locale of ['zh','ja'])test(`growth replay event translations: ${locale}`,async()=>{
