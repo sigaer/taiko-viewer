@@ -96,6 +96,42 @@ test("missing or version-stale cursor recovers to latest observation without rep
   }
 });
 
+test("a position whose stored bytes were rewritten is found again by its sync instant", () => {
+  const items = [observation("a"), observation("b"), observation("c")];
+  // Same sync and instant, different token: what a rewrite of the stored file leaves behind.
+  const rewritten = (item: GrowthObservation) => ({ ...cursor(item), token: "f".repeat(64), observationRevision: "e".repeat(64) });
+  const behind = selectRecentObservationWindow(items, rewritten(items[0]));
+  assert.equal(behind.recovered, false);
+  assert.deepEqual(behind.selected.map(item => item.token), [items[1].token, items[2].token]);
+  assert.equal(behind.acknowledgeRequired, true);
+  const latest = selectRecentObservationWindow(items, rewritten(items[2]));
+  assert.equal(latest.recovered, false);
+  assert.deepEqual(latest.selected, []);
+  assert.equal(latest.acknowledgeRequired, false);
+  // The stored instant is compared as an instant, not as text.
+  assert.equal(selectRecentObservationWindow(items, { ...rewritten(items[0]), observedAt: "2026-09-20T10:00:00+08:00" }).recovered, false);
+});
+
+test("the sync instant only stands in for the token when it names one eligible observation", () => {
+  const [a, b, c] = [observation("a"), observation("b"), observation("c")];
+  const stale = (item: GrowthObservation, extra: Partial<RecentCursor> = {}) => ({ ...cursor(item), token: "f".repeat(64), ...extra });
+  const latestOnly = (result: ReturnType<typeof selectRecentObservationWindow>) => {
+    assert.equal(result.recovered, true);
+    assert.deepEqual(result.selected.map(item => item.token), [c.token]);
+    assert.equal(result.acknowledgeRequired, true);
+  };
+  // Two observations share the instant: neither is known to be the acknowledged one.
+  latestOnly(selectRecentObservationWindow([a, { ...b, observedAt: a.observedAt }, c], stale(a)));
+  // The acknowledged sync is behind a later barrier.
+  latestOnly(selectRecentObservationWindow([a, observation("b", "L0", "import"), c], stale(a)));
+  // The acknowledged sync itself no longer counts.
+  latestOnly(selectRecentObservationWindow([a, { ...b, evidenceLevel: "L0", excludedReason: "dispatcher-transfer" }, c], stale(b)));
+  // No such instant, no instant at all, or a position written by another algorithm.
+  latestOnly(selectRecentObservationWindow([a, b, c], stale(a, { observedAt: "2026-09-19T02:00:00.000Z" })));
+  latestOnly(selectRecentObservationWindow([a, b, c], stale(a, { observedAt: "" })));
+  latestOnly(selectRecentObservationWindow([a, b, c], stale(a, { algorithmVersion: "old-version" })));
+});
+
 test("cursor schema is per-binding, binary-tokened and deliberately has no foreign keys", () => {
   assert.match(GROWTH_RECENT_CURSOR_TABLE_SQL, /PRIMARY KEY \(binding_id\)/);
   assert.match(GROWTH_RECENT_CURSOR_TABLE_SQL, /cursor_token CHAR\(64\).*ascii_bin/);
