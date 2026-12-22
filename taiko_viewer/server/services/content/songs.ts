@@ -10,12 +10,12 @@ import { getSongBranchAudioVariants } from "./songBranchAudio";
 import { getSongTjaBundleUrl } from "./songTjaBundle";
 import { getSongAliasIndex } from "./songAliases";
 import { matchSongs, orderMatches } from "./songSearch";
+import { openDayParts } from "../../../utils/openDay.ts";
+import { createHash } from "node:crypto";
 
 const parseOpenDay = (input?: string) => {
-  if (!input) return 0;
-  const match = input.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!match) return 0;
-  return new Date(Number(match[3]), Number(match[1]) - 1, Number(match[2])).getTime();
+  const parts = openDayParts(input);
+  return parts ? new Date(parts.year, parts.month - 1, parts.day).getTime() : 0;
 };
 
 const normalizeShelfStatus = (value: SongCatalogItem["shelf_status"]) => {
@@ -87,6 +87,18 @@ export const getSongCatalogPayload = async (shelfStatus?: number): Promise<SongC
       ? songs
       : songs.filter((song) => normalizeShelfStatus(song.shelf_status) === shelfStatus);
   return { songs: filtered };
+};
+
+let serialized: { songs: SongCatalogItem[]; body: string; etag: string } | undefined;
+
+/** The full catalogue is several MB: serialize it once per published revision and let clients revalidate it. */
+export const getSerializedSongCatalog = async () => {
+  const songs = await getSongCatalog();
+  if (serialized?.songs !== songs) {
+    const body = JSON.stringify({ songs } satisfies SongCatalogPayload);
+    serialized = { songs, body, etag: `W/"songs-${createHash("sha256").update(body).digest("hex").slice(0, 24)}"` };
+  }
+  return serialized;
 };
 
 type SongCatalogPageOptions = {

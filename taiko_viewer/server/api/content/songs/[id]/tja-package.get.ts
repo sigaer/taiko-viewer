@@ -1,8 +1,9 @@
 import { readFile, stat } from "node:fs/promises";
 import { preparePracticeWav, withPracticeWave } from "~/server/utils/practiceAudio";
+import { bundleEtag, isCompressedAudio, zipStoredBundle } from "~/server/utils/practiceZip";
 import { PassThrough } from "node:stream";
 import archiver from "archiver";
-import { sendStream, setHeader, getQuery } from "h3";
+import { getQuery, handleCacheHeaders, sendStream, setHeader } from "h3";
 import { findCatalogSong, resolveSongTjaBundleSource } from "~/server/services/content";
 
 const sanitizeFileNamePart = (value: string) =>
@@ -40,6 +41,27 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  const title = song.song_name_jp || song.song_name || `song_${songId}`;
+  const disposition = buildContentDisposition(buildZipFileName(songId, title));
+
+  if (getQuery(event).audio !== "wav" && isCompressedAudio(bundleSource.audioName)) {
+    const [chartStat, audioStat] = await Promise.all([stat(bundleSource.tjaPath), stat(bundleSource.audioPath)]);
+    const etag = bundleEtag([
+      { name: bundleSource.tjaName, size: chartStat.size, mtimeMs: chartStat.mtimeMs },
+      { name: bundleSource.audioName, size: audioStat.size, mtimeMs: audioStat.mtimeMs }
+    ]);
+    if (handleCacheHeaders(event, { etag, maxAge: 300 })) return;
+    const [chartData, audioData] = await Promise.all([readFile(bundleSource.tjaPath), readFile(bundleSource.audioPath)]);
+    const body = await zipStoredBundle(
+      { name: bundleSource.tjaName, data: chartData, modified: chartStat.mtime },
+      { name: bundleSource.audioName, data: audioData, modified: audioStat.mtime }
+    );
+    setHeader(event, "Content-Type", "application/zip");
+    setHeader(event, "Content-Disposition", disposition);
+    setHeader(event, "Content-Length", body.byteLength);
+    return body;
+  }
+
   const lifetime = new AbortController();
   const abort = () => lifetime.abort();
   event.node.res.once("close", abort);
@@ -61,7 +83,6 @@ export default defineEventHandler(async (event) => {
     throw error;
   }
 
-  const title = song.song_name_jp || song.song_name || `song_${songId}`;
   const output = new PassThrough();
   const archive = archiver("zip", { zlib: { level: 9 } });
   archive.on("error", (error) => output.destroy(error));
@@ -77,7 +98,7 @@ export default defineEventHandler(async (event) => {
   archive.file(converted?.audioPath || bundleSource.audioPath, { name: converted?.audioName || bundleSource.audioName });
 
   setHeader(event, "Content-Type", "application/zip");
-  setHeader(event, "Content-Disposition", buildContentDisposition(buildZipFileName(songId, title)));
+  setHeader(event, "Content-Disposition", disposition);
   setHeader(event, "Cache-Control", "public, max-age=300");
 
   void archive.finalize().catch((error: Error) => {

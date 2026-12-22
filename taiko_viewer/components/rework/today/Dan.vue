@@ -20,7 +20,7 @@ const localePath = useLocalePath();
           @click="trackViewerEvent('home_dan_click', { home_state: 'guest', source: 'dan_summary' })"
         >{{ t("page.home.guest.danCta") }}</NuxtLink>
         <NuxtLink
-          to="/nijiiro_2026_dan_overview.png"
+          to="/optimized/nijiiro-2026-full.webp"
           external
           target="_blank"
           rel="noopener"
@@ -31,7 +31,7 @@ const localePath = useLocalePath();
       </div>
     </div>
     <NuxtLink
-      to="/nijiiro_2026_dan_overview.png"
+      to="/optimized/nijiiro-2026-full.webp"
       external
       target="_blank"
       rel="noopener"

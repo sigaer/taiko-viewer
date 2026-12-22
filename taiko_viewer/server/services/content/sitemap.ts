@@ -2,6 +2,7 @@ import { transaction } from '../../infrastructure/da2/connection.ts';
 import { GUIDE_DIFFICULTY_OPTIONS } from "~/utils/guide";
 import type { SongCatalogItem } from "~/types/content";
 import { buildCanonicalUrl, getSongCatalog } from "./index";
+import { openDayIso } from "../../../utils/openDay.ts";
 
 const STATIC_ROUTES = [
   "/",
@@ -60,15 +61,6 @@ const xmlEscape = (value: string) =>
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-const parseOpenDayToIso = (input?: string) => {
-  if (!input) return undefined;
-  const match = input.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!match) return undefined;
-  const month = match[1].padStart(2, "0");
-  const day = match[2].padStart(2, "0");
-  return `${match[3]}-${month}-${day}`;
-};
-
 const toIsoDateTime = (value?: string | Date | null) => {
   if (!value) return undefined;
   const date = value instanceof Date ? value : new Date(value);
@@ -101,7 +93,7 @@ const loadForumRoutes = async () => {
 
 const buildSongEntry = (song: SongCatalogItem): SitemapEntry => ({
   path: `/songs/${song.id}`,
-  lastmod: parseOpenDayToIso(song.open_day) || todayIso(),
+  lastmod: openDayIso(song.open_day) || todayIso(),
   changefreq: "monthly",
   priority: "0.7"
 });

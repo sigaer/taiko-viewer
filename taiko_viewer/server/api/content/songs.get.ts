@@ -1,4 +1,4 @@
-import { getSongCatalogPagePayload, getSongCatalogPayload } from "~/server/services/content";
+import { getSerializedSongCatalog, getSongCatalogPagePayload, getSongCatalogPayload } from "~/server/services/content";
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
@@ -19,7 +19,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  return getSongCatalogPayload(
-    shelfStatus !== undefined && Number.isFinite(shelfStatus) ? shelfStatus : undefined
-  );
+  const { body, etag } = await getSerializedSongCatalog();
+  const filtered = shelfStatus !== undefined && Number.isFinite(shelfStatus);
+  // Filtered lists are derived from the same revision, so they share its tag plus the filter.
+  if (handleCacheHeaders(event, { etag: filtered ? etag.replace(/"$/, `-${shelfStatus}"`) : etag, maxAge: 60 })) return;
+  if (filtered) return getSongCatalogPayload(shelfStatus);
+  setHeader(event, "Content-Type", "application/json");
+  return body;
 });

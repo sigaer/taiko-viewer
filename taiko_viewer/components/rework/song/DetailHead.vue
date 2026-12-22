@@ -31,7 +31,7 @@ const checkedAt = computed(() => {
   }).format(date);
 });
 const artists = computed(() => (props.song.artists?.length ? props.song.artists.join(" / ") : "—"));
-const openDay = computed(() => formatOpenDay(props.song.open_day) || props.song.open_day || "—");
+const openDay = computed(() => formatOpenDay(props.song.open_day) || "—");
 </script>
 
 <template>

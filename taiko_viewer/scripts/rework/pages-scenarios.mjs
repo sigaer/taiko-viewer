@@ -221,8 +221,8 @@ export async function runPagesScenarios({ browser, base, out, web = webRoot, lab
       const nine = checks["/grade/2026/%E4%B9%9D%E6%AE%B5"];
       for (const s of DAN_SONGS.slice(0, 3)) assert.ok(nine.includes(`href="${P}/songs/${s.id}?difficulty=4"`), `九段 links ${s.jp}`);
       assert.ok(nine.includes("連打数162打以上") && nine.includes("可120未満"), "九段 pass conditions");
-      assert.ok(nine.includes('href="/nijiiro_2026_dan_overview.png"'), "2026 overview link");
-      assert.ok(!checks["/grade/2025/%E4%BA%94%E7%B4%9A"].includes("nijiiro_2026_dan_overview"), "2025: no overview image");
+      assert.ok(nine.includes('href="/optimized/nijiiro-2026-full.webp"'), "2026 overview link");
+      assert.ok(!checks["/grade/2025/%E4%BA%94%E7%B4%9A"].includes("nijiiro-2026-full"), "2025: no overview image");
       for (const year of ["2023", "2024"]) {
         const h = checks[`/grade/${year}`];
         assert.ok(h.includes(`href="${P}/songs/905?difficulty=5"`), `${year}: GO GET'EM! (ura) → song 905, inner oni`);

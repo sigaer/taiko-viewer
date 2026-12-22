@@ -64,7 +64,7 @@ useViewerSeo(() => ({
       :groups="gradeGroups"
       base-path="/grade/2026"
       :links="songLinks"
-      :overview="{ href: '/nijiiro_2026_dan_overview.png' }"
+      :overview="{ href: '/optimized/nijiiro-2026-full.webp' }"
     />
   </div>
 </template>

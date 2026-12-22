@@ -1,4 +1,5 @@
 import { withoutLocale } from './navigation.ts';
+import { openDayIso } from '../openDay.ts';
 // Unified song library URL contract (Stage 1). Single source of truth for /songs state, the list API request,
 // legacy list addresses and the library return target. Pure functions only: no Nuxt imports, used by pages,
 // components, route/server middleware and node tests alike.
@@ -207,11 +208,8 @@ export function songLevels(song: SongLevelFields): { difficulty: 1 | 2 | 3 | 4 |
   });
 }
 
-/** open_day "M/D/YYYY" → "YYYY-MM-DD"; null when missing or malformed. */
-export function formatOpenDay(value: unknown): string | null {
-  const match = String(value ?? '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  return match ? `${match[3]}-${match[1].padStart(2, '0')}-${match[2].padStart(2, '0')}` : null;
-}
+/** open_day "M/D/YYYY" → "YYYY-MM-DD"; null when missing, malformed or a placeholder. */
+export const formatOpenDay = openDayIso;
 export const shelfOf = (shelfStatusValue: unknown): Exclude<CatalogShelf, 'all'> => {
   const status = normalizedStatus(shelfStatusValue);
   return status === 1 ? 'removed' : status === 2 ? 'other' : 'available';

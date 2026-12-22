@@ -242,6 +242,12 @@ export default defineNuxtConfig({
       }
     },
     routeRules: {
+      // Root images keep their names between releases: a day of cache, then revalidate by ETag.
+      ...Object.fromEntries(
+        ["/icons/**", "/hero.png", "/logo.png", "/icon.png", "/apple-touch-icon.png", "/favicon-16x16.png", "/favicon-32x32.png",
+          "/pwa-192x192.png", "/pwa-512x512.png", "/pwa-192x192-maskable.png", "/pwa-512x512-maskable.png"]
+          .map((path) => [path, { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } }])
+      ),
       "/ourtaikoview-manifest.json": {
         redirect: "/practice-player/release.json"
       },
@@ -279,8 +285,8 @@ export default defineNuxtConfig({
     prerender: {
       crawlLinks: false,
       failOnError: false,
-      // A DA2 grade page resolves the active catalog at request time.
-      routes: [...(process.env.TAIKO_DA2_BUILD === "1" ? [] : ["/grade", "/grade/2023", "/grade/2024"]), "/settings", "/about", "/ja", "/ja/settings", "/ja/about"]
+      // Grade pages link songs from the active catalog, which a build cannot reach: render them at request time.
+      routes: ["/settings", "/about", "/ja", "/ja/settings", "/ja/about"]
     }
   },
   elementPlus: {
