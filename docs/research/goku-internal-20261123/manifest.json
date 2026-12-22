@@ -1,0 +1,21 @@
+{
+  "input_hashes": {
+    "/home/sigaer/taiko/taiko-forum/国行CHN3209_曲目内部精确连打秒数.csv": "6ef1ed9759c0bbb535dc727f0be2f2ef8dade55c626596df59d4edcb0f968b84",
+    "/home/sigaer/taiko/songs/taiko_goku_onis.json": "23b9d171c79d977c8a293a68bd020d9184ff117ca495f47a139975fa86c9f0d4",
+    "/home/sigaer/taiko/songs/song_data.json": "69d4ca514db632de4287ae3a7b7341d4bcb9da599d7dc178039af58273f488b3",
+    "/home/sigaer/taiko/taiko-forum/docs/research/goku-remaining-20261123/all_predictions.csv": "9f804b1a0316a98e7cd8b60c3851810af3ae2f924bae609292fd133f03b98301",
+    "/home/sigaer/taiko/taiko-forum/docs/research/goku-two-stage-20261123/predictions.csv": "ab8c7df54e421dfdd64a75b59b2cc6073338001d089b57a6d929a83e0564da69"
+  },
+  "script_sha256": "c9bb4ca7d840aad4487f1b1cf0d241a78e89329136026d3c965b6fe97b236cc6",
+  "correction": [
+    {
+      "id": 310,
+      "level": 4,
+      "original_G": 1005640,
+      "G": 1005740,
+      "reason": "User explicitly confirmed local score error; research-only override"
+    }
+  ],
+  "arithmetic": "Exact CSV decimals; integer floor and ceil. No epsilon or tail compensation.",
+  "scope": "Cross-source comparison: CHN3209 times with local score records, not original CHN3209 score-table self-consistency."
+}

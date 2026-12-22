@@ -1,0 +1,716 @@
+{
+  "split": "sha256(song_id) modulo 5: 0 test, others train",
+  "wiki_yellow": 1185,
+  "physical_models": [
+    {
+      "rate": 17,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0,
+      "mode": "floor_total",
+      "train": {
+        "n": 960,
+        "exact": 509,
+        "mae": 0.64062,
+        "median": 0.0,
+        "p95": 2.0,
+        "maximum": 10.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 122,
+        "mae": 0.64444,
+        "median": 0.0,
+        "p95": 2.0,
+        "maximum": 8.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 631,
+        "mae": 0.64135,
+        "median": 0.0,
+        "p95": 2.0,
+        "maximum": 10.0
+      }
+    },
+    {
+      "rate": 17,
+      "bpm_shift": 0,
+      "time_shift": 0.016666666666666666,
+      "mode": "round_total",
+      "train": {
+        "n": 960,
+        "exact": 483,
+        "mae": 0.75938,
+        "median": 0.0,
+        "p95": 3.0,
+        "maximum": 15.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 112,
+        "mae": 0.8,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 595,
+        "mae": 0.76709,
+        "median": 0.0,
+        "p95": 3.0,
+        "maximum": 15.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0,
+      "mode": "ceil_total",
+      "train": {
+        "n": 960,
+        "exact": 451,
+        "mae": 0.76146,
+        "median": 1.0,
+        "p95": 2.0,
+        "maximum": 11.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 109,
+        "mae": 0.73778,
+        "median": 1.0,
+        "p95": 2.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 560,
+        "mae": 0.75696,
+        "median": 1.0,
+        "p95": 2.0,
+        "maximum": 11.0
+      }
+    },
+    {
+      "rate": 17,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": -0.016666666666666666,
+      "mode": "ceil_total",
+      "train": {
+        "n": 960,
+        "exact": 445,
+        "mae": 0.82708,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 109,
+        "mae": 0.82222,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 8.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 554,
+        "mae": 0.82616,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.016666666666666666,
+      "mode": "floor_total",
+      "train": {
+        "n": 960,
+        "exact": 438,
+        "mae": 0.81979,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 13.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 114,
+        "mae": 0.8,
+        "median": 0.0,
+        "p95": 3.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 552,
+        "mae": 0.81603,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 13.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.016666666666666666,
+      "mode": "round_total",
+      "train": {
+        "n": 960,
+        "exact": 433,
+        "mae": 0.90208,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 98,
+        "mae": 0.92444,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 531,
+        "mae": 0.90633,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      }
+    },
+    {
+      "rate": 17,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": -0.016666666666666666,
+      "mode": "round_total",
+      "train": {
+        "n": 960,
+        "exact": 430,
+        "mae": 0.9,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 100,
+        "mae": 0.94667,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 530,
+        "mae": 0.90886,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      }
+    },
+    {
+      "rate": 17,
+      "bpm_shift": 0,
+      "time_shift": 0.016666666666666666,
+      "mode": "ceil_total",
+      "train": {
+        "n": 960,
+        "exact": 424,
+        "mae": 0.81354,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 15.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 90,
+        "mae": 0.87556,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 514,
+        "mae": 0.82532,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 15.0
+      }
+    },
+    {
+      "rate": 16.5,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.016666666666666666,
+      "mode": "round_total",
+      "train": {
+        "n": 960,
+        "exact": 406,
+        "mae": 0.92917,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 12.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 90,
+        "mae": 0.93778,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 10.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 496,
+        "mae": 0.9308,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 12.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0,
+      "time_shift": 0.03333333333333333,
+      "mode": "round_total",
+      "train": {
+        "n": 960,
+        "exact": 401,
+        "mae": 0.95208,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 88,
+        "mae": 0.97778,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 10.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 489,
+        "mae": 0.95696,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      }
+    },
+    {
+      "rate": 17,
+      "bpm_shift": 0,
+      "time_shift": 0.03333333333333333,
+      "mode": "floor_total",
+      "train": {
+        "n": 960,
+        "exact": 395,
+        "mae": 0.97917,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 14.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 91,
+        "mae": 1.05333,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 8.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 486,
+        "mae": 0.99325,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 14.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0,
+      "mode": "round_total",
+      "train": {
+        "n": 960,
+        "exact": 382,
+        "mae": 0.90938,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 12.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 87,
+        "mae": 0.92444,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 10.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 469,
+        "mae": 0.91224,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 12.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0,
+      "time_shift": 0.03333333333333333,
+      "mode": "ceil_total",
+      "train": {
+        "n": 960,
+        "exact": 378,
+        "mae": 0.93333,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 86,
+        "mae": 0.94667,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 10.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 464,
+        "mae": 0.93586,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      }
+    },
+    {
+      "rate": 17,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.016666666666666666,
+      "mode": "floor_each",
+      "train": {
+        "n": 960,
+        "exact": 377,
+        "mae": 1.03021,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 16.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 87,
+        "mae": 1.01333,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 10.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 464,
+        "mae": 1.027,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 16.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": -0.016666666666666666,
+      "mode": "ceil_each",
+      "train": {
+        "n": 960,
+        "exact": 374,
+        "mae": 1.04271,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 16.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 80,
+        "mae": 1.09333,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 10.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 454,
+        "mae": 1.05232,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 16.0
+      }
+    },
+    {
+      "rate": 16.5,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.03333333333333333,
+      "mode": "floor_total",
+      "train": {
+        "n": 960,
+        "exact": 370,
+        "mae": 1.26562,
+        "median": 1.0,
+        "p95": 5.0,
+        "maximum": 27.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 88,
+        "mae": 1.25778,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 15.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 458,
+        "mae": 1.26414,
+        "median": 1.0,
+        "p95": 5.0,
+        "maximum": 27.0
+      }
+    },
+    {
+      "rate": 17,
+      "bpm_shift": -0.08333333333333333,
+      "time_shift": 0.03333333333333333,
+      "mode": "ceil_total",
+      "train": {
+        "n": 960,
+        "exact": 357,
+        "mae": 1.30417,
+        "median": 1.0,
+        "p95": 5.0,
+        "maximum": 32.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 86,
+        "mae": 1.30222,
+        "median": 1.0,
+        "p95": 5.0,
+        "maximum": 14.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 443,
+        "mae": 1.3038,
+        "median": 1.0,
+        "p95": 5.0,
+        "maximum": 32.0
+      }
+    },
+    {
+      "rate": 16.5,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.016666666666666666,
+      "mode": "ceil_total",
+      "train": {
+        "n": 960,
+        "exact": 355,
+        "mae": 0.99896,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 12.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 94,
+        "mae": 0.90667,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 449,
+        "mae": 0.98143,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 12.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.016666666666666666,
+      "mode": "round_each",
+      "train": {
+        "n": 960,
+        "exact": 355,
+        "mae": 1.1875,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 41.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 80,
+        "mae": 1.15556,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 12.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 435,
+        "mae": 1.18143,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 41.0
+      }
+    },
+    {
+      "rate": 16.666666666666668,
+      "bpm_shift": 0.08333333333333333,
+      "time_shift": 0.03333333333333333,
+      "mode": "floor_each",
+      "train": {
+        "n": 960,
+        "exact": 354,
+        "mae": 1.07812,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 16.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 78,
+        "mae": 1.02222,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 9.0
+      },
+      "all": {
+        "n": 1185,
+        "exact": 432,
+        "mae": 1.06751,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 16.0
+      }
+    }
+  ],
+  "regression": [
+    {
+      "features": [
+        "T"
+      ],
+      "coefficients": [
+        17.339802262528153
+      ],
+      "train": {
+        "n": 960,
+        "exact": 372,
+        "mae": 1.11979,
+        "median": 1.0,
+        "p95": 4.0,
+        "maximum": 27.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 89,
+        "mae": 1.11556,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 13.0
+      }
+    },
+    {
+      "features": [
+        "T",
+        "roll_count"
+      ],
+      "coefficients": [
+        16.945608460711423,
+        0.39940905457870113
+      ],
+      "train": {
+        "n": 960,
+        "exact": 505,
+        "mae": 0.70833,
+        "median": 0.0,
+        "p95": 3.0,
+        "maximum": 14.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 112,
+        "mae": 0.74667,
+        "median": 1.0,
+        "p95": 3.0,
+        "maximum": 9.0
+      }
+    },
+    {
+      "features": [
+        "T",
+        "roll_count",
+        "sum_60_over_end_bpm"
+      ],
+      "coefficients": [
+        16.867722775782838,
+        0.04947972239406351,
+        1.1903639552072838
+      ],
+      "train": {
+        "n": 960,
+        "exact": 602,
+        "mae": 0.51771,
+        "median": 0.0,
+        "p95": 2.0,
+        "maximum": 11.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 138,
+        "mae": 0.52,
+        "median": 0.0,
+        "p95": 1.0,
+        "maximum": 9.0
+      }
+    },
+    {
+      "features": [
+        "T",
+        "roll_count",
+        "sum_60_over_end_bpm",
+        "intercept"
+      ],
+      "coefficients": [
+        16.883757892172998,
+        0.053582349913388616,
+        1.1971646063401546,
+        -0.1477600516975675
+      ],
+      "train": {
+        "n": 960,
+        "exact": 600,
+        "mae": 0.51354,
+        "median": 0.0,
+        "p95": 2.0,
+        "maximum": 11.0
+      },
+      "test": {
+        "n": 225,
+        "exact": 145,
+        "mae": 0.48889,
+        "median": 0.0,
+        "p95": 1.0,
+        "maximum": 9.0
+      }
+    }
+  ]
+}

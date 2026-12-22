@@ -1,0 +1,20 @@
+{
+  "inputs": {
+    "/home/sigaer/taiko/songs/song_data.json": "6d1ee67bb8f266f65152025f7ca821f3e7a2fa063eaea09fce7182d869c1a79b",
+    "/home/sigaer/taiko/songs/song_id2tjapath.json": "89ef05bf44bbb003f7365dbc20e4f83ae27233c11da6af05bd5684033135addf",
+    "/home/sigaer/taiko/songs/song_score.json": "24d9964bd66c325fd203734c6cf32f4c96a847aaba8fd6ae7a4aa4cd52afaeb2",
+    "/home/sigaer/taiko/songs/taiko_goku_all_levels_stream.json": "c51a836e886269fed3a42659acb40c816beb505e9f3ca3b94726113b97c87271"
+  },
+  "parser_sha256": "951a8838fa65660f11f925f48740afb99d97e28141887e26fa88ac0c4a94acc3",
+  "tja_files": 1305,
+  "exclusions": {
+    "wiki:no_tja": 2,
+    "wiki:no_nijiiro_id": 9,
+    "wiki:no_course": 1,
+    "stream:no_tja": 2,
+    "stream:no_nijiiro_id": 11,
+    "stream:no_course": 7
+  },
+  "supplied_formula_sha256": "0cf9e6613868d5ba2ea3d22249cd72d0b83887259db060a141aa08f9cdf9f595",
+  "research_script_sha256": "13dbfbac9038791a0408d1c7695420c823e416267c268777d09a4d592f32ba9c"
+}

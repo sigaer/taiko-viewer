@@ -1,0 +1,17 @@
+{
+  "source": "/home/sigaer/taiko/songs/taiko_goku_onis.json",
+  "source_sha256": "23b9d171c79d977c8a293a68bd020d9184ff117ca495f47a139975fa86c9f0d4",
+  "script_sha256": "6a2230dc95e10a3ee0de6e774aaa7d3e724fe24f310c56951c50bde29eb0f2a5",
+  "corrections": [
+    {
+      "id": 310,
+      "level": 4,
+      "title": "脳漿炸裂ガール",
+      "source_G": 1005640,
+      "corrected_G": 1005740,
+      "reason": "User confirmed local record error on 2026-11-23",
+      "scope": "Research target override only; business source files unchanged"
+    }
+  ],
+  "note": "Same structural/timing selection as previous work; no target-residual exclusions. Exact TJA timing is not the original game binary float."
+}

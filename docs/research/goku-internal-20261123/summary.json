@@ -1,0 +1,197 @@
+{
+  "input_songs": 863,
+  "nonblank_difficulty_cells": 3612,
+  "blank_difficulty_cells": 703,
+  "zero_duration_cells": 306,
+  "nonzero_duration_cells": 3306,
+  "no_local_record": 131,
+  "missing_local_fields": 1,
+  "title_mapping_flags": 4,
+  "all_local": {
+    "n": 3480,
+    "G_exact": 3448,
+    "H_exact": 3448,
+    "I_exact": 3470,
+    "G_predicted_I_exact": 3447,
+    "G_mae": 329.7816091954023,
+    "G_max_error": 734720
+  },
+  "local_tenjo_consistent": {
+    "n": 3460,
+    "G_exact": 3447,
+    "H_exact": 3447,
+    "I_exact": 3457,
+    "G_predicted_I_exact": 3444,
+    "G_mae": 0.6936416184971098,
+    "G_max_error": 1000
+  },
+  "previous_structural_selection": {
+    "n": 2090,
+    "G_exact": 2081,
+    "H_exact": 2081,
+    "I_exact": 2090,
+    "G_predicted_I_exact": 2081,
+    "G_mae": 0.5263157894736842,
+    "G_max_error": 300
+  },
+  "previous_primary": {
+    "n": 1784,
+    "G_exact": 1775,
+    "H_exact": 1775,
+    "I_exact": 1784,
+    "G_predicted_I_exact": 1775,
+    "G_mae": 0.6165919282511211,
+    "G_max_error": 300
+  },
+  "previous_category_coverage": {
+    "match": {
+      "previous_n": 2540,
+      "n": 1629,
+      "G_exact": 1629,
+      "H_exact": 1629,
+      "I_exact": 1629,
+      "G_predicted_I_exact": 1629,
+      "G_mae": 0.0,
+      "G_max_error": 0
+    },
+    "unreachable": {
+      "previous_n": 6,
+      "n": 3,
+      "G_exact": 0,
+      "H_exact": 0,
+      "I_exact": 3,
+      "G_predicted_I_exact": 0,
+      "G_mae": 100.0,
+      "G_max_error": 100
+    },
+    "exclusive_boundary": {
+      "previous_n": 116,
+      "n": 71,
+      "G_exact": 71,
+      "H_exact": 71,
+      "I_exact": 71,
+      "G_predicted_I_exact": 71,
+      "G_mae": 0.0,
+      "G_max_error": 0
+    },
+    "other_timing": {
+      "previous_n": 123,
+      "n": 81,
+      "G_exact": 75,
+      "H_exact": 75,
+      "I_exact": 81,
+      "G_predicted_I_exact": 75,
+      "G_mae": 9.876543209876543,
+      "G_max_error": 300
+    }
+  },
+  "by_level": {
+    "1": {
+      "n": 831,
+      "G_exact": 831,
+      "H_exact": 831,
+      "I_exact": 830,
+      "G_predicted_I_exact": 830,
+      "G_mae": 0.0,
+      "G_max_error": 0
+    },
+    "2": {
+      "n": 831,
+      "G_exact": 831,
+      "H_exact": 831,
+      "I_exact": 830,
+      "G_predicted_I_exact": 830,
+      "G_mae": 0.0,
+      "G_max_error": 0
+    },
+    "3": {
+      "n": 831,
+      "G_exact": 831,
+      "H_exact": 831,
+      "I_exact": 831,
+      "G_predicted_I_exact": 831,
+      "G_mae": 0.0,
+      "G_max_error": 0
+    },
+    "4": {
+      "n": 832,
+      "G_exact": 805,
+      "H_exact": 805,
+      "I_exact": 826,
+      "G_predicted_I_exact": 805,
+      "G_mae": 1247.7403846153845,
+      "G_max_error": 734720
+    },
+    "5": {
+      "n": 155,
+      "G_exact": 150,
+      "H_exact": 150,
+      "I_exact": 153,
+      "G_predicted_I_exact": 151,
+      "G_mae": 706.5806451612904,
+      "G_max_error": 68700
+    }
+  },
+  "zero_duration": {
+    "n": 298,
+    "G_exact": 294,
+    "H_exact": 294,
+    "I_exact": 294,
+    "G_predicted_I_exact": 295,
+    "G_mae": 3175.9060402684563,
+    "G_max_error": 734720
+  },
+  "nonzero_duration": {
+    "n": 3182,
+    "G_exact": 3154,
+    "H_exact": 3154,
+    "I_exact": 3176,
+    "G_predicted_I_exact": 3152,
+    "G_mae": 63.23695788812068,
+    "G_max_error": 86700
+  },
+  "precision_sensitive_float64": 0,
+  "precision_sensitive_float32": 1,
+  "all_local_G_matches_float64": 3448,
+  "all_local_G_matches_float32": 3447,
+  "G_error_histogram": {
+    "-734720": 1,
+    "92000": 1,
+    "86700": 1,
+    "75700": 1,
+    "68700": 1,
+    "44000": 1,
+    "-39620": 1,
+    "-2000": 1,
+    "-1000": 1,
+    "-600": 1,
+    "300": 1,
+    "-300": 1,
+    "-100": 16,
+    "100": 4
+  },
+  "missing_same_version_fields": [
+    "note count",
+    "actual initial points",
+    "balloon hits",
+    "shinutiScore"
+  ],
+  "metadata_inconsistent_n": 20,
+  "metadata_inconsistent_G_mismatches": 19,
+  "named_duet": {
+    "n": 8,
+    "G_exact": 7,
+    "H_exact": 7,
+    "I_exact": 7,
+    "G_predicted_I_exact": 8,
+    "G_mae": 91840.0,
+    "G_max_error": 734720
+  },
+  "internal_vs_TJA": {
+    "n": 2090,
+    "tolerance_ms": 1,
+    "near_raw": 45,
+    "near_restored": 1682,
+    "neither": 363
+  }
+}

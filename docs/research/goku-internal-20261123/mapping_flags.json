@@ -1,0 +1,30 @@
+[
+  {
+    "id": 369,
+    "code": "santa",
+    "csv_title": "【限定】 ジングルベル第765番",
+    "local_title": "ジングルベル第765番",
+    "local_cn": "ジングルベル第765番"
+  },
+  {
+    "id": 452,
+    "code": "xday2k",
+    "csv_title": "X‐DAY2000",
+    "local_title": "X-DAY2000",
+    "local_cn": "X-DAY2000"
+  },
+  {
+    "id": 642,
+    "code": "rezero",
+    "csv_title": "Paradisus‐Paradoxum",
+    "local_title": "Paradisus-Paradoxum",
+    "local_cn": "Paradisus-Paradoxum"
+  },
+  {
+    "id": 683,
+    "code": "th2ksh",
+    "csv_title": "二人の結晶‐INNOCENCE‐",
+    "local_title": "二人の結晶-INNOCENCE-",
+    "local_cn": "二人の結晶-INNOCENCE-"
+  }
+]

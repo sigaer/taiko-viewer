@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "dojo-v1-reference-v1",
+  "checkedDate": "2026-11-12",
+  "basis": "human-reviewed upstream page content: difficulty constant, oni difficulty, star and note count; current catalog comparison, not historical constant snapshots",
+  "records": [
+    {"songId":809,"difficulty":"oni","constant":7.0,"star":7,"notes":434,"source":"https://fumen-database.com/song/809-4/"},
+    {"songId":631,"difficulty":"oni","constant":7.0,"star":7,"notes":495,"source":"https://fumen-database.com/song/631-4/"},
+    {"songId":384,"difficulty":"oni","constant":6.0,"star":6,"notes":345,"source":"https://fumen-database.com/song/384-4/"},
+    {"songId":273,"difficulty":"oni","constant":7.0,"star":7,"notes":536,"source":"https://fumen-database.com/song/273-4/"},
+    {"songId":886,"difficulty":"oni","constant":6.0,"star":6,"notes":349,"source":"https://fumen-database.com/song/886-4/"},
+    {"songId":1415,"difficulty":"oni","constant":7.0,"star":7,"notes":370,"source":"https://fumen-database.com/song/1415-4/"}
+  ]
+}

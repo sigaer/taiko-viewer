@@ -1,0 +1,627 @@
+{
+  "posthoc": true,
+  "cohorts": {
+    "-1": {
+      "n": 1607,
+      "corrected": {
+        "H": {
+          "n": 1607,
+          "exact": 1150,
+          "mae": 0.28438,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 1607,
+          "exact": 1590,
+          "mae": 0.10579,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1607,
+          "exact": 1150,
+          "mae": 49.57685,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 6660.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 1607,
+          "exact": 280,
+          "mae": 1.54698,
+          "median": 1.0,
+          "p95": 4.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 1607,
+          "exact": 1502,
+          "mae": 0.65961,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 20.0
+        },
+        "G": {
+          "n": 1607,
+          "exact": 280,
+          "mae": 266.17922,
+          "median": 100.0,
+          "p95": 1140.0,
+          "maximum": 6830.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": 0.005600497822028625
+    },
+    "1": {
+      "n": 18,
+      "corrected": {
+        "H": {
+          "n": 18,
+          "exact": 14,
+          "mae": 0.22222,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 18,
+          "exact": 18,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 18,
+          "exact": 14,
+          "mae": 22.22222,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 18,
+          "exact": 1,
+          "mae": 2.44444,
+          "median": 1.0,
+          "p95": 12.0,
+          "maximum": 12.0
+        },
+        "I": {
+          "n": 18,
+          "exact": 17,
+          "mae": 0.55556,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 18,
+          "exact": 1,
+          "mae": 276.11111,
+          "median": 100.0,
+          "p95": 1270.0,
+          "maximum": 1270.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": -0.1111111111111111
+    },
+    "2": {
+      "n": 13,
+      "corrected": {
+        "H": {
+          "n": 13,
+          "exact": 11,
+          "mae": 0.15385,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 13,
+          "exact": 13,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 13,
+          "exact": 11,
+          "mae": 15.38462,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 13,
+          "exact": 1,
+          "mae": 3.15385,
+          "median": 3.0,
+          "p95": 8.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 13,
+          "exact": 12,
+          "mae": 0.76923,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 13,
+          "exact": 1,
+          "mae": 382.30769,
+          "median": 300.0,
+          "p95": 1370.0,
+          "maximum": 1370.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": -0.15384615384615385
+    },
+    "3": {
+      "n": 2,
+      "corrected": {
+        "H": {
+          "n": 2,
+          "exact": 1,
+          "mae": 0.5,
+          "median": 1.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 2,
+          "exact": 2,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 2,
+          "exact": 1,
+          "mae": 50.0,
+          "median": 100.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 2,
+          "exact": 1,
+          "mae": 0.5,
+          "median": 1.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 2,
+          "exact": 2,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 2,
+          "exact": 1,
+          "mae": 50.0,
+          "median": 100.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": 0.5
+    },
+    "4": {
+      "n": 5,
+      "corrected": {
+        "H": {
+          "n": 5,
+          "exact": 4,
+          "mae": 0.2,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 5,
+          "exact": 5,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 5,
+          "exact": 4,
+          "mae": 20.0,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 5,
+          "exact": 0,
+          "mae": 1.6,
+          "median": 1.0,
+          "p95": 3.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 5,
+          "exact": 5,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 5,
+          "exact": 0,
+          "mae": 160.0,
+          "median": 100.0,
+          "p95": 300.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": 0.2
+    },
+    "5": {
+      "n": 1,
+      "corrected": {
+        "H": {
+          "n": 1,
+          "exact": 1,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 1,
+          "exact": 1,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 1,
+          "exact": 1,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 1,
+          "exact": 0,
+          "mae": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 1,
+          "exact": 1,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 1,
+          "exact": 0,
+          "mae": 100.0,
+          "median": 100.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": 0.0
+    },
+    "6": {
+      "n": 31,
+      "corrected": {
+        "H": {
+          "n": 31,
+          "exact": 20,
+          "mae": 0.35484,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 31,
+          "exact": 31,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 31,
+          "exact": 20,
+          "mae": 35.48387,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 31,
+          "exact": 2,
+          "mae": 3.0,
+          "median": 2.0,
+          "p95": 8.0,
+          "maximum": 23.0
+        },
+        "I": {
+          "n": 31,
+          "exact": 29,
+          "mae": 0.64516,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 31,
+          "exact": 2,
+          "mae": 547.09677,
+          "median": 200.0,
+          "p95": 2940.0,
+          "maximum": 7520.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": -0.0967741935483871
+    },
+    "7": {
+      "n": 32,
+      "corrected": {
+        "H": {
+          "n": 32,
+          "exact": 18,
+          "mae": 0.96875,
+          "median": 0.0,
+          "p95": 4.0,
+          "maximum": 5.0
+        },
+        "I": {
+          "n": 32,
+          "exact": 30,
+          "mae": 0.625,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 32,
+          "exact": 18,
+          "mae": 276.875,
+          "median": 0.0,
+          "p95": 3240.0,
+          "maximum": 3320.0
+        },
+        "below_million": 0
+      },
+      "raw": {
+        "H": {
+          "n": 32,
+          "exact": 11,
+          "mae": 1.375,
+          "median": 1.0,
+          "p95": 5.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 32,
+          "exact": 30,
+          "mae": 0.625,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 32,
+          "exact": 11,
+          "mae": 350.0,
+          "median": 100.0,
+          "p95": 3220.0,
+          "maximum": 4280.0
+        },
+        "below_million": 0
+      },
+      "signed_corrected": 0.59375
+    }
+  },
+  "best": {
+    "cutoff": 3,
+    "tail_coefficient": 1
+  },
+  "train": {
+    "H": {
+      "n": 1392,
+      "exact": 992,
+      "mae": 0.29382,
+      "median": 0.0,
+      "p95": 1.0,
+      "maximum": 4.0
+    },
+    "I": {
+      "n": 1392,
+      "exact": 1377,
+      "mae": 0.10776,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 10.0
+    },
+    "G": {
+      "n": 1392,
+      "exact": 992,
+      "mae": 47.21983,
+      "median": 0.0,
+      "p95": 100.0,
+      "maximum": 6660.0
+    },
+    "below_million": 0
+  },
+  "test": {
+    "H": {
+      "n": 317,
+      "exact": 227,
+      "mae": 0.30915,
+      "median": 0.0,
+      "p95": 1.0,
+      "maximum": 5.0
+    },
+    "I": {
+      "n": 317,
+      "exact": 313,
+      "mae": 0.12618,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 10.0
+    },
+    "G": {
+      "n": 317,
+      "exact": 227,
+      "mae": 77.91798,
+      "median": 0.0,
+      "p95": 100.0,
+      "maximum": 5440.0
+    },
+    "below_million": 0
+  },
+  "conditional_train_cv": {
+    "H": {
+      "n": 1392,
+      "exact": 987,
+      "mae": 0.30244,
+      "median": 0.0,
+      "p95": 1.0,
+      "maximum": 5.0
+    },
+    "I": {
+      "n": 1392,
+      "exact": 1377,
+      "mae": 0.10776,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 10.0
+    },
+    "G": {
+      "n": 1392,
+      "exact": 987,
+      "mae": 48.0819,
+      "median": 0.0,
+      "p95": 100.0,
+      "maximum": 6660.0
+    },
+    "below_million": 0
+  },
+  "fold_params": [
+    {
+      "cutoff": 6,
+      "tail_coefficient": 1.25
+    },
+    {
+      "cutoff": 3,
+      "tail_coefficient": 1
+    },
+    {
+      "cutoff": 3,
+      "tail_coefficient": 1
+    },
+    {
+      "cutoff": 3,
+      "tail_coefficient": 1
+    }
+  ],
+  "new_test": {
+    "H": {
+      "n": 17,
+      "exact": 12,
+      "mae": 0.76471,
+      "median": 0.0,
+      "p95": 5.0,
+      "maximum": 5.0
+    },
+    "I": {
+      "n": 17,
+      "exact": 15,
+      "mae": 1.17647,
+      "median": 0.0,
+      "p95": 10.0,
+      "maximum": 10.0
+    },
+    "G": {
+      "n": 17,
+      "exact": 12,
+      "mae": 415.29412,
+      "median": 0.0,
+      "p95": 3320.0,
+      "maximum": 3320.0
+    },
+    "below_million": 0
+  },
+  "new_test_previous": {
+    "H": {
+      "n": 17,
+      "exact": 12,
+      "mae": 0.76471,
+      "median": 0.0,
+      "p95": 5.0,
+      "maximum": 5.0
+    },
+    "I": {
+      "n": 17,
+      "exact": 15,
+      "mae": 1.17647,
+      "median": 0.0,
+      "p95": 10.0,
+      "maximum": 10.0
+    },
+    "G": {
+      "n": 17,
+      "exact": 12,
+      "mae": 415.29412,
+      "median": 0.0,
+      "p95": 3320.0,
+      "maximum": 3320.0
+    },
+    "below_million": 0
+  },
+  "changes": []
+}

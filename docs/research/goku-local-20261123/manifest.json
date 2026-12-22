@@ -1,0 +1,19 @@
+{
+  "local_inputs": {
+    "taiko_goku_onis.json": "23b9d171c79d977c8a293a68bd020d9184ff117ca495f47a139975fa86c9f0d4",
+    "song_score.json": "24d9964bd66c325fd203734c6cf32f4c96a847aaba8fd6ae7a4aa4cd52afaeb2",
+    "song_data.json": "69d4ca514db632de4287ae3a7b7341d4bcb9da599d7dc178039af58273f488b3",
+    "song_id2tjapath.json": "1e089994c8a6ebbc35c8877ba6972b16bef4d894b4644652646878ea5e6d818d"
+  },
+  "script_sha256": "5dd718e38640a181753e20b7ebf974fc3591d40e82333b7bcd96949293b2d3f4",
+  "feature_source_hashes": {
+    "eligible.json": "6ccd374c19dcb1c12cc43685692312712e489291d5c6f8457c09b931653281b6",
+    "excluded.json": "4d8b5360b5102c4ab9d0b496f32478840e6c2b5e2001fb0de0038ee6266d93aa"
+  },
+  "warnings": [
+    "Exploratory old song holdout, not pristine confirmation.",
+    "models.json includes inconsistent durations as a full-population diagnostic; constraints.json.primary_local_consistent is the main validation.",
+    "Minimum duration repairs use recorded H, not independent predictions.",
+    "No records or charts have been modified."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "source_sha256": {
+    "/home/sigaer/taiko/taiko-forum/国行CHN3209_曲目内部精确连打秒数.csv": "6ef1ed9759c0bbb535dc727f0be2f2ef8dade55c626596df59d4edcb0f968b84",
+    "/home/sigaer/taiko/songs/taiko_goku_onis.json": "23b9d171c79d977c8a293a68bd020d9184ff117ca495f47a139975fa86c9f0d4",
+    "/home/sigaer/git/ESE_autosync/09 Namco Original/SORAVII Cygnus Wall/SORAVII Cygnus Wall.tja": "60640c6eaff5ab50b72400f74dceb90153caecaf430ae29be2857d43afbd8ebb",
+    "/home/sigaer/git/ESE_autosync/09 Namco Original/VICTORIA/VICTORIA.tja": "04794bbe81284357219fd4cb94bc93549ffc089beaa05157cbe744e9fc585f4e"
+  },
+  "script_sha256": "55065d97bd3cef44a3cfdc68c47abe60e0313ff2363a0ecdb8d8a0fc7779d1f4",
+  "physical_time_scope": "User confirms equality between same-version charts, not a numerical absolute duration. Hard rendaTime is a reference, not an independently measured physical duration."
+}

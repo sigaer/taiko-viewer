@@ -1,0 +1,9 @@
+[
+  {
+    "id": 310,
+    "level": 4,
+    "original_G": 1005640,
+    "G": 1005740,
+    "reason": "User explicitly confirmed local score error; research-only override"
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "wiki_references": 229,
+  "eligible": 1709,
+  "excluded": 1452,
+  "by_source": {
+    "wiki": 102,
+    "stream": 1607
+  },
+  "by_level": {
+    "5": 18,
+    "4": 84,
+    "1": 480,
+    "2": 501,
+    "3": 626
+  },
+  "by_split": {
+    "train": 1392,
+    "test": 317
+  },
+  "excluded_reasons": {
+    "wiki:missing_reference": 1070,
+    "wiki:mismatch": 13,
+    "stream:mismatch": 369
+  },
+  "parser_sha256": "951a8838fa65660f11f925f48740afb99d97e28141887e26fa88ac0c4a94acc3",
+  "input_sha256": "b0fae2a6a5062c972af2bcb408333e36ba57784695ef4e939694a7668d75abbc"
+}

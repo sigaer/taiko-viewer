@@ -1,0 +1,76 @@
+[
+  {
+    "id": 719,
+    "title": "SORA-VII シグナスウォール",
+    "exact_intersection_exists": false,
+    "intersection_with_100_points_each_exists": false,
+    "minimum_uniform_score_error_points": 300,
+    "first_feasible_intervals": [
+      [
+        "68/15",
+        "23/5"
+      ],
+      [
+        "23/5",
+        "14/3"
+      ],
+      [
+        "14/3",
+        "47/10"
+      ]
+    ],
+    "witness_seconds": "137/30",
+    "witness": [
+      {
+        "level": 1,
+        "actual_H": 33,
+        "pred_H": 31,
+        "score_error": -200
+      },
+      {
+        "level": 2,
+        "actual_H": 42,
+        "pred_H": 39,
+        "score_error": -300
+      },
+      {
+        "level": 3,
+        "actual_H": 49,
+        "pred_H": 51,
+        "score_error": 200
+      }
+    ]
+  },
+  {
+    "id": 641,
+    "title": "VICTORIA",
+    "exact_intersection_exists": false,
+    "intersection_with_100_points_each_exists": false,
+    "minimum_uniform_score_error_points": 400,
+    "first_feasible_intervals": [
+      [
+        "112/15",
+        "15/2"
+      ],
+      [
+        "15/2",
+        "38/5"
+      ]
+    ],
+    "witness_seconds": "449/60",
+    "witness": [
+      {
+        "level": 2,
+        "actual_H": 67,
+        "pred_H": 63,
+        "score_error": -400
+      },
+      {
+        "level": 3,
+        "actual_H": 81,
+        "pred_H": 84,
+        "score_error": 300
+      }
+    ]
+  }
+]

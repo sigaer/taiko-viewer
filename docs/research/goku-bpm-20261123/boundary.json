@@ -1,0 +1,2910 @@
+{
+  "by_level": {
+    "1": {
+      "shared": {
+        "H": {
+          "n": 83,
+          "exact": 56,
+          "mae": 0.3253,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 83,
+          "exact": 83,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 83,
+          "exact": 56,
+          "mae": 32.53012,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "independent_params": {
+        "rate": 16.793999999999837,
+        "offset": 0.625
+      },
+      "independent_test": {
+        "H": {
+          "n": 83,
+          "exact": 52,
+          "mae": 0.37349,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 83,
+          "exact": 83,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 83,
+          "exact": 52,
+          "mae": 37.3494,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "regressions": {
+        "none": {
+          "coefficients": [
+            16.865943032946806,
+            -0.11475824338477823
+          ],
+          "cv": {
+            "H": {
+              "n": 397,
+              "exact": 267,
+              "mae": 0.32746,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 397,
+              "exact": 390,
+              "mae": 0.17632,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 397,
+              "exact": 267,
+              "mae": 44.53401,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 1220.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 83,
+              "exact": 57,
+              "mae": 0.31325,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 83,
+              "exact": 83,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 83,
+              "exact": 57,
+              "mae": 31.3253,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "roll_bpm_mean": {
+          "coefficients": [
+            16.864057709932258,
+            -0.10519709600954322,
+            0.04010472415265468
+          ],
+          "cv": {
+            "H": {
+              "n": 397,
+              "exact": 270,
+              "mae": 0.3199,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 397,
+              "exact": 390,
+              "mae": 0.17632,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 397,
+              "exact": 270,
+              "mae": 43.77834,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 1220.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 83,
+              "exact": 57,
+              "mae": 0.31325,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 83,
+              "exact": 83,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 83,
+              "exact": 57,
+              "mae": 31.3253,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_time_mean": {
+          "coefficients": [
+            16.864530906489406,
+            -0.10552547478809093,
+            0.04059985131458375
+          ],
+          "cv": {
+            "H": {
+              "n": 397,
+              "exact": 270,
+              "mae": 0.3199,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 397,
+              "exact": 390,
+              "mae": 0.17632,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 397,
+              "exact": 270,
+              "mae": 43.77834,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 1220.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 83,
+              "exact": 57,
+              "mae": 0.31325,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 83,
+              "exact": 83,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 83,
+              "exact": 57,
+              "mae": 31.3253,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_header": {
+          "coefficients": [
+            16.86544859696756,
+            -0.10974069042926296,
+            0.019396366818461377
+          ],
+          "cv": {
+            "H": {
+              "n": 397,
+              "exact": 268,
+              "mae": 0.32494,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 397,
+              "exact": 390,
+              "mae": 0.17632,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 397,
+              "exact": 268,
+              "mae": 44.28212,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 1220.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 83,
+              "exact": 57,
+              "mae": 0.31325,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 83,
+              "exact": 83,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 83,
+              "exact": 57,
+              "mae": 31.3253,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        }
+      }
+    },
+    "2": {
+      "shared": {
+        "H": {
+          "n": 89,
+          "exact": 68,
+          "mae": 0.23596,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 89,
+          "exact": 89,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 89,
+          "exact": 68,
+          "mae": 23.59551,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "independent_params": {
+        "rate": 16.8619999999998,
+        "offset": 0.42500000000000004
+      },
+      "independent_test": {
+        "H": {
+          "n": 89,
+          "exact": 68,
+          "mae": 0.23596,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 89,
+          "exact": 89,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 89,
+          "exact": 68,
+          "mae": 23.59551,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "regressions": {
+        "none": {
+          "coefficients": [
+            16.87971840545896,
+            -0.1607597895775534
+          ],
+          "cv": {
+            "H": {
+              "n": 412,
+              "exact": 295,
+              "mae": 0.28398,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 412,
+              "exact": 407,
+              "mae": 0.12136,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 412,
+              "exact": 295,
+              "mae": 54.3932,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 3350.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 89,
+              "exact": 70,
+              "mae": 0.21348,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 89,
+              "exact": 89,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 89,
+              "exact": 70,
+              "mae": 21.34831,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "roll_bpm_mean": {
+          "coefficients": [
+            16.879839577298338,
+            -0.15863429564773968,
+            0.015810629110578713
+          ],
+          "cv": {
+            "H": {
+              "n": 412,
+              "exact": 295,
+              "mae": 0.28398,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 412,
+              "exact": 407,
+              "mae": 0.12136,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 412,
+              "exact": 295,
+              "mae": 54.3932,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 3350.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 89,
+              "exact": 71,
+              "mae": 0.20225,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 89,
+              "exact": 89,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 89,
+              "exact": 71,
+              "mae": 20.22472,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_time_mean": {
+          "coefficients": [
+            16.87996581364487,
+            -0.15884911709919391,
+            0.015173669908090923
+          ],
+          "cv": {
+            "H": {
+              "n": 412,
+              "exact": 296,
+              "mae": 0.28155,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 412,
+              "exact": 407,
+              "mae": 0.12136,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 412,
+              "exact": 296,
+              "mae": 54.15049,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 3350.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 89,
+              "exact": 71,
+              "mae": 0.20225,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 89,
+              "exact": 89,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 89,
+              "exact": 71,
+              "mae": 20.22472,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_header": {
+          "coefficients": [
+            16.879617068818767,
+            -0.1616982997178398,
+            -0.004932098226999247
+          ],
+          "cv": {
+            "H": {
+              "n": 412,
+              "exact": 290,
+              "mae": 0.29612,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 412,
+              "exact": 407,
+              "mae": 0.12136,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 412,
+              "exact": 290,
+              "mae": 55.6068,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 3350.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 89,
+              "exact": 69,
+              "mae": 0.22472,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 89,
+              "exact": 89,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 89,
+              "exact": 69,
+              "mae": 22.47191,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        }
+      }
+    },
+    "3": {
+      "shared": {
+        "H": {
+          "n": 120,
+          "exact": 86,
+          "mae": 0.28333,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 120,
+          "exact": 118,
+          "mae": 0.16667,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 120,
+          "exact": 86,
+          "mae": 104.5,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 5440.0
+        },
+        "below_million": 0
+      },
+      "independent_params": {
+        "rate": 16.829999999999817,
+        "offset": 0.45
+      },
+      "independent_test": {
+        "H": {
+          "n": 120,
+          "exact": 86,
+          "mae": 0.28333,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 120,
+          "exact": 119,
+          "mae": 0.08333,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 120,
+          "exact": 86,
+          "mae": 72.83333,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 5440.0
+        },
+        "below_million": 0
+      },
+      "regressions": {
+        "none": {
+          "coefficients": [
+            16.878299962762366,
+            -0.12335557998521383
+          ],
+          "cv": {
+            "H": {
+              "n": 506,
+              "exact": 366,
+              "mae": 0.27668,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 506,
+              "exact": 502,
+              "mae": 0.07905,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 506,
+              "exact": 366,
+              "mae": 56.917,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 6660.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 120,
+              "exact": 85,
+              "mae": 0.29167,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 120,
+              "exact": 118,
+              "mae": 0.16667,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 120,
+              "exact": 85,
+              "mae": 105.33333,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 5440.0
+            },
+            "below_million": 0
+          }
+        },
+        "roll_bpm_mean": {
+          "coefficients": [
+            16.87844618761454,
+            -0.12342129795157175,
+            0.0023393010639568305
+          ],
+          "cv": {
+            "H": {
+              "n": 506,
+              "exact": 363,
+              "mae": 0.28261,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 506,
+              "exact": 502,
+              "mae": 0.07905,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 506,
+              "exact": 363,
+              "mae": 57.50988,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 6660.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 120,
+              "exact": 84,
+              "mae": 0.3,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 120,
+              "exact": 118,
+              "mae": 0.16667,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 120,
+              "exact": 84,
+              "mae": 106.16667,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 5440.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_time_mean": {
+          "coefficients": [
+            16.878284655902526,
+            -0.12334627109194182,
+            -0.00021604012108020372
+          ],
+          "cv": {
+            "H": {
+              "n": 506,
+              "exact": 363,
+              "mae": 0.28261,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 506,
+              "exact": 502,
+              "mae": 0.07905,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 506,
+              "exact": 363,
+              "mae": 57.50988,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 6660.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 120,
+              "exact": 85,
+              "mae": 0.29167,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 120,
+              "exact": 118,
+              "mae": 0.16667,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 120,
+              "exact": 85,
+              "mae": 105.33333,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 5440.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_header": {
+          "coefficients": [
+            16.8777565948216,
+            -0.12342616919621066,
+            -0.006802882122062438
+          ],
+          "cv": {
+            "H": {
+              "n": 506,
+              "exact": 364,
+              "mae": 0.28063,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 506,
+              "exact": 502,
+              "mae": 0.07905,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 506,
+              "exact": 364,
+              "mae": 57.31225,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 6660.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 120,
+              "exact": 85,
+              "mae": 0.29167,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 120,
+              "exact": 118,
+              "mae": 0.16667,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 120,
+              "exact": 85,
+              "mae": 105.33333,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 5440.0
+            },
+            "below_million": 0
+          }
+        }
+      }
+    },
+    "4": {
+      "shared": {
+        "H": {
+          "n": 21,
+          "exact": 13,
+          "mae": 0.7619,
+          "median": 0.0,
+          "p95": 3.0,
+          "maximum": 5.0
+        },
+        "I": {
+          "n": 21,
+          "exact": 19,
+          "mae": 0.95238,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 21,
+          "exact": 13,
+          "mae": 350.47619,
+          "median": 0.0,
+          "p95": 3240.0,
+          "maximum": 3320.0
+        },
+        "below_million": 0
+      },
+      "independent_params": {
+        "rate": 16.853999999999804,
+        "offset": 0.55
+      },
+      "independent_test": {
+        "H": {
+          "n": 21,
+          "exact": 11,
+          "mae": 0.90476,
+          "median": 0.0,
+          "p95": 4.0,
+          "maximum": 5.0
+        },
+        "I": {
+          "n": 21,
+          "exact": 19,
+          "mae": 0.95238,
+          "median": 0.0,
+          "p95": 10.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 21,
+          "exact": 11,
+          "mae": 355.2381,
+          "median": 0.0,
+          "p95": 3140.0,
+          "maximum": 3320.0
+        },
+        "below_million": 0
+      },
+      "regressions": {
+        "none": {
+          "coefficients": [
+            16.83418898054799,
+            -0.13227571083918535
+          ],
+          "cv": {
+            "H": {
+              "n": 63,
+              "exact": 37,
+              "mae": 0.57143,
+              "median": 0.0,
+              "p95": 2.0,
+              "maximum": 4.0
+            },
+            "I": {
+              "n": 63,
+              "exact": 62,
+              "mae": 0.15873,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 63,
+              "exact": 37,
+              "mae": 123.49206,
+              "median": 0.0,
+              "p95": 300.0,
+              "maximum": 4280.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 21,
+              "exact": 13,
+              "mae": 0.80952,
+              "median": 0.0,
+              "p95": 3.0,
+              "maximum": 6.0
+            },
+            "I": {
+              "n": 21,
+              "exact": 19,
+              "mae": 0.95238,
+              "median": 0.0,
+              "p95": 10.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 21,
+              "exact": 13,
+              "mae": 345.71429,
+              "median": 0.0,
+              "p95": 3220.0,
+              "maximum": 3240.0
+            },
+            "below_million": 0
+          }
+        },
+        "roll_bpm_mean": {
+          "coefficients": [
+            16.80541986768439,
+            -0.06094344433689525,
+            -0.10918691827116653
+          ],
+          "cv": {
+            "H": {
+              "n": 63,
+              "exact": 38,
+              "mae": 0.53968,
+              "median": 0.0,
+              "p95": 2.0,
+              "maximum": 4.0
+            },
+            "I": {
+              "n": 63,
+              "exact": 62,
+              "mae": 0.15873,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 63,
+              "exact": 38,
+              "mae": 120.31746,
+              "median": 0.0,
+              "p95": 300.0,
+              "maximum": 4280.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 21,
+              "exact": 12,
+              "mae": 0.85714,
+              "median": 0.0,
+              "p95": 3.0,
+              "maximum": 6.0
+            },
+            "I": {
+              "n": 21,
+              "exact": 19,
+              "mae": 0.95238,
+              "median": 0.0,
+              "p95": 10.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 21,
+              "exact": 12,
+              "mae": 350.47619,
+              "median": 0.0,
+              "p95": 3220.0,
+              "maximum": 3240.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_time_mean": {
+          "coefficients": [
+            16.8081342050359,
+            -0.07034317428142833,
+            -0.09713190689421902
+          ],
+          "cv": {
+            "H": {
+              "n": 63,
+              "exact": 38,
+              "mae": 0.53968,
+              "median": 0.0,
+              "p95": 2.0,
+              "maximum": 4.0
+            },
+            "I": {
+              "n": 63,
+              "exact": 62,
+              "mae": 0.15873,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 63,
+              "exact": 38,
+              "mae": 120.31746,
+              "median": 0.0,
+              "p95": 300.0,
+              "maximum": 4280.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 21,
+              "exact": 12,
+              "mae": 0.85714,
+              "median": 0.0,
+              "p95": 3.0,
+              "maximum": 6.0
+            },
+            "I": {
+              "n": 21,
+              "exact": 19,
+              "mae": 0.95238,
+              "median": 0.0,
+              "p95": 10.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 21,
+              "exact": 12,
+              "mae": 350.47619,
+              "median": 0.0,
+              "p95": 3220.0,
+              "maximum": 3240.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_header": {
+          "coefficients": [
+            16.81651175699358,
+            -0.09041954012364564,
+            -0.05515878121852395
+          ],
+          "cv": {
+            "H": {
+              "n": 63,
+              "exact": 39,
+              "mae": 0.53968,
+              "median": 0.0,
+              "p95": 2.0,
+              "maximum": 4.0
+            },
+            "I": {
+              "n": 63,
+              "exact": 62,
+              "mae": 0.15873,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 63,
+              "exact": 39,
+              "mae": 120.31746,
+              "median": 0.0,
+              "p95": 300.0,
+              "maximum": 4280.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 21,
+              "exact": 13,
+              "mae": 0.80952,
+              "median": 0.0,
+              "p95": 3.0,
+              "maximum": 6.0
+            },
+            "I": {
+              "n": 21,
+              "exact": 19,
+              "mae": 0.95238,
+              "median": 0.0,
+              "p95": 10.0,
+              "maximum": 10.0
+            },
+            "G": {
+              "n": 21,
+              "exact": 13,
+              "mae": 345.71429,
+              "median": 0.0,
+              "p95": 3220.0,
+              "maximum": 3240.0
+            },
+            "below_million": 0
+          }
+        }
+      }
+    },
+    "5": {
+      "shared": {
+        "H": {
+          "n": 4,
+          "exact": 4,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 4,
+          "exact": 4,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 4,
+          "exact": 4,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "below_million": 0
+      },
+      "independent_params": {
+        "rate": 16.831999999999816,
+        "offset": 0.625
+      },
+      "independent_test": {
+        "H": {
+          "n": 4,
+          "exact": 3,
+          "mae": 0.25,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 1.0
+        },
+        "I": {
+          "n": 4,
+          "exact": 4,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 4,
+          "exact": 3,
+          "mae": 25.0,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 100.0
+        },
+        "below_million": 0
+      },
+      "regressions": {
+        "none": {
+          "coefficients": [
+            16.881362190586447,
+            -0.09911389714826283
+          ],
+          "cv": {
+            "H": {
+              "n": 14,
+              "exact": 9,
+              "mae": 0.35714,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 14,
+              "exact": 14,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 14,
+              "exact": 9,
+              "mae": 35.71429,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 4,
+              "exact": 4,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "I": {
+              "n": 4,
+              "exact": 4,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 4,
+              "exact": 4,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "below_million": 0
+          }
+        },
+        "roll_bpm_mean": {
+          "coefficients": [
+            16.895482180969466,
+            -0.13243093732737174,
+            0.02516987155481021
+          ],
+          "cv": {
+            "H": {
+              "n": 14,
+              "exact": 7,
+              "mae": 0.5,
+              "median": 1.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 14,
+              "exact": 14,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 14,
+              "exact": 7,
+              "mae": 50.0,
+              "median": 100.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 4,
+              "exact": 3,
+              "mae": 0.25,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 4,
+              "exact": 4,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 4,
+              "exact": 3,
+              "mae": 25.0,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_time_mean": {
+          "coefficients": [
+            16.891624479287902,
+            -0.12378093228757277,
+            0.034070590710979815
+          ],
+          "cv": {
+            "H": {
+              "n": 14,
+              "exact": 7,
+              "mae": 0.5,
+              "median": 1.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 14,
+              "exact": 14,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 14,
+              "exact": 7,
+              "mae": 50.0,
+              "median": 100.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 4,
+              "exact": 3,
+              "mae": 0.25,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 4,
+              "exact": 4,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 4,
+              "exact": 3,
+              "mae": 25.0,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        },
+        "bpm_header": {
+          "coefficients": [
+            16.89033399804603,
+            -0.11935057742457095,
+            0.015205175155963709
+          ],
+          "cv": {
+            "H": {
+              "n": 14,
+              "exact": 7,
+              "mae": 0.5,
+              "median": 1.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 14,
+              "exact": 14,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 14,
+              "exact": 7,
+              "mae": 50.0,
+              "median": 100.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          },
+          "test": {
+            "H": {
+              "n": 4,
+              "exact": 3,
+              "mae": 0.25,
+              "median": 0.0,
+              "p95": 1.0,
+              "maximum": 1.0
+            },
+            "I": {
+              "n": 4,
+              "exact": 4,
+              "mae": 0.0,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "G": {
+              "n": 4,
+              "exact": 3,
+              "mae": 25.0,
+              "median": 0.0,
+              "p95": 100.0,
+              "maximum": 100.0
+            },
+            "below_million": 0
+          }
+        }
+      }
+    }
+  },
+  "boundary_cases": [
+    {
+      "id": 1235,
+      "level": 3,
+      "title": "Unwelcome School (MRM REMIX)",
+      "source": "stream",
+      "split": "train",
+      "N": 676,
+      "B": 29,
+      "I": 1480,
+      "G": 1006680,
+      "raw_T": 2.894736842105324,
+      "nominal_T": 3.000000000000061,
+      "timing_delta": 6.084022174945858e-14,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 190.0,
+      "roll_bpm_mean": 189.999999999996,
+      "bpm_time_mean": 189.99999999999895,
+      "m": 4,
+      "H": 33.0,
+      "H_pred": 34,
+      "I_pred": 1470,
+      "G_pred": 1000020,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -6660
+    },
+    {
+      "id": 1401,
+      "level": 3,
+      "title": "テトリス",
+      "source": "stream",
+      "split": "test",
+      "N": 554,
+      "B": 0,
+      "I": 1810,
+      "G": 1005440,
+      "raw_T": 2.323529411764838,
+      "nominal_T": 2.4705882352942496,
+      "timing_delta": -1.764705750417761e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 170.0,
+      "roll_bpm_mean": 169.99999999999034,
+      "bpm_time_mean": 169.99999999999943,
+      "m": 5,
+      "H": 27.0,
+      "H_pred": 28,
+      "I_pred": 1800,
+      "G_pred": 1000000,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -5440
+    },
+    {
+      "id": 700,
+      "level": 3,
+      "title": "Taiko Drum Monster",
+      "source": "stream",
+      "split": "test",
+      "N": 400,
+      "B": 51,
+      "I": 2470,
+      "G": 1003900,
+      "raw_T": 9.436090225562822,
+      "nominal_T": 9.661654135337258,
+      "timing_delta": -5.86466274121733e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 266.0,
+      "roll_bpm_mean": 266.0000000000307,
+      "bpm_time_mean": 265.65662650602746,
+      "m": 12,
+      "H": 108.0,
+      "H_pred": 109,
+      "I_pred": 2460,
+      "G_pred": 1000000,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -3900
+    },
+    {
+      "id": 296,
+      "level": 3,
+      "title": "筋肉のような僕ら～マッスル愛のテーマ～",
+      "source": "stream",
+      "split": "train",
+      "N": 377,
+      "B": 16,
+      "I": 2640,
+      "G": 1000080,
+      "raw_T": 2.7472527472527695,
+      "nominal_T": 2.802197802197824,
+      "timing_delta": -2.1978021758073396e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 182.0,
+      "roll_bpm_mean": 181.99999999999852,
+      "bpm_time_mean": 181.99999999999858,
+      "m": 2,
+      "H": 32.0,
+      "H_pred": 31,
+      "I_pred": 2650,
+      "G_pred": 1003750,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 3670
+    },
+    {
+      "id": 549,
+      "level": 2,
+      "title": "カグツチ",
+      "source": "stream",
+      "split": "train",
+      "N": 345,
+      "B": 0,
+      "I": 2890,
+      "G": 1000050,
+      "raw_T": 3.2903225806451086,
+      "nominal_T": 3.4838709677418827,
+      "timing_delta": 9.677418826292694e-07,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 155.0,
+      "roll_bpm_mean": 155.00000000000247,
+      "bpm_time_mean": 155.0000000000019,
+      "m": 6,
+      "H": 30.0,
+      "H_pred": 29,
+      "I_pred": 2900,
+      "G_pred": 1003400,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 3350
+    },
+    {
+      "id": 853,
+      "level": 4,
+      "title": "ププッとフムッとかいけつダンス",
+      "source": "wiki",
+      "split": "test",
+      "N": 382,
+      "B": 78,
+      "I": 2590,
+      "G": 1000480,
+      "raw_T": 1.6060606060606233,
+      "nominal_T": 1.6363636363636536,
+      "timing_delta": 6.060606062319174e-05,
+      "T_wiki": 1.606,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/ププッとフムッとかいけつダンス",
+      "bpm_header": 100.0,
+      "roll_bpm_mean": 164.99999999999824,
+      "bpm_time_mean": 158.52947732339226,
+      "m": 1,
+      "H": 33.0,
+      "H_pred": 28,
+      "I_pred": 2600,
+      "G_pred": 1003800,
+      "H_error": -5,
+      "I_error": 10,
+      "G_error": 3320
+    },
+    {
+      "id": 1462,
+      "level": 4,
+      "title": "コドモオトナヒーロー (feat. 竹ぱら, しなこ, リアピ)",
+      "source": "wiki",
+      "split": "test",
+      "N": 354,
+      "B": 36,
+      "I": 2790,
+      "G": 1003260,
+      "raw_T": 7.122093023254855,
+      "nominal_T": 7.32558139534788,
+      "timing_delta": 9.302325485549545e-05,
+      "T_wiki": 7.122,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/コドモオトナヒーロー (feat. 竹ぱら, しなこ, リアピ)",
+      "bpm_header": 172.0,
+      "roll_bpm_mean": 172.00000000002316,
+      "bpm_time_mean": 172.00000000000395,
+      "m": 7,
+      "H": 120.0,
+      "H_pred": 123,
+      "I_pred": 2780,
+      "G_pred": 1000020,
+      "H_error": 3,
+      "I_error": -10,
+      "G_error": -3240
+    },
+    {
+      "id": 1130,
+      "level": 2,
+      "title": "SORA‐Ⅳ ブンパソング",
+      "source": "stream",
+      "split": "train",
+      "N": 203,
+      "B": 12,
+      "I": 4890,
+      "G": 1001970,
+      "raw_T": 9.337164678718034,
+      "nominal_T": 9.682962302851726,
+      "timing_delta": -4.769714827368432e-05,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 130.0,
+      "roll_bpm_mean": 130.1251548844714,
+      "bpm_time_mean": 130.00566468807384,
+      "m": 9,
+      "H": 81.0,
+      "H_pred": 82,
+      "I_pred": 4880,
+      "G_pred": 1000040,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -1930
+    },
+    {
+      "id": 884,
+      "level": 3,
+      "title": "愛にできることはまだあるかい",
+      "source": "stream",
+      "split": "train",
+      "N": 190,
+      "B": 53,
+      "I": 5210,
+      "G": 1000000,
+      "raw_T": 4.084507042253335,
+      "nominal_T": 4.22535211267587,
+      "timing_delta": 2.112675870691305e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 71.0,
+      "roll_bpm_mean": 71.00000000000323,
+      "bpm_time_mean": 70.99999999999994,
+      "m": 2,
+      "H": 48.0,
+      "H_pred": 47,
+      "I_pred": 5220,
+      "G_pred": 1001800,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 1800
+    },
+    {
+      "id": 1177,
+      "level": 2,
+      "title": "good night baby (feat. Moe Shop)",
+      "source": "stream",
+      "split": "train",
+      "N": 172,
+      "B": 18,
+      "I": 5780,
+      "G": 1000060,
+      "raw_T": 4.640000000000239,
+      "nominal_T": 4.800000000000239,
+      "timing_delta": 2.389199948993337e-13,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 125.0,
+      "roll_bpm_mean": 124.99999999999358,
+      "bpm_time_mean": 125.00000000000011,
+      "m": 4,
+      "H": 41.0,
+      "H_pred": 40,
+      "I_pred": 5790,
+      "G_pred": 1001680,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 1620
+    },
+    {
+      "id": 792,
+      "level": 2,
+      "title": "only my railgun",
+      "source": "stream",
+      "split": "train",
+      "N": 171,
+      "B": 16,
+      "I": 5800,
+      "G": 1000000,
+      "raw_T": 7.552447552447768,
+      "nominal_T": 7.762237762237978,
+      "timing_delta": 7.762237978603537e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 143.0,
+      "roll_bpm_mean": 142.9999999999959,
+      "bpm_time_mean": 142.99999999999955,
+      "m": 6,
+      "H": 66.0,
+      "H_pred": 65,
+      "I_pred": 5810,
+      "G_pred": 1001610,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 1610
+    },
+    {
+      "id": 1387,
+      "level": 1,
+      "title": "バブリー革命 ～ばんばんバブル～",
+      "source": "stream",
+      "split": "train",
+      "N": 132,
+      "B": 20,
+      "I": 7530,
+      "G": 1000060,
+      "raw_T": 5.806451612903102,
+      "nominal_T": 5.9999999999998765,
+      "timing_delta": -0.00033000000012339825,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 155.0,
+      "roll_bpm_mean": 155.00000000000333,
+      "bpm_time_mean": 155.00000000000009,
+      "m": 6,
+      "H": 41.0,
+      "H_pred": 40,
+      "I_pred": 7540,
+      "G_pred": 1001280,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 1220
+    },
+    {
+      "id": 1247,
+      "level": 1,
+      "title": "モノクロームユートピア",
+      "source": "stream",
+      "split": "train",
+      "N": 112,
+      "B": 75,
+      "I": 8850,
+      "G": 1001100,
+      "raw_T": 3.5416666666662664,
+      "nominal_T": 3.6607142857138855,
+      "timing_delta": 4.285713885554543e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 112.0,
+      "roll_bpm_mean": 139.76470588236873,
+      "bpm_time_mean": 115.3992890200553,
+      "m": 3,
+      "H": 24.0,
+      "H_pred": 25,
+      "I_pred": 8840,
+      "G_pred": 1000080,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -1020
+    },
+    {
+      "id": 575,
+      "level": 1,
+      "title": "ココロボ",
+      "source": "stream",
+      "split": "train",
+      "N": 98,
+      "B": 99,
+      "I": 10080,
+      "G": 1000040,
+      "raw_T": 3.305555555555408,
+      "nominal_T": 3.3333333333331856,
+      "timing_delta": -6.666666814592048e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 360.0,
+      "roll_bpm_mean": 360.0000000000161,
+      "bpm_time_mean": 360.00000000000136,
+      "m": 2,
+      "H": 23.0,
+      "H_pred": 22,
+      "I_pred": 10090,
+      "G_pred": 1000920,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 880
+    },
+    {
+      "id": 792,
+      "level": 1,
+      "title": "only my railgun",
+      "source": "stream",
+      "split": "train",
+      "N": 93,
+      "B": 42,
+      "I": 10660,
+      "G": 1000880,
+      "raw_T": 7.727272727273013,
+      "nominal_T": 7.972027972028258,
+      "timing_delta": 7.972028257974273e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 143.0,
+      "roll_bpm_mean": 142.9999999999947,
+      "bpm_time_mean": 142.9999999999993,
+      "m": 7,
+      "H": 53.0,
+      "H_pred": 54,
+      "I_pred": 10650,
+      "G_pred": 1000050,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -830
+    },
+    {
+      "id": 694,
+      "level": 1,
+      "title": "HOWEVER",
+      "source": "stream",
+      "split": "train",
+      "N": 82,
+      "B": 32,
+      "I": 12110,
+      "G": 1000020,
+      "raw_T": 5.386951946785061,
+      "nominal_T": 5.560798687374544,
+      "timing_delta": -2.1312625455571776e-05,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 78.976,
+      "roll_bpm_mean": 86.31968589909411,
+      "bpm_time_mean": 85.58793782959661,
+      "m": 3,
+      "H": 38.0,
+      "H_pred": 37,
+      "I_pred": 12120,
+      "G_pred": 1000740,
+      "H_error": -1,
+      "I_error": 10,
+      "G_error": 720
+    },
+    {
+      "id": 1361,
+      "level": 1,
+      "title": "しなこワールド",
+      "source": "stream",
+      "split": "train",
+      "N": 49,
+      "B": 48,
+      "I": 20250,
+      "G": 1000450,
+      "raw_T": 5.0,
+      "nominal_T": 5.15625,
+      "timing_delta": 0.0,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 128.0,
+      "roll_bpm_mean": 128.0,
+      "bpm_time_mean": 127.33850129198966,
+      "m": 4,
+      "H": 34.0,
+      "H_pred": 35,
+      "I_pred": 20240,
+      "G_pred": 1000060,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -390
+    },
+    {
+      "id": 839,
+      "level": 1,
+      "title": "ただ君に晴れ",
+      "source": "stream",
+      "split": "train",
+      "N": 42,
+      "B": 14,
+      "I": 23680,
+      "G": 1000360,
+      "raw_T": 6.464285714285829,
+      "nominal_T": 6.642857142857258,
+      "timing_delta": 7.142857257669277e-06,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 140.0,
+      "roll_bpm_mean": 139.99999999999753,
+      "bpm_time_mean": 140.00926346796808,
+      "m": 5,
+      "H": 44.0,
+      "H_pred": 45,
+      "I_pred": 23670,
+      "G_pred": 1000040,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -320
+    },
+    {
+      "id": 964,
+      "level": 1,
+      "title": "轟!!!",
+      "source": "stream",
+      "split": "train",
+      "N": 41,
+      "B": 19,
+      "I": 24180,
+      "G": 1000380,
+      "raw_T": 10.393258426966081,
+      "nominal_T": 10.617977528089678,
+      "timing_delta": -2.2471910321897326e-05,
+      "T_wiki": null,
+      "timing_url": null,
+      "bpm_header": 178.0,
+      "roll_bpm_mean": 178.0000000000036,
+      "bpm_time_mean": 178.00000000000145,
+      "m": 8,
+      "H": 71.0,
+      "H_pred": 72,
+      "I_pred": 24170,
+      "G_pred": 1000070,
+      "H_error": 1,
+      "I_error": -10,
+      "G_error": -310
+    }
+  ],
+  "worst_H": [
+    {
+      "id": 853,
+      "level": 4,
+      "title": "ププッとフムッとかいけつダンス",
+      "source": "wiki",
+      "split": "test",
+      "N": 382,
+      "B": 78,
+      "I": 2590,
+      "G": 1000480,
+      "raw_T": 1.6060606060606233,
+      "nominal_T": 1.6363636363636536,
+      "timing_delta": 6.060606062319174e-05,
+      "T_wiki": 1.606,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/ププッとフムッとかいけつダンス",
+      "bpm_header": 100.0,
+      "roll_bpm_mean": 164.99999999999824,
+      "bpm_time_mean": 158.52947732339226,
+      "m": 1,
+      "H": 33.0,
+      "H_pred": 28,
+      "I_pred": 2600,
+      "G_pred": 1003800,
+      "H_error": -5,
+      "I_error": 10,
+      "G_error": 3320
+    },
+    {
+      "id": 1513,
+      "level": 4,
+      "title": "守護いスキっ！",
+      "source": "wiki",
+      "split": "train",
+      "N": 504,
+      "B": 10,
+      "I": 1980,
+      "G": 1003020,
+      "raw_T": 2.578947368421116,
+      "nominal_T": 2.684210526315853,
+      "timing_delta": -5.263157888402148e-05,
+      "T_wiki": 2.579,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/守護いスキっ！",
+      "bpm_header": 190.0,
+      "roll_bpm_mean": 189.9999999999953,
+      "bpm_time_mean": 189.99999999999716,
+      "m": 4,
+      "H": 41.0,
+      "H_pred": 45,
+      "I_pred": 1980,
+      "G_pred": 1003420,
+      "H_error": 4,
+      "I_error": 0,
+      "G_error": 400
+    },
+    {
+      "id": 1507,
+      "level": 4,
+      "title": "I am not Alice.",
+      "source": "wiki",
+      "split": "train",
+      "N": 872,
+      "B": 0,
+      "I": 1140,
+      "G": 1008080,
+      "raw_T": 8.307692307693022,
+      "nominal_T": 8.500000000000714,
+      "timing_delta": -0.0003076923069773585,
+      "T_wiki": 8.308,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/I am not Alice.",
+      "bpm_header": 130.0,
+      "roll_bpm_mean": 191.99074074072422,
+      "bpm_time_mean": 180.62706270627072,
+      "m": 7,
+      "H": 140.0,
+      "H_pred": 143,
+      "I_pred": 1140,
+      "G_pred": 1008380,
+      "H_error": 3,
+      "I_error": 0,
+      "G_error": 300
+    },
+    {
+      "id": 1516,
+      "level": 4,
+      "title": "ほんまやで☆なんでやねん☆しらんけど",
+      "source": "wiki",
+      "split": "train",
+      "N": 594,
+      "B": 38,
+      "I": 1660,
+      "G": 1000540,
+      "raw_T": 6.3732394366194995,
+      "nominal_T": 6.5492957746476685,
+      "timing_delta": 0.0002394366194993225,
+      "T_wiki": 6.373,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/ほんまやで☆なんでやねん☆しらんけど",
+      "bpm_header": 142.0,
+      "roll_bpm_mean": 142.00000000000486,
+      "bpm_time_mean": 142.00000000000242,
+      "m": 5,
+      "H": 107.0,
+      "H_pred": 110,
+      "I_pred": 1660,
+      "G_pred": 1000840,
+      "H_error": 3,
+      "I_error": 0,
+      "G_error": 300
+    },
+    {
+      "id": 1462,
+      "level": 4,
+      "title": "コドモオトナヒーロー (feat. 竹ぱら, しなこ, リアピ)",
+      "source": "wiki",
+      "split": "test",
+      "N": 354,
+      "B": 36,
+      "I": 2790,
+      "G": 1003260,
+      "raw_T": 7.122093023254855,
+      "nominal_T": 7.32558139534788,
+      "timing_delta": 9.302325485549545e-05,
+      "T_wiki": 7.122,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/コドモオトナヒーロー (feat. 竹ぱら, しなこ, リアピ)",
+      "bpm_header": 172.0,
+      "roll_bpm_mean": 172.00000000002316,
+      "bpm_time_mean": 172.00000000000395,
+      "m": 7,
+      "H": 120.0,
+      "H_pred": 123,
+      "I_pred": 2780,
+      "G_pred": 1000020,
+      "H_error": 3,
+      "I_error": -10,
+      "G_error": -3240
+    },
+    {
+      "id": 1512,
+      "level": 4,
+      "title": "恋の約束 -2025ver.-",
+      "source": "wiki",
+      "split": "test",
+      "N": 639,
+      "B": 12,
+      "I": 1560,
+      "G": 1005740,
+      "raw_T": 4.578947368421179,
+      "nominal_T": 4.7368421052632845,
+      "timing_delta": -5.263157882051672e-05,
+      "T_wiki": 4.579,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/恋の約束 -2025ver.-",
+      "bpm_header": 190.0,
+      "roll_bpm_mean": 189.99999999999474,
+      "bpm_time_mean": 189.99999999999753,
+      "m": 6,
+      "H": 77.0,
+      "H_pred": 80,
+      "I_pred": 1560,
+      "G_pred": 1006040,
+      "H_error": 3,
+      "I_error": 0,
+      "G_error": 300
+    },
+    {
+      "id": 1518,
+      "level": 4,
+      "title": "ワールドイズマイン CPK! Remix (かぐや&月見ヤチヨ ver.)",
+      "source": "wiki",
+      "split": "train",
+      "N": 348,
+      "B": 0,
+      "I": 2850,
+      "G": 1002700,
+      "raw_T": 6.483050847457497,
+      "nominal_T": 6.610169491525292,
+      "timing_delta": 5.0847457496949744e-05,
+      "T_wiki": 6.483,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/ワールドイズマイン CPK! Remix (かぐや＆月見ヤチヨ ver.)",
+      "bpm_header": 118.0,
+      "roll_bpm_mean": 118.00000000000237,
+      "bpm_time_mean": 118.00000000000199,
+      "m": 3,
+      "H": 109.0,
+      "H_pred": 111,
+      "I_pred": 2850,
+      "G_pred": 1002900,
+      "H_error": 2,
+      "I_error": 0,
+      "G_error": 200
+    },
+    {
+      "id": 1521,
+      "level": 4,
+      "title": "湾岸ミッドナイト マキシマムチューン 6RR PLUS メドレー Vol.1",
+      "source": "wiki",
+      "split": "train",
+      "N": 594,
+      "B": 39,
+      "I": 1670,
+      "G": 1000680,
+      "raw_T": 2.839181201443644,
+      "nominal_T": 2.9712237697223847,
+      "timing_delta": 0.0001812014436439746,
+      "T_wiki": 2.839,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/湾岸ミッドナイト マキシマムチューン 6RR PLUS メドレー Vol.1",
+      "bpm_header": 145.0,
+      "roll_bpm_mean": 151.45211576540345,
+      "bpm_time_mean": 154.46773623090218,
+      "m": 4,
+      "H": 48.0,
+      "H_pred": 50,
+      "I_pred": 1670,
+      "G_pred": 1000880,
+      "H_error": 2,
+      "I_error": 0,
+      "G_error": 200
+    },
+    {
+      "id": 1426,
+      "level": 4,
+      "title": "CR詠ZY",
+      "source": "wiki",
+      "split": "train",
+      "N": 479,
+      "B": 3,
+      "I": 2080,
+      "G": 1001920,
+      "raw_T": 3.1147540983605495,
+      "nominal_T": 3.1967213114753035,
+      "timing_delta": -0.0002459016394507074,
+      "T_wiki": 3.115,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/CR詠ZY",
+      "bpm_header": 122.0,
+      "roll_bpm_mean": 122.00000000000416,
+      "bpm_time_mean": 122.00000000000094,
+      "m": 2,
+      "H": 53.0,
+      "H_pred": 54,
+      "I_pred": 2080,
+      "G_pred": 1002020,
+      "H_error": 1,
+      "I_error": 0,
+      "G_error": 100
+    },
+    {
+      "id": 1440,
+      "level": 5,
+      "title": "Daddy's Style -今夜はダディダディ-(裏譜面)",
+      "source": "wiki",
+      "split": "train",
+      "N": 783,
+      "B": 16,
+      "I": 1280,
+      "G": 1006540,
+      "raw_T": 1.6111111111109864,
+      "nominal_T": 1.666666666666542,
+      "timing_delta": 0.00011111111098638382,
+      "T_wiki": 1.611,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/Daddy's Style -今夜はダディダディ-(裏譜面)",
+      "bpm_header": 180.0,
+      "roll_bpm_mean": 180.00000000001393,
+      "bpm_time_mean": 180.00000000000455,
+      "m": 2,
+      "H": 27.0,
+      "H_pred": 28,
+      "I_pred": 1280,
+      "G_pred": 1006640,
+      "H_error": 1,
+      "I_error": 0,
+      "G_error": 100
+    },
+    {
+      "id": 1497,
+      "level": 4,
+      "title": "ln(guis・tics)",
+      "source": "wiki",
+      "split": "train",
+      "N": 1076,
+      "B": 3,
+      "I": 930,
+      "G": 1002980,
+      "raw_T": 1.0714285714284983,
+      "nominal_T": 1.1571428571427842,
+      "timing_delta": 0.00042857142849839214,
+      "T_wiki": 1.071,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/ln(guis・tics)",
+      "bpm_header": 175.0,
+      "roll_bpm_mean": 175.00000000001194,
+      "bpm_time_mean": 174.99999999999554,
+      "m": 3,
+      "H": 20.0,
+      "H_pred": 19,
+      "I_pred": 930,
+      "G_pred": 1002880,
+      "H_error": -1,
+      "I_error": 0,
+      "G_error": -100
+    },
+    {
+      "id": 297,
+      "level": 4,
+      "title": "M.S.S.Planet",
+      "source": "wiki",
+      "split": "train",
+      "N": 624,
+      "B": 0,
+      "I": 1580,
+      "G": 1000620,
+      "raw_T": 8.51724137931003,
+      "nominal_T": 8.68965517241348,
+      "timing_delta": 0.00024137931003131996,
+      "T_wiki": 8.517,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/M.S.S.Planet",
+      "bpm_header": 145.0,
+      "roll_bpm_mean": 145.00000000000534,
+      "bpm_time_mean": 145.00000000000284,
+      "m": 5,
+      "H": 147.0,
+      "H_pred": 146,
+      "I_pred": 1580,
+      "G_pred": 1000520,
+      "H_error": -1,
+      "I_error": 0,
+      "G_error": -100
+    },
+    {
+      "id": 1498,
+      "level": 4,
+      "title": "Remnath",
+      "source": "wiki",
+      "split": "train",
+      "N": 1103,
+      "B": 0,
+      "I": 910,
+      "G": 1007230,
+      "raw_T": 2.005347593583007,
+      "nominal_T": 2.112299465240761,
+      "timing_delta": 0.0003475935830072885,
+      "T_wiki": 2.005,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/Remnath",
+      "bpm_header": 187.0,
+      "roll_bpm_mean": 186.99999999998886,
+      "bpm_time_mean": 187.99252458183656,
+      "m": 4,
+      "H": 35.0,
+      "H_pred": 36,
+      "I_pred": 910,
+      "G_pred": 1007330,
+      "H_error": 1,
+      "I_error": 0,
+      "G_error": 100
+    },
+    {
+      "id": 1452,
+      "level": 4,
+      "title": "UMAのフォーストレーニ千グ 【BPM240編】",
+      "source": "wiki",
+      "split": "train",
+      "N": 316,
+      "B": 0,
+      "I": 3170,
+      "G": 1002820,
+      "raw_T": 0.6041666666667354,
+      "nominal_T": 0.6250000000000687,
+      "timing_delta": 0.00016666666673537112,
+      "T_wiki": 0.604,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/UMAのフォーストレーニ千グ 【BPM240編】",
+      "bpm_header": 240.0,
+      "roll_bpm_mean": 239.99999999997272,
+      "bpm_time_mean": 239.99999999999937,
+      "m": 1,
+      "H": 11.0,
+      "H_pred": 10,
+      "I_pred": 3170,
+      "G_pred": 1002720,
+      "H_error": -1,
+      "I_error": 0,
+      "G_error": -100
+    },
+    {
+      "id": 1452,
+      "level": 5,
+      "title": "UMAのフォーストレーニ千グ 【BPM240編】(裏譜面)",
+      "source": "wiki",
+      "split": "train",
+      "N": 364,
+      "B": 0,
+      "I": 2750,
+      "G": 1002100,
+      "raw_T": 0.6041666666667354,
+      "nominal_T": 0.6250000000000687,
+      "timing_delta": 0.00016666666673537112,
+      "T_wiki": 0.604,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/UMAのフォーストレーニ千グ 【BPM240編】(裏譜面)",
+      "bpm_header": 240.0,
+      "roll_bpm_mean": 239.99999999997272,
+      "bpm_time_mean": 239.99999999999937,
+      "m": 1,
+      "H": 11.0,
+      "H_pred": 10,
+      "I_pred": 2750,
+      "G_pred": 1002000,
+      "H_error": -1,
+      "I_error": 0,
+      "G_error": -100
+    },
+    {
+      "id": 1434,
+      "level": 4,
+      "title": "YOU're our HEROES",
+      "source": "wiki",
+      "split": "test",
+      "N": 987,
+      "B": 96,
+      "I": 1000,
+      "G": 1003700,
+      "raw_T": 4.127215343529688,
+      "nominal_T": 4.2486040301041,
+      "timing_delta": 0.00021534352968810566,
+      "T_wiki": 4.127,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/YOU're our HEROES",
+      "bpm_header": 247.14,
+      "roll_bpm_mean": 247.14000000001766,
+      "bpm_time_mean": 246.73752902224305,
+      "m": 6,
+      "H": 71.0,
+      "H_pred": 72,
+      "I_pred": 1000,
+      "G_pred": 1003800,
+      "H_error": 1,
+      "I_error": 0,
+      "G_error": 100
+    },
+    {
+      "id": 847,
+      "level": 4,
+      "title": "ぐでたまテーマソング",
+      "source": "wiki",
+      "split": "test",
+      "N": 217,
+      "B": 0,
+      "I": 4590,
+      "G": 1000830,
+      "raw_T": 2.7734375,
+      "nominal_T": 2.8125,
+      "timing_delta": 0.00043749999999986855,
+      "T_wiki": 2.773,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/ぐでたまテーマソング",
+      "bpm_header": 128.0,
+      "roll_bpm_mean": 128.0,
+      "bpm_time_mean": 125.44,
+      "m": 1,
+      "H": 48.0,
+      "H_pred": 47,
+      "I_pred": 4590,
+      "G_pred": 1000730,
+      "H_error": -1,
+      "I_error": 0,
+      "G_error": -100
+    },
+    {
+      "id": 1424,
+      "level": 4,
+      "title": "てらてら",
+      "source": "wiki",
+      "split": "train",
+      "N": 745,
+      "B": 0,
+      "I": 1340,
+      "G": 1002100,
+      "raw_T": 2.026315789473742,
+      "nominal_T": 2.2105263157895307,
+      "timing_delta": 0.00031578947374200084,
+      "T_wiki": 2.026,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/てらてら",
+      "bpm_header": 190.0,
+      "roll_bpm_mean": 189.9999999999946,
+      "bpm_time_mean": 189.99999999999704,
+      "m": 7,
+      "H": 38.0,
+      "H_pred": 37,
+      "I_pred": 1340,
+      "G_pred": 1002000,
+      "H_error": -1,
+      "I_error": 0,
+      "G_error": -100
+    },
+    {
+      "id": 1519,
+      "level": 4,
+      "title": "はちゃめちゃわちゃライフ！",
+      "source": "wiki",
+      "split": "train",
+      "N": 468,
+      "B": 0,
+      "I": 2130,
+      "G": 1001340,
+      "raw_T": 2.642045454545638,
+      "nominal_T": 2.7272727272729105,
+      "timing_delta": 4.545454563809059e-05,
+      "T_wiki": 2.642,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/はちゃめちゃわちゃライフ！",
+      "bpm_header": 176.0,
+      "roll_bpm_mean": 175.99999999998778,
+      "bpm_time_mean": 176.00000000000045,
+      "m": 3,
+      "H": 45.0,
+      "H_pred": 46,
+      "I_pred": 2130,
+      "G_pred": 1001440,
+      "H_error": 1,
+      "I_error": 0,
+      "G_error": 100
+    },
+    {
+      "id": 18,
+      "level": 4,
+      "title": "ひまわりの約束",
+      "source": "wiki",
+      "split": "train",
+      "N": 233,
+      "B": 0,
+      "I": 4230,
+      "G": 1001690,
+      "raw_T": 8.860759493670692,
+      "nominal_T": 9.493670886075757,
+      "timing_delta": -0.00024050632930894267,
+      "T_wiki": 8.861,
+      "timing_url": "https://wikiwiki.jp/taiko-fumen/収録曲/おに/ひまわりの約束",
+      "bpm_header": 79.0,
+      "roll_bpm_mean": 79.00000000000173,
+      "bpm_time_mean": 79.00000000000091,
+      "m": 10,
+      "H": 161.0,
+      "H_pred": 160,
+      "I_pred": 4230,
+      "G_pred": 1001590,
+      "H_error": -1,
+      "I_error": 0,
+      "G_error": -100
+    }
+  ],
+  "initial_order_top10": [
+    {
+      "rate": 16.92008,
+      "offset": 0,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1370,
+        "mae": 0.15805,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 312,
+        "mae": 0.15773,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 224,
+        "mae": 71.07256,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 4210.0
+      }
+    },
+    {
+      "rate": 16.9,
+      "offset": 0,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1369,
+        "mae": 0.16523,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 312,
+        "mae": 0.15773,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 224,
+        "mae": 71.07256,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 4210.0
+      }
+    },
+    {
+      "rate": 16.862000000000197,
+      "offset": 0,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1368,
+        "mae": 0.17241,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 313,
+        "mae": 0.12618,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 225,
+        "mae": 57.7918,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 3320.0
+      }
+    },
+    {
+      "rate": 16.862000000000197,
+      "offset": 0.25,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1368,
+        "mae": 0.17241,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 312,
+        "mae": 0.15773,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 225,
+        "mae": 83.7224,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 5440.0
+      }
+    },
+    {
+      "rate": 16.875,
+      "offset": 0,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1368,
+        "mae": 0.17241,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 313,
+        "mae": 0.12618,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 225,
+        "mae": 57.7918,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 3320.0
+      }
+    },
+    {
+      "rate": 16.875,
+      "offset": 0.25,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1367,
+        "mae": 0.1796,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 312,
+        "mae": 0.15773,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 225,
+        "mae": 83.7224,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 5440.0
+      }
+    },
+    {
+      "rate": 16.9,
+      "offset": 0.25,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1364,
+        "mae": 0.20115,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 311,
+        "mae": 0.18927,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 225,
+        "mae": 95.70978,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 5440.0
+      }
+    },
+    {
+      "rate": 16.862000000000197,
+      "offset": 0.5,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1363,
+        "mae": 0.20833,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 311,
+        "mae": 0.18927,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 225,
+        "mae": 95.70978,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 5440.0
+      }
+    },
+    {
+      "rate": 16.92008,
+      "offset": 0.25,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1362,
+        "mae": 0.21552,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 311,
+        "mae": 0.18927,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 225,
+        "mae": 95.70978,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 5440.0
+      }
+    },
+    {
+      "rate": 17,
+      "offset": 0,
+      "order": "ceil10",
+      "train_I": {
+        "n": 1392,
+        "exact": 1360,
+        "mae": 0.22989,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_I": {
+        "n": 317,
+        "exact": 309,
+        "mae": 0.25237,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 10.0
+      },
+      "test_G": {
+        "n": 317,
+        "exact": 224,
+        "mae": 103.02839,
+        "median": 0.0,
+        "p95": 100.0,
+        "maximum": 5440.0
+      }
+    }
+  ],
+  "within1": 1701,
+  "test_within1": 314,
+  "test_within100": 312,
+  "all": {
+    "H": {
+      "n": 1709,
+      "exact": 1219,
+      "mae": 0.29666,
+      "median": 0.0,
+      "p95": 1.0,
+      "maximum": 5.0
+    },
+    "I": {
+      "n": 1709,
+      "exact": 1690,
+      "mae": 0.11118,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 10.0
+    },
+    "G": {
+      "n": 1709,
+      "exact": 1219,
+      "mae": 52.91398,
+      "median": 0.0,
+      "p95": 100.0,
+      "maximum": 6660.0
+    },
+    "below_million": 0
+  },
+  "test_I_ambiguous_with_1_hit": 21,
+  "identical_local_timing_conflicts": []
+}

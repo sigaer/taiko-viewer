@@ -1,0 +1,168 @@
+{
+  "wiki": {
+    "precision": {
+      "n": 117,
+      "minimum_initial": {
+        "n": 117,
+        "exact": 117,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      },
+      "score_identity": {
+        "n": 117,
+        "exact": 117,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      },
+      "initial_from_observed_H": {
+        "n": 117,
+        "exact": 117,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      }
+    },
+    "balloon_only": {
+      "n": 137,
+      "minimum_initial": {
+        "n": 137,
+        "exact": 137,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      },
+      "score_identity": {
+        "n": 137,
+        "exact": 137,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      },
+      "initial_from_observed_H": {
+        "n": 137,
+        "exact": 137,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      }
+    },
+    "yellow": {
+      "n": 1205,
+      "minimum_initial": {
+        "n": 1205,
+        "exact": 338,
+        "mae": 13.48548,
+        "median": 10,
+        "p95": 40,
+        "maximum": 170
+      },
+      "score_identity": {
+        "n": 1205,
+        "exact": 0,
+        "mae": 7117.59336,
+        "median": 5600,
+        "p95": 17600,
+        "maximum": 102400
+      },
+      "initial_from_observed_H": {
+        "n": 1205,
+        "exact": 1205,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      }
+    }
+  },
+  "stream": {
+    "precision": {
+      "n": 148,
+      "minimum_initial": {
+        "n": 148,
+        "exact": 148,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      },
+      "score_identity": {
+        "n": 148,
+        "exact": 148,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      },
+      "initial_from_observed_H": {
+        "n": 148,
+        "exact": 148,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      }
+    },
+    "balloon_only": {
+      "n": 208,
+      "minimum_initial": {
+        "n": 208,
+        "exact": 207,
+        "mae": 10.57692,
+        "median": 0,
+        "p95": 0,
+        "maximum": 2200
+      },
+      "score_identity": {
+        "n": 208,
+        "exact": 204,
+        "mae": 182.69231,
+        "median": 0,
+        "p95": 0,
+        "maximum": 37500
+      },
+      "initial_from_observed_H": {
+        "n": 208,
+        "exact": 208,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      }
+    },
+    "yellow": {
+      "n": 3245,
+      "minimum_initial": {
+        "n": 3245,
+        "exact": 553,
+        "mae": 21.42065,
+        "median": 20,
+        "p95": 60,
+        "maximum": 240
+      },
+      "score_identity": {
+        "n": 3245,
+        "exact": 0,
+        "mae": 6226.13251,
+        "median": 5200,
+        "p95": 14900,
+        "maximum": 102400
+      },
+      "initial_from_observed_H": {
+        "n": 3245,
+        "exact": 3245,
+        "mae": 0.0,
+        "median": 0,
+        "p95": 0,
+        "maximum": 0
+      }
+    }
+  }
+}

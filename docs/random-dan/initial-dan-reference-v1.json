@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "dojo-initial-dan-reference-v1",
+  "checkedAsOf": "2026-11-12",
+  "sourceType": "Taiko Wiki community course records, independently checked against local extraction",
+  "accuracyFormula": "(good + 0.5 * ok) / notes",
+  "semantics": "Judgment-boundary accuracy only; no gauge or combo simulation. Early courses without good/OK exams have no inferred target.",
+  "records": [
+    {"year": "2020", "notes": [434,488,558], "source": "https://wikiwiki.jp/taiko-fumen/段位道場/ニジイロ2020/初段", "pass": {"comboAtLeast":370,"badLessThan":30}, "gold": {"comboAtLeast":520,"badLessThan":15}, "precisionExam": false},
+    {"year": "2021", "notes": [363,495,539], "source": "https://wikiwiki.jp/taiko-fumen/段位道場/ニジイロ2021/初段", "pass": {"comboAtLeast":349,"badLessThan":27}, "gold": {"comboAtLeast":488,"badLessThan":13}, "precisionExam": false},
+    {"year": "2022", "notes": [345,536,627], "source": "https://wikiwiki.jp/taiko-fumen/段位道場/ニジイロ2022/初段", "pass": {"goodAtLeast":934,"badLessThan":30}, "gold": {"goodAtLeast":980,"badLessThan":15}, "precisionExam": true},
+    {"year": "2023", "notes": [369,444,602], "source": "https://wikiwiki.jp/taiko-fumen/段位道場/ニジイロ2023/初段", "pass": {"goodAtLeast":933,"badLessThan":31}, "gold": {"goodAtLeast":991,"badLessThan":15}, "precisionExam": true},
+    {"year": "2024", "notes": [390,489,386], "source": "https://wikiwiki.jp/taiko-fumen/段位道場/ニジイロ2024/初段", "pass": {"goodAtLeast":866,"badLessThan":28}, "gold": {"goodAtLeast":917,"badLessThan":14}, "precisionExam": true},
+    {"year": "2025", "notes": [349,349,507], "source": "https://wikiwiki.jp/taiko-fumen/段位道場/ニジイロ2025/初段", "pass": {"goodAtLeast":825,"badLessThan":37}, "gold": {"goodAtLeast":874,"badLessThan":18}, "precisionExam": true},
+    {"year": "2026", "notes": [488,331,370], "source": "https://wikiwiki.jp/taiko-fumen/段位道場/ニジイロ2026/初段", "pass": {"goodAtLeast":814,"badLessThan":36}, "gold": {"goodAtLeast":862,"badLessThan":18}, "precisionExam": true}
+  ]
+}

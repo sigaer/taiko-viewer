@@ -1,0 +1,109 @@
+{
+  "provenance": "User supplied textual excerpts; original Windows musicinfo.bin not available on this host.",
+  "claimed_total_3612_all_match": "Not independently reproduced here.",
+  "supplied_cases": [
+    {
+      "code": "10jiku",
+      "title": "てんぢく2000",
+      "local_id": 1,
+      "level": 4,
+      "N": 831,
+      "I": 1200,
+      "B": 24,
+      "T": 1.999998,
+      "G": 1002900,
+      "k": 29,
+      "H": 33,
+      "G_calculated": 1002900,
+      "local_G": 1002900,
+      "matches_supplied_G": true,
+      "local_minus_supplied_G": 0
+    },
+    {
+      "code": "noshou",
+      "title": "脳漿炸裂ガール",
+      "local_id": 310,
+      "level": 4,
+      "N": 593,
+      "I": 1680,
+      "B": 0,
+      "T": 5.6129065,
+      "G": 1005740,
+      "k": 84,
+      "H": 95,
+      "G_calculated": 1005740,
+      "local_G": 1005640,
+      "matches_supplied_G": true,
+      "local_minus_supplied_G": -100
+    },
+    {
+      "code": "noshou",
+      "title": "脳漿炸裂ガール(裏譜面)",
+      "local_id": 310,
+      "level": 5,
+      "N": 710,
+      "I": 1400,
+      "B": 0,
+      "T": 5.6129065,
+      "G": 1003500,
+      "k": 84,
+      "H": 95,
+      "G_calculated": 1003500,
+      "local_G": 1003500,
+      "matches_supplied_G": true,
+      "local_minus_supplied_G": 0
+    }
+  ],
+  "kumams": {
+    "local_id": 236,
+    "level": 4,
+    "no_CHN_score_record": true,
+    "user_reported_fumen_roll_seconds": 0.567,
+    "local_G": 1000190,
+    "raw_time_formula_G": 1000090
+  },
+  "linda_diagnostic": [
+    {
+      "id": 245,
+      "title": "リンダリンダ",
+      "level": 1,
+      "N": 150,
+      "actual_I": 6650,
+      "minimum_I_given_observed_bonus": 6640,
+      "extra_points": 4800,
+      "actual_minus_minimum": 10
+    },
+    {
+      "id": 245,
+      "title": "リンダリンダ",
+      "level": 2,
+      "N": 264,
+      "actual_I": 3780,
+      "minimum_I_given_observed_bonus": 3770,
+      "extra_points": 5900,
+      "actual_minus_minimum": 10
+    },
+    {
+      "id": 245,
+      "title": "リンダリンダ",
+      "level": 3,
+      "N": 291,
+      "actual_I": 3410,
+      "minimum_I_given_observed_bonus": 3410,
+      "extra_points": 9600,
+      "actual_minus_minimum": 0
+    },
+    {
+      "id": 245,
+      "title": "リンダリンダ",
+      "level": 4,
+      "N": 384,
+      "actual_I": 2600,
+      "minimum_I_given_observed_bonus": 2590,
+      "extra_points": 6700,
+      "actual_minus_minimum": 10
+    }
+  ],
+  "linda_warning": "Uses observed local bonus as an inverse consistency diagnostic, not an independent prediction.",
+  "correction": "The earlier noshou 94/95 contrast uses local targets from a different record set than the supplied CHN 95/95. It does not establish a note-count/mode effect."
+}

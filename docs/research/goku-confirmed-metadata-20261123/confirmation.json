@@ -1,0 +1,15 @@
+{
+  "source": "User message in this conversation",
+  "statement": "这两组同版官方谱的逐段黄条长度确实完全一致",
+  "groups": {
+    "719": [
+      1,
+      2,
+      3
+    ],
+    "641": [
+      2,
+      3
+    ]
+  }
+}

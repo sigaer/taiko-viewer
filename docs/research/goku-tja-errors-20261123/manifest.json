@@ -1,0 +1,12 @@
+{
+  "inputs": {
+    "/home/sigaer/taiko/taiko-forum/docs/research/goku-accuracy-20261123/tja_predictions.csv": "e62a8099c69b59a2a2e5cce6aad27cc487a3920700c6476e37b637ff28771dbd",
+    "/home/sigaer/taiko/taiko-forum/docs/research/goku-internal-20261123/predictions.csv": "4185cc8b0bf8fd0dbbc9f83a1cd8615287c486031d31e4920cd4c4f9acadb8c8",
+    "/var/tmp/taiko-goku-formula-20261123/aligned.json": "b0fae2a6a5062c972af2bcb408333e36ba57784695ef4e939694a7668d75abbc",
+    "/var/tmp/taiko-goku-bpm-20261123/eligible.json": "6ccd374c19dcb1c12cc43685692312712e489291d5c6f8457c09b931653281b6",
+    "/var/tmp/taiko-goku-bpm-20261123/excluded.json": "4d8b5360b5102c4ab9d0b496f32478840e6c2b5e2001fb0de0038ee6266d93aa"
+  },
+  "script_sha256": "42a4afd8cc477ceedd424f9452cdb2a3b43ec24cb4c3477f1f644625ac822ca9",
+  "source_audit": "/home/sigaer/taiko/taiko-forum/docs/research/goku-accuracy-20261123",
+  "source_targets_unchanged": true
+}

@@ -1,0 +1,8 @@
+{
+  "internal_table_cells": 3612,
+  "evaluable": 3480,
+  "unverified": 132,
+  "canonical_record_count": 5242,
+  "verified_full_pipeline_matches_out_of_table": 3447,
+  "accuracy_is_observed_not_a_random_sample_generalization": true
+}

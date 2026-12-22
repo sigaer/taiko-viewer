@@ -1,0 +1,67 @@
+{
+  "size": {
+    "held_fixed": [
+      "level",
+      "bpm",
+      "timing",
+      "gogo",
+      "B",
+      "N",
+      "start"
+    ],
+    "groups": 3,
+    "informative_pairs": []
+  },
+  "gogo": {
+    "held_fixed": [
+      "level",
+      "bpm",
+      "timing",
+      "size",
+      "B",
+      "N",
+      "start"
+    ],
+    "groups": 3,
+    "informative_pairs": []
+  },
+  "B": {
+    "held_fixed": [
+      "level",
+      "bpm",
+      "timing",
+      "size",
+      "gogo",
+      "N",
+      "start"
+    ],
+    "groups": 3,
+    "informative_pairs": []
+  },
+  "N": {
+    "held_fixed": [
+      "level",
+      "bpm",
+      "timing",
+      "size",
+      "gogo",
+      "B",
+      "start"
+    ],
+    "groups": 3,
+    "informative_pairs": []
+  },
+  "start": {
+    "held_fixed": [
+      "level",
+      "bpm",
+      "timing",
+      "size",
+      "gogo",
+      "B",
+      "N"
+    ],
+    "groups": 3,
+    "informative_pairs": []
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "coefficient": {
+    "1": 6.0,
+    "2": 7.5,
+    "3": 10.0,
+    "4": 15.0,
+    "5": 15.0
+  },
+  "primary_n": 2785,
+  "test_n": 514,
+  "unreachable_H_modulo": 1,
+  "modulo": 9,
+  "primary_unreachable": 6,
+  "test_unreachable": 1,
+  "all_unreachable": 6,
+  "primary_single_roll_unreachable": 1,
+  "primary_no_balloon_unreachable": 1,
+  "target_residues": {
+    "0": 338,
+    "1": 6,
+    "2": 355,
+    "3": 355,
+    "4": 303,
+    "5": 361,
+    "6": 363,
+    "7": 316,
+    "8": 388
+  },
+  "all_targets_integer": true,
+  "supplied_10jiku": {
+    "N": 831,
+    "I": 1200,
+    "B": 24,
+    "T": 1.999998,
+    "k": 29,
+    "H": 33,
+    "G": 1002900
+  },
+  "exact_restored_minimum_repair_primary": {
+    "0": 2539,
+    "0.001": 2655,
+    "0.01": 2655,
+    "0.1": 2655,
+    "1": 2655,
+    "10": 2658,
+    "20": 2671,
+    "50": 2710,
+    "100": 2735
+  },
+  "exact_restored_primary_exclusive_boundaries": 116
+}

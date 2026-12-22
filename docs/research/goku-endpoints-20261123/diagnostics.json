@@ -1,0 +1,1142 @@
+{
+  "cohorts": {
+    "all": {
+      "raw": {
+        "n": 2090,
+        "time_matches": {
+          "1e-06": 5,
+          "0.001": 13,
+          "0.01": 39,
+          "1": 45
+        },
+        "H_exact": 360
+      },
+      "all_48th": {
+        "n": 2090,
+        "time_matches": {
+          "1e-06": 329,
+          "0.001": 515,
+          "0.01": 1454,
+          "1": 1682
+        },
+        "H_exact": 1748
+      },
+      "all_48th_nearest_us": {
+        "n": 2090,
+        "time_matches": {
+          "1e-06": 1514,
+          "0.001": 1519,
+          "0.01": 1573,
+          "1": 1682
+        },
+        "H_exact": 1820
+      },
+      "off_grid_4_small_slot": {
+        "n": 2090,
+        "time_matches": {
+          "1e-06": 333,
+          "0.001": 530,
+          "0.01": 1530,
+          "1": 1766
+        },
+        "H_exact": 1788
+      },
+      "off_grid_4_small_slot_nearest_us": {
+        "n": 2090,
+        "time_matches": {
+          "1e-06": 1590,
+          "0.001": 1595,
+          "0.01": 1653,
+          "1": 1766
+        },
+        "H_exact": 1868
+      }
+    },
+    "per_roll_48th": {
+      "raw": {
+        "n": 1682,
+        "time_matches": {
+          "1e-06": 0,
+          "0.001": 0,
+          "0.01": 0,
+          "1": 0
+        },
+        "H_exact": 264
+      },
+      "all_48th": {
+        "n": 1682,
+        "time_matches": {
+          "1e-06": 329,
+          "0.001": 515,
+          "0.01": 1454,
+          "1": 1682
+        },
+        "H_exact": 1611
+      },
+      "all_48th_nearest_us": {
+        "n": 1682,
+        "time_matches": {
+          "1e-06": 1514,
+          "0.001": 1519,
+          "0.01": 1573,
+          "1": 1682
+        },
+        "H_exact": 1682
+      },
+      "off_grid_4_small_slot": {
+        "n": 1682,
+        "time_matches": {
+          "1e-06": 318,
+          "0.001": 500,
+          "0.01": 1428,
+          "1": 1652
+        },
+        "H_exact": 1599
+      },
+      "off_grid_4_small_slot_nearest_us": {
+        "n": 1682,
+        "time_matches": {
+          "1e-06": 1490,
+          "0.001": 1494,
+          "0.01": 1546,
+          "1": 1652
+        },
+        "H_exact": 1670
+      }
+    },
+    "raw": {
+      "raw": {
+        "n": 45,
+        "time_matches": {
+          "1e-06": 5,
+          "0.001": 13,
+          "0.01": 39,
+          "1": 45
+        },
+        "H_exact": 43
+      },
+      "all_48th": {
+        "n": 45,
+        "time_matches": {
+          "1e-06": 0,
+          "0.001": 0,
+          "0.01": 0,
+          "1": 0
+        },
+        "H_exact": 8
+      },
+      "all_48th_nearest_us": {
+        "n": 45,
+        "time_matches": {
+          "1e-06": 0,
+          "0.001": 0,
+          "0.01": 0,
+          "1": 0
+        },
+        "H_exact": 8
+      },
+      "off_grid_4_small_slot": {
+        "n": 45,
+        "time_matches": {
+          "1e-06": 5,
+          "0.001": 13,
+          "0.01": 38,
+          "1": 42
+        },
+        "H_exact": 40
+      },
+      "off_grid_4_small_slot_nearest_us": {
+        "n": 45,
+        "time_matches": {
+          "1e-06": 38,
+          "0.001": 38,
+          "0.01": 39,
+          "1": 42
+        },
+        "H_exact": 42
+      }
+    },
+    "other": {
+      "raw": {
+        "n": 363,
+        "time_matches": {
+          "1e-06": 0,
+          "0.001": 0,
+          "0.01": 0,
+          "1": 0
+        },
+        "H_exact": 53
+      },
+      "all_48th": {
+        "n": 363,
+        "time_matches": {
+          "1e-06": 0,
+          "0.001": 0,
+          "0.01": 0,
+          "1": 0
+        },
+        "H_exact": 129
+      },
+      "all_48th_nearest_us": {
+        "n": 363,
+        "time_matches": {
+          "1e-06": 0,
+          "0.001": 0,
+          "0.01": 0,
+          "1": 0
+        },
+        "H_exact": 130
+      },
+      "off_grid_4_small_slot": {
+        "n": 363,
+        "time_matches": {
+          "1e-06": 10,
+          "0.001": 17,
+          "0.01": 64,
+          "1": 72
+        },
+        "H_exact": 149
+      },
+      "off_grid_4_small_slot_nearest_us": {
+        "n": 363,
+        "time_matches": {
+          "1e-06": 62,
+          "0.001": 63,
+          "0.01": 68,
+          "1": 72
+        },
+        "H_exact": 156
+      }
+    }
+  },
+  "matched": {
+    "same_song_identical_rolls": {
+      "groups": 195,
+      "charts": 432,
+      "conflicts": 2,
+      "conflict_groups": [
+        [
+          {
+            "id": "719",
+            "title": "SORA-VII シグナスウォール",
+            "level": "1",
+            "roll_count": "3",
+            "raw_seconds": "4.25",
+            "internal_time_text": "4.999995",
+            "category": "other",
+            "ends": [
+              "23/12",
+              "23/12",
+              "35/12"
+            ]
+          },
+          {
+            "id": "719",
+            "title": "SORA-VII シグナスウォール",
+            "level": "2",
+            "roll_count": "3",
+            "raw_seconds": "4.25",
+            "internal_time_text": "4.999995",
+            "category": "other",
+            "ends": [
+              "23/12",
+              "23/12",
+              "35/12"
+            ]
+          },
+          {
+            "id": "719",
+            "title": "SORA-VII シグナスウォール",
+            "level": "3",
+            "roll_count": "3",
+            "raw_seconds": "4.25",
+            "internal_time_text": "4.333329",
+            "category": "per_roll_48th",
+            "ends": [
+              "23/12",
+              "23/12",
+              "35/12"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "641",
+            "title": "VICTORIA",
+            "level": "2",
+            "roll_count": "5",
+            "raw_seconds": "7.162162162162162",
+            "internal_time_text": "7.945938",
+            "category": "other",
+            "ends": [
+              "41/12",
+              "35/12",
+              "41/12",
+              "11/12",
+              "41/12"
+            ]
+          },
+          {
+            "id": "641",
+            "title": "VICTORIA",
+            "level": "3",
+            "roll_count": "5",
+            "raw_seconds": "7.162162162162162",
+            "internal_time_text": "7.29729",
+            "category": "per_roll_48th",
+            "ends": [
+              "41/12",
+              "35/12",
+              "41/12",
+              "11/12",
+              "41/12"
+            ]
+          }
+        ]
+      ]
+    },
+    "different_song_same_duration_sequence": {
+      "groups": 20,
+      "charts": 47,
+      "conflicts": 0,
+      "conflict_groups": []
+    },
+    "same_song_same_duration_sequence": {
+      "groups": 210,
+      "charts": 464,
+      "conflicts": 3,
+      "conflict_groups": [
+        [
+          {
+            "id": "194",
+            "title": "Ignis Danse",
+            "level": "1",
+            "roll_count": "1",
+            "raw_seconds": "0.7113821138211383",
+            "internal_time_text": "0.731706",
+            "category": "per_roll_48th",
+            "ends": [
+              "31/12"
+            ]
+          },
+          {
+            "id": "194",
+            "title": "Ignis Danse",
+            "level": "2",
+            "roll_count": "1",
+            "raw_seconds": "0.7113821138211383",
+            "internal_time_text": "0.691055666666667",
+            "category": "other",
+            "ends": [
+              "31/12"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "719",
+            "title": "SORA-VII シグナスウォール",
+            "level": "1",
+            "roll_count": "3",
+            "raw_seconds": "4.25",
+            "internal_time_text": "4.999995",
+            "category": "other",
+            "ends": [
+              "23/12",
+              "23/12",
+              "35/12"
+            ]
+          },
+          {
+            "id": "719",
+            "title": "SORA-VII シグナスウォール",
+            "level": "2",
+            "roll_count": "3",
+            "raw_seconds": "4.25",
+            "internal_time_text": "4.999995",
+            "category": "other",
+            "ends": [
+              "23/12",
+              "23/12",
+              "35/12"
+            ]
+          },
+          {
+            "id": "719",
+            "title": "SORA-VII シグナスウォール",
+            "level": "3",
+            "roll_count": "3",
+            "raw_seconds": "4.25",
+            "internal_time_text": "4.333329",
+            "category": "per_roll_48th",
+            "ends": [
+              "23/12",
+              "23/12",
+              "35/12"
+            ]
+          }
+        ],
+        [
+          {
+            "id": "641",
+            "title": "VICTORIA",
+            "level": "2",
+            "roll_count": "5",
+            "raw_seconds": "7.162162162162162",
+            "internal_time_text": "7.945938",
+            "category": "other",
+            "ends": [
+              "41/12",
+              "35/12",
+              "41/12",
+              "11/12",
+              "41/12"
+            ]
+          },
+          {
+            "id": "641",
+            "title": "VICTORIA",
+            "level": "3",
+            "roll_count": "5",
+            "raw_seconds": "7.162162162162162",
+            "internal_time_text": "7.29729",
+            "category": "per_roll_48th",
+            "ends": [
+              "41/12",
+              "35/12",
+              "41/12",
+              "11/12",
+              "41/12"
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  "examples": [
+    {
+      "id": "518",
+      "title": "!!!カオスタイム!!!",
+      "level": "4",
+      "roll_count": "10",
+      "raw_seconds": "5.015837437569368",
+      "internal_time_text": "5.213243",
+      "H_internal": "88",
+      "rolls": [
+        {
+          "start_measure": "6",
+          "end_measure": "6",
+          "start_local": "0",
+          "end_local": "35/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "256",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "24",
+          "end_measure": "24",
+          "start_local": "0",
+          "end_local": "47/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "256",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "28",
+          "end_measure": "28",
+          "start_local": "7",
+          "end_local": "179/24",
+          "end_step_beats": "1/24",
+          "end_bpm": "160",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "29",
+          "end_measure": "29",
+          "start_local": "7",
+          "end_local": "179/24",
+          "end_step_beats": "1/24",
+          "end_bpm": "160",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "34",
+          "end_measure": "34",
+          "start_local": "0",
+          "end_local": "17/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "160",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "66",
+          "end_measure": "66",
+          "start_local": "2",
+          "end_local": "41/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "256",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "73",
+          "end_measure": "74",
+          "start_local": "7/2",
+          "end_local": "35/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "256",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "77",
+          "end_measure": "78",
+          "start_local": "7/2",
+          "end_local": "11/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "256",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "85",
+          "end_measure": "86",
+          "start_local": "7/2",
+          "end_local": "11/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "265",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "89",
+          "end_measure": "90",
+          "start_local": "7/2",
+          "end_local": "35/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "272",
+          "type": "5",
+          "end_gogo": "True"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -197.40556243063264,
+          "H": 85
+        },
+        "all_48th": {
+          "error_ms": 31.250965038845727,
+          "H": 88
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 31.25,
+          "H": 88
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 0.00096503884572697,
+          "H": 88
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 0.0,
+          "H": 88
+        }
+      }
+    },
+    {
+      "id": "844",
+      "title": "B.B.K.K.B.K.K.",
+      "level": "4",
+      "roll_count": "1",
+      "raw_seconds": "0.5294117647058824",
+      "internal_time_text": "0.529411499999998",
+      "H_internal": "8",
+      "rolls": [
+        {
+          "start_measure": "24",
+          "end_measure": "24",
+          "start_local": "1",
+          "end_local": "5/2",
+          "end_step_beats": "1/2",
+          "end_bpm": "170",
+          "type": "5",
+          "end_gogo": "False"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": 0.0002647058843529412,
+          "H": 8
+        },
+        "all_48th": {
+          "error_ms": 29.412029411766706,
+          "H": 9
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 29.411750000002,
+          "H": 9
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 0.0002647058843529412,
+          "H": 8
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 2e-12,
+          "H": 8
+        }
+      }
+    },
+    {
+      "id": "762",
+      "title": "Toon Town's Toys' Tune",
+      "level": "4",
+      "roll_count": "2",
+      "raw_seconds": "0.5147058823529411",
+      "internal_time_text": "0.551470000000002",
+      "H_internal": "9",
+      "rolls": [
+        {
+          "start_measure": "6",
+          "end_measure": "6",
+          "start_local": "3",
+          "end_local": "89/24",
+          "end_step_beats": "1/24",
+          "end_bpm": "136",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "10",
+          "end_measure": "10",
+          "start_local": "3",
+          "end_local": "83/24",
+          "end_step_beats": "1/24",
+          "end_bpm": "136",
+          "type": "6",
+          "end_gogo": "False"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -36.76411764706082,
+          "H": 8
+        },
+        "all_48th": {
+          "error_ms": 36.765294117645055,
+          "H": 9
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 36.76466666666467,
+          "H": 9
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 0.000588235292117647,
+          "H": 9
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": -2e-12,
+          "H": 9
+        }
+      }
+    },
+    {
+      "id": "1",
+      "title": "てんぢく2000",
+      "level": "4",
+      "roll_count": "4",
+      "raw_seconds": "1.8888888888888888",
+      "internal_time_text": "1.999998",
+      "H_internal": "33",
+      "rolls": [
+        {
+          "start_measure": "44",
+          "end_measure": "44",
+          "start_local": "0",
+          "end_local": "17/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "180",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "45",
+          "end_measure": "45",
+          "start_local": "0",
+          "end_local": "17/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "180",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "46",
+          "end_measure": "46",
+          "start_local": "0",
+          "end_local": "17/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "180",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "47",
+          "end_measure": "47",
+          "start_local": "0",
+          "end_local": "17/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "180",
+          "type": "5",
+          "end_gogo": "False"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -111.1091111111111,
+          "H": 32
+        },
+        "all_48th": {
+          "error_ms": 0.002,
+          "H": 34
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 0.0,
+          "H": 33
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 0.002,
+          "H": 34
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 0.0,
+          "H": 33
+        }
+      }
+    },
+    {
+      "id": "976",
+      "title": "ぺた・PETA!?パンプキン",
+      "level": "4",
+      "roll_count": "4",
+      "raw_seconds": "4.776785714285714",
+      "internal_time_text": "4.82142525000001",
+      "H_internal": "81",
+      "rolls": [
+        {
+          "start_measure": "45",
+          "end_measure": "45",
+          "start_local": "2",
+          "end_local": "3",
+          "end_step_beats": "1/5",
+          "end_bpm": "112",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "47",
+          "end_measure": "47",
+          "start_local": "2",
+          "end_local": "3",
+          "end_step_beats": "1/5",
+          "end_bpm": "112",
+          "type": "6",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "49",
+          "end_measure": "49",
+          "start_local": "2",
+          "end_local": "3",
+          "end_step_beats": "1/5",
+          "end_bpm": "112",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "65",
+          "end_measure": "66",
+          "start_local": "2",
+          "end_local": "47/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "112",
+          "type": "6",
+          "end_gogo": "False"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -44.63953571429571,
+          "H": 80
+        },
+        "all_48th": {
+          "error_ms": 133.93189285713285,
+          "H": 84
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 133.92924999999,
+          "H": 84
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 0.0033214285614285716,
+          "H": 81
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 0.00074999999,
+          "H": 81
+        }
+      }
+    },
+    {
+      "id": "86",
+      "title": "クープランの墓",
+      "level": "4",
+      "roll_count": "2",
+      "raw_seconds": "1.0714285714285714",
+      "internal_time_text": "1.10714175",
+      "H_internal": "18",
+      "rolls": [
+        {
+          "start_measure": "21",
+          "end_measure": "21",
+          "start_local": "2",
+          "end_local": "10/3",
+          "end_step_beats": "1/12",
+          "end_bpm": "140",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "41",
+          "end_measure": "41",
+          "start_local": "2",
+          "end_local": "19/6",
+          "end_step_beats": "1/6",
+          "end_bpm": "140",
+          "type": "5",
+          "end_gogo": "False"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -35.71317857142857,
+          "H": 18
+        },
+        "all_48th": {
+          "error_ms": 35.71539285714286,
+          "H": 20
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 35.71425,
+          "H": 20
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 35.71539285714286,
+          "H": 20
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 35.71425,
+          "H": 20
+        }
+      }
+    },
+    {
+      "id": "958",
+      "title": "儚姫は原初に舞う",
+      "level": "4",
+      "roll_count": "2",
+      "raw_seconds": "1.71875",
+      "internal_time_text": "1.7410705",
+      "H_internal": "30",
+      "rolls": [
+        {
+          "start_measure": "88",
+          "end_measure": "88",
+          "start_local": "3",
+          "end_local": "41/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "224",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "111",
+          "end_measure": "112",
+          "start_local": "0",
+          "end_local": "2",
+          "end_step_beats": "2",
+          "end_bpm": "224",
+          "type": "6",
+          "end_gogo": "False"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -22.3205,
+          "H": 29
+        },
+        "all_48th": {
+          "error_ms": 22.322357142857143,
+          "H": 30
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 22.321416666666668,
+          "H": 30
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 0.0009285714285714286,
+          "H": 30
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 0.0,
+          "H": 30
+        }
+      }
+    },
+    {
+      "id": "310",
+      "title": "脳漿炸裂ガール",
+      "level": "4",
+      "roll_count": "6",
+      "raw_seconds": "5.419354838709677",
+      "internal_time_text": "5.6129065",
+      "H_internal": "95",
+      "rolls": [
+        {
+          "start_measure": "32",
+          "end_measure": "32",
+          "start_local": "0",
+          "end_local": "41/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "155",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "42",
+          "end_measure": "42",
+          "start_local": "7/4",
+          "end_local": "8/3",
+          "end_step_beats": "1/12",
+          "end_bpm": "155",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "46",
+          "end_measure": "46",
+          "start_local": "7/4",
+          "end_local": "8/3",
+          "end_step_beats": "1/12",
+          "end_bpm": "155",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "50",
+          "end_measure": "50",
+          "start_local": "7/4",
+          "end_local": "8/3",
+          "end_step_beats": "1/12",
+          "end_bpm": "155",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "54",
+          "end_measure": "54",
+          "start_local": "7/4",
+          "end_local": "8/3",
+          "end_step_beats": "1/12",
+          "end_bpm": "155",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "57",
+          "end_measure": "58",
+          "start_local": "0",
+          "end_local": "35/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "155",
+          "type": "5",
+          "end_gogo": "True"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -193.55166129032258,
+          "H": 92
+        },
+        "all_48th": {
+          "error_ms": -0.003274193548387097,
+          "H": 95
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 0.0,
+          "H": 95
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": -0.003274193548387097,
+          "H": 95
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 0.0,
+          "H": 95
+        }
+      }
+    },
+    {
+      "id": "278",
+      "title": "花漾",
+      "level": "1",
+      "roll_count": "5",
+      "raw_seconds": "5.964285714285714",
+      "internal_time_text": "5.999994",
+      "H_internal": "40",
+      "rolls": [
+        {
+          "start_measure": "14",
+          "end_measure": "14",
+          "start_local": "0",
+          "end_local": "5/2",
+          "end_step_beats": "1/2",
+          "end_bpm": "140",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "15",
+          "end_measure": "15",
+          "start_local": "0",
+          "end_local": "5/2",
+          "end_step_beats": "1/2",
+          "end_bpm": "140",
+          "type": "5",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "16",
+          "end_measure": "16",
+          "start_local": "0",
+          "end_local": "5/2",
+          "end_step_beats": "1/2",
+          "end_bpm": "140",
+          "type": "6",
+          "end_gogo": "False"
+        },
+        {
+          "start_measure": "26",
+          "end_measure": "26",
+          "start_local": "0",
+          "end_local": "5/2",
+          "end_step_beats": "1/2",
+          "end_bpm": "140",
+          "type": "5",
+          "end_gogo": "True"
+        },
+        {
+          "start_measure": "58",
+          "end_measure": "58",
+          "start_local": "0",
+          "end_local": "47/12",
+          "end_step_beats": "1/12",
+          "end_bpm": "140",
+          "type": "5",
+          "end_gogo": "True"
+        }
+      ],
+      "models": {
+        "raw": {
+          "error_ms": -35.708285714285715,
+          "H": 40
+        },
+        "all_48th": {
+          "error_ms": 142.86314285714286,
+          "H": 41
+        },
+        "all_48th_nearest_us": {
+          "error_ms": 142.857,
+          "H": 41
+        },
+        "off_grid_4_small_slot": {
+          "error_ms": 0.006,
+          "H": 41
+        },
+        "off_grid_4_small_slot_nearest_us": {
+          "error_ms": 0.0,
+          "H": 40
+        }
+      }
+    }
+  ],
+  "time_cohort_vs_local_scores": {
+    "n": 1682,
+    "G_matches": 1676,
+    "mismatches": [
+      {
+        "id": "204",
+        "title": "M＠STERPIECE",
+        "level": "4",
+        "G": "1001100",
+        "G_pred": "1001200",
+        "G_error": "100",
+        "H_target": "118.0",
+        "H_pred": "119"
+      },
+      {
+        "id": "18",
+        "title": "ひまわりの約束",
+        "level": "4",
+        "G": "1001690",
+        "G_pred": "1001590",
+        "G_error": "-100",
+        "H_target": "161.0",
+        "H_pred": "160"
+      },
+      {
+        "id": "766",
+        "title": "シンクロニシティ",
+        "level": "4",
+        "G": "1001740",
+        "G_pred": "1001840",
+        "G_error": "100",
+        "H_target": "148.0",
+        "H_pred": "149"
+      },
+      {
+        "id": "246",
+        "title": "明日も",
+        "level": "4",
+        "G": "1003020",
+        "G_pred": "1003320",
+        "G_error": "300",
+        "H_target": "229.0",
+        "H_pred": "232"
+      },
+      {
+        "id": "765",
+        "title": "第六天魔王",
+        "level": "4",
+        "G": "1013020",
+        "G_pred": "1012920",
+        "G_error": "-100",
+        "H_target": "46.0",
+        "H_pred": "45"
+      },
+      {
+        "id": "112",
+        "title": "電車で電車でOPA！OPA！OPA！ ‐ GMT mashup ‐",
+        "level": "4",
+        "G": "1006460",
+        "G_pred": "1006360",
+        "G_error": "-100",
+        "H_target": "39.0",
+        "H_pred": "38"
+      }
+    ]
+  },
+  "precision_only_resolved": 71
+}

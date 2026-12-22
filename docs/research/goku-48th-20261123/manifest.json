@@ -1,0 +1,8 @@
+{
+  "input": "/home/sigaer/taiko/taiko-forum/国行CHN3209_曲目内部精确连打秒数.csv",
+  "input_sha256": "6ef1ed9759c0bbb535dc727f0be2f2ef8dade55c626596df59d4edcb0f968b84",
+  "script_sha256": "5fde6f32152223c32188b003e51011ddcc9d48426c879e3ee2623dc43903e009",
+  "threshold_seconds": "1/1000",
+  "selection": "Prior structurally valid yellow charts with internal times; no score-target filtering.",
+  "caveat": "Total-time resemblance only. Does not establish a per-event endpoint rule or exact game float reconstruction."
+}

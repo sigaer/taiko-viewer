@@ -1,0 +1,614 @@
+{
+  "fixed_48th_microseconds": {
+    "all_structural": {
+      "n": 3162,
+      "exact": {
+        "G_actual_I": 2803,
+        "I": 3129,
+        "G_predicted_I": 2803,
+        "I_and_G": 2803,
+        "G_actual_I_within100": 2966,
+        "G_predicted_I_within100": 2960
+      },
+      "percent": {
+        "G_actual_I": 88.64642631246046,
+        "I": 98.95635673624288,
+        "G_predicted_I": 88.64642631246046,
+        "I_and_G": 88.64642631246046,
+        "G_actual_I_within100": 93.80139152435167,
+        "G_predicted_I_within100": 93.61163820366856
+      },
+      "chart_count_needed_for_99pct": 3131
+    },
+    "internal_overlap": {
+      "n": 2090,
+      "exact": {
+        "G_actual_I": 1815,
+        "I": 2062,
+        "G_predicted_I": 1815,
+        "I_and_G": 1815,
+        "G_actual_I_within100": 1936,
+        "G_predicted_I_within100": 1930
+      },
+      "percent": {
+        "G_actual_I": 86.84210526315789,
+        "I": 98.66028708133972,
+        "G_predicted_I": 86.84210526315789,
+        "I_and_G": 86.84210526315789,
+        "G_actual_I_within100": 92.63157894736842,
+        "G_predicted_I_within100": 92.3444976076555
+      },
+      "chart_count_needed_for_99pct": 2070
+    },
+    "no_internal_time": {
+      "n": 1072,
+      "exact": {
+        "G_actual_I": 988,
+        "I": 1067,
+        "G_predicted_I": 988,
+        "I_and_G": 988,
+        "G_actual_I_within100": 1030,
+        "G_predicted_I_within100": 1030
+      },
+      "percent": {
+        "G_actual_I": 92.16417910447761,
+        "I": 99.53358208955224,
+        "G_predicted_I": 92.16417910447761,
+        "I_and_G": 92.16417910447761,
+        "G_actual_I_within100": 96.08208955223881,
+        "G_predicted_I_within100": 96.08208955223881
+      },
+      "chart_count_needed_for_99pct": 1062
+    },
+    "prior_timing_consistent": {
+      "n": 2785,
+      "exact": {
+        "G_actual_I": 2656,
+        "I": 2781,
+        "G_predicted_I": 2656,
+        "I_and_G": 2656,
+        "G_actual_I_within100": 2723,
+        "G_predicted_I_within100": 2722
+      },
+      "percent": {
+        "G_actual_I": 95.36804308797127,
+        "I": 99.85637342908439,
+        "G_predicted_I": 95.36804308797127,
+        "I_and_G": 95.36804308797127,
+        "G_actual_I_within100": 97.7737881508079,
+        "G_predicted_I_within100": 97.737881508079
+      },
+      "chart_count_needed_for_99pct": 2758
+    },
+    "by_level": {
+      "简单": {
+        "n": 593,
+        "exact": {
+          "G_actual_I": 522,
+          "I": 579,
+          "G_predicted_I": 522,
+          "I_and_G": 522,
+          "G_actual_I_within100": 551,
+          "G_predicted_I_within100": 549
+        },
+        "percent": {
+          "G_actual_I": 88.02698145025295,
+          "I": 97.63912310286678,
+          "G_predicted_I": 88.02698145025295,
+          "I_and_G": 88.02698145025295,
+          "G_actual_I_within100": 92.91736930860034,
+          "G_predicted_I_within100": 92.58010118043845
+        },
+        "chart_count_needed_for_99pct": 588
+      },
+      "普通": {
+        "n": 619,
+        "exact": {
+          "G_actual_I": 542,
+          "I": 610,
+          "G_predicted_I": 542,
+          "I_and_G": 542,
+          "G_actual_I_within100": 575,
+          "G_predicted_I_within100": 573
+        },
+        "percent": {
+          "G_actual_I": 87.56058158319871,
+          "I": 98.54604200323102,
+          "G_predicted_I": 87.56058158319871,
+          "I_and_G": 87.56058158319871,
+          "G_actual_I_within100": 92.89176090468497,
+          "G_predicted_I_within100": 92.5686591276252
+        },
+        "chart_count_needed_for_99pct": 613
+      },
+      "困难": {
+        "n": 764,
+        "exact": {
+          "G_actual_I": 682,
+          "I": 758,
+          "G_predicted_I": 682,
+          "I_and_G": 682,
+          "G_actual_I_within100": 716,
+          "G_predicted_I_within100": 715
+        },
+        "percent": {
+          "G_actual_I": 89.26701570680628,
+          "I": 99.21465968586388,
+          "G_predicted_I": 89.26701570680628,
+          "I_and_G": 89.26701570680628,
+          "G_actual_I_within100": 93.717277486911,
+          "G_predicted_I_within100": 93.58638743455498
+        },
+        "chart_count_needed_for_99pct": 757
+      },
+      "鬼": {
+        "n": 1007,
+        "exact": {
+          "G_actual_I": 897,
+          "I": 1003,
+          "G_predicted_I": 897,
+          "I_and_G": 897,
+          "G_actual_I_within100": 955,
+          "G_predicted_I_within100": 954
+        },
+        "percent": {
+          "G_actual_I": 89.07646474677259,
+          "I": 99.60278053624627,
+          "G_predicted_I": 89.07646474677259,
+          "I_and_G": 89.07646474677259,
+          "G_actual_I_within100": 94.83614697120159,
+          "G_predicted_I_within100": 94.73684210526316
+        },
+        "chart_count_needed_for_99pct": 997
+      },
+      "里鬼": {
+        "n": 179,
+        "exact": {
+          "G_actual_I": 160,
+          "I": 179,
+          "G_predicted_I": 160,
+          "I_and_G": 160,
+          "G_actual_I_within100": 169,
+          "G_predicted_I_within100": 169
+        },
+        "percent": {
+          "G_actual_I": 89.3854748603352,
+          "I": 100.0,
+          "G_predicted_I": 89.3854748603352,
+          "I_and_G": 89.3854748603352,
+          "G_actual_I_within100": 94.41340782122904,
+          "G_predicted_I_within100": 94.41340782122904
+        },
+        "chart_count_needed_for_99pct": 178
+      }
+    },
+    "original_ESE_all_structural": {
+      "n": 3162,
+      "exact": {
+        "G_actual_I": 2802,
+        "I": 3129,
+        "G_predicted_I": 2802,
+        "I_and_G": 2802,
+        "G_actual_I_within100": 2965,
+        "G_predicted_I_within100": 2959
+      },
+      "percent": {
+        "G_actual_I": 88.61480075901328,
+        "I": 98.95635673624288,
+        "G_predicted_I": 88.61480075901328,
+        "I_and_G": 88.61480075901328,
+        "G_actual_I_within100": 93.76976597090449,
+        "G_predicted_I_within100": 93.58001265022138
+      },
+      "chart_count_needed_for_99pct": 3131
+    }
+  },
+  "conditional_slot_microseconds": {
+    "all_structural": {
+      "n": 3162,
+      "exact": {
+        "G_actual_I": 2840,
+        "I": 3132,
+        "G_predicted_I": 2840,
+        "I_and_G": 2840,
+        "G_actual_I_within100": 2975,
+        "G_predicted_I_within100": 2971
+      },
+      "percent": {
+        "G_actual_I": 89.81657179000632,
+        "I": 99.05123339658444,
+        "G_predicted_I": 89.81657179000632,
+        "I_and_G": 89.81657179000632,
+        "G_actual_I_within100": 94.08602150537635,
+        "G_predicted_I_within100": 93.9595192915876
+      },
+      "chart_count_needed_for_99pct": 3131
+    },
+    "internal_overlap": {
+      "n": 2090,
+      "exact": {
+        "G_actual_I": 1863,
+        "I": 2067,
+        "G_predicted_I": 1863,
+        "I_and_G": 1863,
+        "G_actual_I_within100": 1951,
+        "G_predicted_I_within100": 1948
+      },
+      "percent": {
+        "G_actual_I": 89.13875598086125,
+        "I": 98.89952153110048,
+        "G_predicted_I": 89.13875598086125,
+        "I_and_G": 89.13875598086125,
+        "G_actual_I_within100": 93.34928229665071,
+        "G_predicted_I_within100": 93.20574162679426
+      },
+      "chart_count_needed_for_99pct": 2070
+    },
+    "no_internal_time": {
+      "n": 1072,
+      "exact": {
+        "G_actual_I": 977,
+        "I": 1065,
+        "G_predicted_I": 977,
+        "I_and_G": 977,
+        "G_actual_I_within100": 1024,
+        "G_predicted_I_within100": 1023
+      },
+      "percent": {
+        "G_actual_I": 91.13805970149254,
+        "I": 99.34701492537313,
+        "G_predicted_I": 91.13805970149254,
+        "I_and_G": 91.13805970149254,
+        "G_actual_I_within100": 95.5223880597015,
+        "G_predicted_I_within100": 95.42910447761194
+      },
+      "chart_count_needed_for_99pct": 1062
+    },
+    "prior_timing_consistent": {
+      "n": 2785,
+      "exact": {
+        "G_actual_I": 2656,
+        "I": 2782,
+        "G_predicted_I": 2656,
+        "I_and_G": 2656,
+        "G_actual_I_within100": 2720,
+        "G_predicted_I_within100": 2719
+      },
+      "percent": {
+        "G_actual_I": 95.36804308797127,
+        "I": 99.89228007181329,
+        "G_predicted_I": 95.36804308797127,
+        "I_and_G": 95.36804308797127,
+        "G_actual_I_within100": 97.66606822262119,
+        "G_predicted_I_within100": 97.63016157989227
+      },
+      "chart_count_needed_for_99pct": 2758
+    },
+    "by_level": {
+      "简单": {
+        "n": 593,
+        "exact": {
+          "G_actual_I": 525,
+          "I": 580,
+          "G_predicted_I": 525,
+          "I_and_G": 525,
+          "G_actual_I_within100": 552,
+          "G_predicted_I_within100": 550
+        },
+        "percent": {
+          "G_actual_I": 88.53288364249579,
+          "I": 97.80775716694772,
+          "G_predicted_I": 88.53288364249579,
+          "I_and_G": 88.53288364249579,
+          "G_actual_I_within100": 93.08600337268128,
+          "G_predicted_I_within100": 92.7487352445194
+        },
+        "chart_count_needed_for_99pct": 588
+      },
+      "普通": {
+        "n": 619,
+        "exact": {
+          "G_actual_I": 550,
+          "I": 610,
+          "G_predicted_I": 550,
+          "I_and_G": 550,
+          "G_actual_I_within100": 577,
+          "G_predicted_I_within100": 576
+        },
+        "percent": {
+          "G_actual_I": 88.8529886914378,
+          "I": 98.54604200323102,
+          "G_predicted_I": 88.8529886914378,
+          "I_and_G": 88.8529886914378,
+          "G_actual_I_within100": 93.21486268174475,
+          "G_predicted_I_within100": 93.05331179321486
+        },
+        "chart_count_needed_for_99pct": 613
+      },
+      "困难": {
+        "n": 764,
+        "exact": {
+          "G_actual_I": 690,
+          "I": 758,
+          "G_predicted_I": 690,
+          "I_and_G": 690,
+          "G_actual_I_within100": 719,
+          "G_predicted_I_within100": 718
+        },
+        "percent": {
+          "G_actual_I": 90.31413612565446,
+          "I": 99.21465968586388,
+          "G_predicted_I": 90.31413612565446,
+          "I_and_G": 90.31413612565446,
+          "G_actual_I_within100": 94.10994764397905,
+          "G_predicted_I_within100": 93.97905759162303
+        },
+        "chart_count_needed_for_99pct": 757
+      },
+      "鬼": {
+        "n": 1007,
+        "exact": {
+          "G_actual_I": 915,
+          "I": 1005,
+          "G_predicted_I": 915,
+          "I_and_G": 915,
+          "G_actual_I_within100": 958,
+          "G_predicted_I_within100": 958
+        },
+        "percent": {
+          "G_actual_I": 90.86395233366434,
+          "I": 99.80139026812314,
+          "G_predicted_I": 90.86395233366434,
+          "I_and_G": 90.86395233366434,
+          "G_actual_I_within100": 95.13406156901688,
+          "G_predicted_I_within100": 95.13406156901688
+        },
+        "chart_count_needed_for_99pct": 997
+      },
+      "里鬼": {
+        "n": 179,
+        "exact": {
+          "G_actual_I": 160,
+          "I": 179,
+          "G_predicted_I": 160,
+          "I_and_G": 160,
+          "G_actual_I_within100": 169,
+          "G_predicted_I_within100": 169
+        },
+        "percent": {
+          "G_actual_I": 89.3854748603352,
+          "I": 100.0,
+          "G_predicted_I": 89.3854748603352,
+          "I_and_G": 89.3854748603352,
+          "G_actual_I_within100": 94.41340782122904,
+          "G_predicted_I_within100": 94.41340782122904
+        },
+        "chart_count_needed_for_99pct": 178
+      }
+    },
+    "original_ESE_all_structural": {
+      "n": 3162,
+      "exact": {
+        "G_actual_I": 2839,
+        "I": 3132,
+        "G_predicted_I": 2839,
+        "I_and_G": 2839,
+        "G_actual_I_within100": 2974,
+        "G_predicted_I_within100": 2970
+      },
+      "percent": {
+        "G_actual_I": 89.78494623655914,
+        "I": 99.05123339658444,
+        "G_predicted_I": 89.78494623655914,
+        "I_and_G": 89.78494623655914,
+        "G_actual_I_within100": 94.05439595192915,
+        "G_predicted_I_within100": 93.92789373814041
+      },
+      "chart_count_needed_for_99pct": 3131
+    }
+  },
+  "raw": {
+    "all_structural": {
+      "n": 3162,
+      "exact": {
+        "G_actual_I": 544,
+        "I": 2966,
+        "G_predicted_I": 544,
+        "I_and_G": 544,
+        "G_actual_I_within100": 1666,
+        "G_predicted_I_within100": 1626
+      },
+      "percent": {
+        "G_actual_I": 17.204301075268816,
+        "I": 93.80139152435167,
+        "G_predicted_I": 17.204301075268816,
+        "I_and_G": 17.204301075268816,
+        "G_actual_I_within100": 52.68817204301075,
+        "G_predicted_I_within100": 51.42314990512334
+      },
+      "chart_count_needed_for_99pct": 3131
+    },
+    "internal_overlap": {
+      "n": 2090,
+      "exact": {
+        "G_actual_I": 358,
+        "I": 1958,
+        "G_predicted_I": 358,
+        "I_and_G": 358,
+        "G_actual_I_within100": 1102,
+        "G_predicted_I_within100": 1079
+      },
+      "percent": {
+        "G_actual_I": 17.129186602870814,
+        "I": 93.6842105263158,
+        "G_predicted_I": 17.129186602870814,
+        "I_and_G": 17.129186602870814,
+        "G_actual_I_within100": 52.72727272727273,
+        "G_predicted_I_within100": 51.6267942583732
+      },
+      "chart_count_needed_for_99pct": 2070
+    },
+    "no_internal_time": {
+      "n": 1072,
+      "exact": {
+        "G_actual_I": 186,
+        "I": 1008,
+        "G_predicted_I": 186,
+        "I_and_G": 186,
+        "G_actual_I_within100": 564,
+        "G_predicted_I_within100": 547
+      },
+      "percent": {
+        "G_actual_I": 17.350746268656717,
+        "I": 94.02985074626865,
+        "G_predicted_I": 17.350746268656717,
+        "I_and_G": 17.350746268656717,
+        "G_actual_I_within100": 52.61194029850746,
+        "G_predicted_I_within100": 51.026119402985074
+      },
+      "chart_count_needed_for_99pct": 1062
+    },
+    "prior_timing_consistent": {
+      "n": 2785,
+      "exact": {
+        "G_actual_I": 460,
+        "I": 2622,
+        "G_predicted_I": 460,
+        "I_and_G": 460,
+        "G_actual_I_within100": 1488,
+        "G_predicted_I_within100": 1450
+      },
+      "percent": {
+        "G_actual_I": 16.51705565529623,
+        "I": 94.1472172351885,
+        "G_predicted_I": 16.51705565529623,
+        "I_and_G": 16.51705565529623,
+        "G_actual_I_within100": 53.42908438061041,
+        "G_predicted_I_within100": 52.06463195691203
+      },
+      "chart_count_needed_for_99pct": 2758
+    },
+    "by_level": {
+      "简单": {
+        "n": 593,
+        "exact": {
+          "G_actual_I": 133,
+          "I": 537,
+          "G_predicted_I": 133,
+          "I_and_G": 133,
+          "G_actual_I_within100": 393,
+          "G_predicted_I_within100": 380
+        },
+        "percent": {
+          "G_actual_I": 22.4283305227656,
+          "I": 90.55649241146712,
+          "G_predicted_I": 22.4283305227656,
+          "I_and_G": 22.4283305227656,
+          "G_actual_I_within100": 66.27318718381113,
+          "G_predicted_I_within100": 64.08094435075886
+        },
+        "chart_count_needed_for_99pct": 588
+      },
+      "普通": {
+        "n": 619,
+        "exact": {
+          "G_actual_I": 115,
+          "I": 578,
+          "G_predicted_I": 115,
+          "I_and_G": 115,
+          "G_actual_I_within100": 348,
+          "G_predicted_I_within100": 341
+        },
+        "percent": {
+          "G_actual_I": 18.578352180936996,
+          "I": 93.37641357027464,
+          "G_predicted_I": 18.578352180936996,
+          "I_and_G": 18.578352180936996,
+          "G_actual_I_within100": 56.219709208400644,
+          "G_predicted_I_within100": 55.088852988691436
+        },
+        "chart_count_needed_for_99pct": 613
+      },
+      "困难": {
+        "n": 764,
+        "exact": {
+          "G_actual_I": 127,
+          "I": 719,
+          "G_predicted_I": 127,
+          "I_and_G": 127,
+          "G_actual_I_within100": 380,
+          "G_predicted_I_within100": 371
+        },
+        "percent": {
+          "G_actual_I": 16.623036649214658,
+          "I": 94.10994764397905,
+          "G_predicted_I": 16.623036649214658,
+          "I_and_G": 16.623036649214658,
+          "G_actual_I_within100": 49.738219895287955,
+          "G_predicted_I_within100": 48.56020942408377
+        },
+        "chart_count_needed_for_99pct": 757
+      },
+      "鬼": {
+        "n": 1007,
+        "exact": {
+          "G_actual_I": 135,
+          "I": 958,
+          "G_predicted_I": 135,
+          "I_and_G": 135,
+          "G_actual_I_within100": 446,
+          "G_predicted_I_within100": 435
+        },
+        "percent": {
+          "G_actual_I": 13.406156901688183,
+          "I": 95.13406156901688,
+          "G_predicted_I": 13.406156901688183,
+          "I_and_G": 13.406156901688183,
+          "G_actual_I_within100": 44.28997020854022,
+          "G_predicted_I_within100": 43.197616683217475
+        },
+        "chart_count_needed_for_99pct": 997
+      },
+      "里鬼": {
+        "n": 179,
+        "exact": {
+          "G_actual_I": 34,
+          "I": 174,
+          "G_predicted_I": 34,
+          "I_and_G": 34,
+          "G_actual_I_within100": 99,
+          "G_predicted_I_within100": 99
+        },
+        "percent": {
+          "G_actual_I": 18.99441340782123,
+          "I": 97.20670391061452,
+          "G_predicted_I": 18.99441340782123,
+          "I_and_G": 18.99441340782123,
+          "G_actual_I_within100": 55.3072625698324,
+          "G_predicted_I_within100": 55.3072625698324
+        },
+        "chart_count_needed_for_99pct": 178
+      }
+    },
+    "original_ESE_all_structural": {
+      "n": 3162,
+      "exact": {
+        "G_actual_I": 544,
+        "I": 2967,
+        "G_predicted_I": 544,
+        "I_and_G": 544,
+        "G_actual_I_within100": 1666,
+        "G_predicted_I_within100": 1626
+      },
+      "percent": {
+        "G_actual_I": 17.204301075268816,
+        "I": 93.83301707779886,
+        "G_predicted_I": 17.204301075268816,
+        "I_and_G": 17.204301075268816,
+        "G_actual_I_within100": 52.68817204301075,
+        "G_predicted_I_within100": 51.42314990512334
+      },
+      "chart_count_needed_for_99pct": 3131
+    }
+  }
+}

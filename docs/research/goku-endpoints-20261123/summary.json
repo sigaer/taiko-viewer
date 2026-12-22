@@ -1,0 +1,757 @@
+{
+  "models": {
+    "raw": {
+      "n": 2090,
+      "within_1ms": 45,
+      "within_10us": 39,
+      "H_exact": 360,
+      "mae_ms": 170.58800503257658,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 0
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 45
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "all_48th": {
+      "n": 2090,
+      "within_1ms": 1682,
+      "within_10us": 1454,
+      "H_exact": 1748,
+      "mae_ms": 33.03424946237048,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1682
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 0
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "before_grid_1": {
+      "n": 2090,
+      "within_1ms": 587,
+      "within_10us": 522,
+      "H_exact": 996,
+      "mae_ms": 92.48843134389391,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 523
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 43
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 21
+        }
+      }
+    },
+    "before_grid_2": {
+      "n": 2090,
+      "within_1ms": 1619,
+      "within_10us": 1417,
+      "H_exact": 1683,
+      "mae_ms": 39.2809322378111,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1548
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 29
+        }
+      }
+    },
+    "before_grid_3": {
+      "n": 2090,
+      "within_1ms": 590,
+      "within_10us": 525,
+      "H_exact": 1005,
+      "mae_ms": 91.30305152718489,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 529
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 40
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 21
+        }
+      }
+    },
+    "before_grid_4": {
+      "n": 2090,
+      "within_1ms": 1694,
+      "within_10us": 1474,
+      "H_exact": 1723,
+      "mae_ms": 35.83271523464852,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1621
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 31
+        }
+      }
+    },
+    "before_grid_6": {
+      "n": 2090,
+      "within_1ms": 1649,
+      "within_10us": 1441,
+      "H_exact": 1698,
+      "mae_ms": 37.21710891550798,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1580
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 40
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 29
+        }
+      }
+    },
+    "before_grid_4_absolute": {
+      "n": 2090,
+      "within_1ms": 1678,
+      "within_10us": 1459,
+      "H_exact": 1708,
+      "mae_ms": 37.29031957562991,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1605
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 31
+        }
+      }
+    },
+    "end_slot_duration": {
+      "n": 2090,
+      "within_1ms": 1702,
+      "within_10us": 1462,
+      "H_exact": 1709,
+      "mae_ms": 79.34831335866623,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1632
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 0
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 70
+        }
+      }
+    },
+    "off_grid_2_48th": {
+      "n": 2090,
+      "within_1ms": 1736,
+      "within_10us": 1502,
+      "H_exact": 1785,
+      "mae_ms": 29.814518076632655,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1666
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 40
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 30
+        }
+      }
+    },
+    "off_grid_2_small_slot": {
+      "n": 2090,
+      "within_1ms": 1773,
+      "within_10us": 1536,
+      "H_exact": 1793,
+      "mae_ms": 28.88177852946364,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1662
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 40
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 71
+        }
+      }
+    },
+    "ceil_grid_2_within_48th": {
+      "n": 2090,
+      "within_1ms": 1662,
+      "within_10us": 1454,
+      "H_exact": 1721,
+      "mae_ms": 36.6085235139703,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1550
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 70
+        }
+      }
+    },
+    "off_grid_4_48th": {
+      "n": 2090,
+      "within_1ms": 1729,
+      "within_10us": 1496,
+      "H_exact": 1780,
+      "mae_ms": 30.272182790987376,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1656
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 31
+        }
+      }
+    },
+    "off_grid_4_small_slot": {
+      "n": 2090,
+      "within_1ms": 1766,
+      "within_10us": 1530,
+      "H_exact": 1788,
+      "mae_ms": 29.333990606786774,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1652
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 72
+        }
+      }
+    },
+    "ceil_grid_4_within_48th": {
+      "n": 2090,
+      "within_1ms": 1738,
+      "within_10us": 1512,
+      "H_exact": 1762,
+      "mae_ms": 32.926541589742804,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1623
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 73
+        }
+      }
+    },
+    "small_slot_only": {
+      "n": 2090,
+      "within_1ms": 1738,
+      "within_10us": 1508,
+      "H_exact": 1774,
+      "mae_ms": 30.75383353805516,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1631
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 65
+        }
+      }
+    },
+    "big_only": {
+      "n": 2090,
+      "within_1ms": 140,
+      "within_10us": 133,
+      "H_exact": 559,
+      "mae_ms": 140.58655853751839,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 109
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 21
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 10
+        }
+      }
+    },
+    "small_only": {
+      "n": 2090,
+      "within_1ms": 821,
+      "within_10us": 741,
+      "H_exact": 1322,
+      "mae_ms": 59.594651854151486,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 807
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 3
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 11
+        }
+      }
+    },
+    "gogo_only": {
+      "n": 2090,
+      "within_1ms": 243,
+      "within_10us": 221,
+      "H_exact": 762,
+      "mae_ms": 111.66117143583385,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 216
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 16
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 11
+        }
+      }
+    },
+    "nongogo_only": {
+      "n": 2090,
+      "within_1ms": 521,
+      "within_10us": 473,
+      "H_exact": 987,
+      "mae_ms": 88.15483285001504,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 508
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 4
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 9
+        }
+      }
+    },
+    "last_nonzero_only": {
+      "n": 2090,
+      "within_1ms": 908,
+      "within_10us": 812,
+      "H_exact": 1224,
+      "mae_ms": 72.3481303497252,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 897
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 3
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 8
+        }
+      }
+    },
+    "raw_nearest_us": {
+      "n": 2090,
+      "within_1ms": 45,
+      "within_10us": 41,
+      "H_exact": 350,
+      "mae_ms": 170.58926822211345,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 0
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 45
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "all_48th_nearest_us": {
+      "n": 2090,
+      "within_1ms": 1682,
+      "within_10us": 1573,
+      "H_exact": 1820,
+      "mae_ms": 33.03157681665774,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1682
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 0
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "off_grid_4_small_slot_nearest_us": {
+      "n": 2090,
+      "within_1ms": 1766,
+      "within_10us": 1653,
+      "H_exact": 1868,
+      "mae_ms": 29.331277870700323,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1652
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 72
+        }
+      }
+    },
+    "raw_floor_us": {
+      "n": 2090,
+      "within_1ms": 45,
+      "within_10us": 36,
+      "H_exact": 347,
+      "mae_ms": 170.59341316909936,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 0
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 45
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "all_48th_floor_us": {
+      "n": 2090,
+      "within_1ms": 1682,
+      "within_10us": 1360,
+      "H_exact": 1810,
+      "mae_ms": 33.034692029160205,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1682
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 0
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "off_grid_4_small_slot_floor_us": {
+      "n": 2090,
+      "within_1ms": 1766,
+      "within_10us": 1421,
+      "H_exact": 1856,
+      "mae_ms": 29.334820181305115,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1652
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 72
+        }
+      }
+    },
+    "raw_nearest_10us": {
+      "n": 2090,
+      "within_1ms": 45,
+      "within_10us": 22,
+      "H_exact": 353,
+      "mae_ms": 170.58685073951187,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 0
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 45
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "all_48th_nearest_10us": {
+      "n": 2090,
+      "within_1ms": 1682,
+      "within_10us": 692,
+      "H_exact": 1809,
+      "mae_ms": 33.05229104741601,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1682
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 0
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 0
+        }
+      }
+    },
+    "off_grid_4_small_slot_nearest_10us": {
+      "n": 2090,
+      "within_1ms": 1766,
+      "within_10us": 717,
+      "H_exact": 1856,
+      "mae_ms": 29.353629383577573,
+      "by_old_category": {
+        "per_roll_48th": {
+          "n": 1682,
+          "within_1ms": 1652
+        },
+        "raw": {
+          "n": 45,
+          "within_1ms": 42
+        },
+        "other": {
+          "n": 363,
+          "within_1ms": 72
+        }
+      }
+    }
+  },
+  "single_rolls": {
+    "per_roll_48th": {
+      "n": 217,
+      "end_local": {
+        "71/12": 3,
+        "35/12": 48,
+        "83/12": 1,
+        "29/12": 25,
+        "41/12": 35,
+        "89/12": 1,
+        "47/12": 32,
+        "11/12": 14,
+        "23/12": 34,
+        "5/12": 5,
+        "31/12": 1,
+        "37/12": 1,
+        "17/12": 7,
+        "53/12": 1,
+        "19/6": 3,
+        "10/3": 1,
+        "11/3": 2,
+        "13/6": 1,
+        "7/6": 1,
+        "107/24": 1
+      },
+      "end_slots": {
+        "96": 8,
+        "48": 188,
+        "39": 1,
+        "36": 8,
+        "24": 4,
+        "60": 1,
+        "30": 4,
+        "72": 1,
+        "12": 1,
+        "198": 1
+      },
+      "types": {
+        "5": 165,
+        "6": 52
+      },
+      "before_grids": {
+        "1": 132,
+        "2": 206,
+        "3": 133,
+        "4": 213,
+        "6": 208
+      }
+    },
+    "raw": {
+      "n": 10,
+      "end_local": {
+        "5/2": 2,
+        "0": 1,
+        "3/2": 2,
+        "7/2": 1,
+        "3": 2,
+        "2": 1,
+        "1": 1
+      },
+      "end_slots": {
+        "8": 3,
+        "1": 1,
+        "14": 2,
+        "4": 2,
+        "5": 1,
+        "9": 1
+      },
+      "types": {
+        "5": 8,
+        "6": 2
+      },
+      "before_grids": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "6": 0
+      }
+    },
+    "other": {
+      "n": 23,
+      "end_local": {
+        "17/6": 1,
+        "47/6": 1,
+        "13/6": 1,
+        "31/12": 1,
+        "1/6": 2,
+        "13/4": 1,
+        "29/12": 2,
+        "63/16": 2,
+        "47/16": 2,
+        "11/3": 1,
+        "35/12": 2,
+        "39/16": 1,
+        "7/6": 1,
+        "41/12": 1,
+        "11/12": 1,
+        "23/12": 1,
+        "19/3": 1,
+        "47/12": 1
+      },
+      "end_slots": {
+        "48": 11,
+        "54": 1,
+        "24": 3,
+        "64": 5,
+        "36": 2,
+        "60": 1
+      },
+      "types": {
+        "6": 4,
+        "5": 19
+      },
+      "before_grids": {
+        "1": 5,
+        "2": 8,
+        "3": 7,
+        "4": 13,
+        "6": 10
+      }
+    }
+  }
+}

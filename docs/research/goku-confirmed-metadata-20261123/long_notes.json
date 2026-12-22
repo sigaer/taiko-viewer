@@ -1,0 +1,808 @@
+[
+  {
+    "id": 719,
+    "level": 1,
+    "title": "SORA-VII シグナスウォール",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 1.638889,
+        "start": 116.0,
+        "end": 117.638889
+      },
+      {
+        "type": "5",
+        "duration": 1.638889,
+        "start": 124.0,
+        "end": 125.638889
+      },
+      {
+        "type": "6",
+        "duration": 0.972222,
+        "start": 139.0,
+        "end": 139.972222
+      }
+    ],
+    "balloons": [
+      {
+        "type": "7",
+        "required_hits": 8,
+        "duration": 1.666667,
+        "start": 48.0,
+        "end": 49.666667,
+        "required_rate": 4.8,
+        "capacities": {
+          "30rps": 50,
+          "35rps": 58,
+          "40rps": 66,
+          "60rps": 100
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 100,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 5,
+        "duration": 1.166667,
+        "start": 56.5,
+        "end": 57.666667,
+        "required_rate": 4.285714,
+        "capacities": {
+          "30rps": 35,
+          "35rps": 40,
+          "40rps": 46,
+          "60rps": 70
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 70,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 10,
+        "duration": 1.666667,
+        "start": 108.0,
+        "end": 109.666667,
+        "required_rate": 6.0,
+        "capacities": {
+          "30rps": 50,
+          "35rps": 58,
+          "40rps": 66,
+          "60rps": 100
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 100,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 5,
+        "duration": 1.0,
+        "start": 118.0,
+        "end": 119.0,
+        "required_rate": 5.0,
+        "capacities": {
+          "30rps": 30,
+          "35rps": 35,
+          "40rps": 40,
+          "60rps": 60
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 60,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 15,
+        "duration": 3.0,
+        "start": 132.0,
+        "end": 135.0,
+        "required_rate": 5.0,
+        "capacities": {
+          "30rps": 90,
+          "35rps": 105,
+          "40rps": 120,
+          "60rps": 180
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 180,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      }
+    ],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/SORAVII Cygnus Wall/SORAVII Cygnus Wall.tja"
+  },
+  {
+    "id": 719,
+    "level": 2,
+    "title": "SORA-VII シグナスウォール",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 1.638889,
+        "start": 116.0,
+        "end": 117.638889
+      },
+      {
+        "type": "5",
+        "duration": 1.638889,
+        "start": 124.0,
+        "end": 125.638889
+      },
+      {
+        "type": "6",
+        "duration": 0.972222,
+        "start": 139.0,
+        "end": 139.972222
+      }
+    ],
+    "balloons": [
+      {
+        "type": "7",
+        "required_hits": 10,
+        "duration": 1.666667,
+        "start": 48.0,
+        "end": 49.666667,
+        "required_rate": 6.0,
+        "capacities": {
+          "30rps": 50,
+          "35rps": 58,
+          "40rps": 66,
+          "60rps": 100
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 100,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 7,
+        "duration": 1.166667,
+        "start": 56.5,
+        "end": 57.666667,
+        "required_rate": 6.0,
+        "capacities": {
+          "30rps": 35,
+          "35rps": 40,
+          "40rps": 46,
+          "60rps": 70
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 70,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 10,
+        "duration": 1.666667,
+        "start": 108.0,
+        "end": 109.666667,
+        "required_rate": 6.0,
+        "capacities": {
+          "30rps": 50,
+          "35rps": 58,
+          "40rps": 66,
+          "60rps": 100
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 100,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 5,
+        "duration": 1.0,
+        "start": 118.0,
+        "end": 119.0,
+        "required_rate": 5.0,
+        "capacities": {
+          "30rps": 30,
+          "35rps": 35,
+          "40rps": 40,
+          "60rps": 60
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 60,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 15,
+        "duration": 3.0,
+        "start": 132.0,
+        "end": 135.0,
+        "required_rate": 5.0,
+        "capacities": {
+          "30rps": 90,
+          "35rps": 105,
+          "40rps": 120,
+          "60rps": 180
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 180,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      }
+    ],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/SORAVII Cygnus Wall/SORAVII Cygnus Wall.tja"
+  },
+  {
+    "id": 719,
+    "level": 3,
+    "title": "SORA-VII シグナスウォール",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 1.638889,
+        "start": 116.0,
+        "end": 117.638889
+      },
+      {
+        "type": "5",
+        "duration": 1.638889,
+        "start": 124.0,
+        "end": 125.638889
+      },
+      {
+        "type": "6",
+        "duration": 0.972222,
+        "start": 139.0,
+        "end": 139.972222
+      }
+    ],
+    "balloons": [
+      {
+        "type": "7",
+        "required_hits": 15,
+        "duration": 1.666667,
+        "start": 48.0,
+        "end": 49.666667,
+        "required_rate": 9.0,
+        "capacities": {
+          "30rps": 50,
+          "35rps": 58,
+          "40rps": 66,
+          "60rps": 100
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 100,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 10,
+        "duration": 1.166667,
+        "start": 56.5,
+        "end": 57.666667,
+        "required_rate": 8.571429,
+        "capacities": {
+          "30rps": 35,
+          "35rps": 40,
+          "40rps": 46,
+          "60rps": 70
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 70,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 10,
+        "duration": 1.0,
+        "start": 118.0,
+        "end": 119.0,
+        "required_rate": 10.0,
+        "capacities": {
+          "30rps": 30,
+          "35rps": 35,
+          "40rps": 40,
+          "60rps": 60
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 60,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 30,
+        "duration": 3.0,
+        "start": 132.0,
+        "end": 135.0,
+        "required_rate": 10.0,
+        "capacities": {
+          "30rps": 90,
+          "35rps": 105,
+          "40rps": 120,
+          "60rps": 180
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 180,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      }
+    ],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/SORAVII Cygnus Wall/SORAVII Cygnus Wall.tja"
+  },
+  {
+    "id": 719,
+    "level": 4,
+    "title": "SORA-VII シグナスウォール",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 1.305556,
+        "start": 48.333333,
+        "end": 49.638889
+      },
+      {
+        "type": "5",
+        "duration": 1.138889,
+        "start": 56.5,
+        "end": 57.638889
+      },
+      {
+        "type": "5",
+        "duration": 1.638889,
+        "start": 116.0,
+        "end": 117.638889
+      }
+    ],
+    "balloons": [],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/SORAVII Cygnus Wall/SORAVII Cygnus Wall.tja"
+  },
+  {
+    "id": 641,
+    "level": 1,
+    "title": "VICTORIA",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 0.783784,
+        "start": 20.756757,
+        "end": 21.540541
+      },
+      {
+        "type": "5",
+        "duration": 0.783784,
+        "start": 31.135135,
+        "end": 31.918919
+      },
+      {
+        "type": "5",
+        "duration": 4.189189,
+        "start": 78.486486,
+        "end": 82.675676
+      },
+      {
+        "type": "5",
+        "duration": 2.243243,
+        "start": 105.081081,
+        "end": 107.324324
+      },
+      {
+        "type": "5",
+        "duration": 0.945946,
+        "start": 119.351351,
+        "end": 120.297297
+      }
+    ],
+    "balloons": [
+      {
+        "type": "7",
+        "required_hits": 5,
+        "duration": 0.972973,
+        "start": 5.189189,
+        "end": 6.162162,
+        "required_rate": 5.138889,
+        "capacities": {
+          "30rps": 29,
+          "35rps": 34,
+          "40rps": 38,
+          "60rps": 58
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 58,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 14,
+        "duration": 2.594595,
+        "start": 53.189189,
+        "end": 55.783784,
+        "required_rate": 5.395833,
+        "capacities": {
+          "30rps": 77,
+          "35rps": 90,
+          "40rps": 103,
+          "60rps": 155
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 155,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 4,
+        "duration": 0.648649,
+        "start": 83.675676,
+        "end": 84.324324,
+        "required_rate": 6.166667,
+        "capacities": {
+          "30rps": 19,
+          "35rps": 22,
+          "40rps": 25,
+          "60rps": 38
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 38,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 20,
+        "duration": 4.081859,
+        "start": 131.027027,
+        "end": 135.108886,
+        "required_rate": 4.899729,
+        "capacities": {
+          "30rps": 122,
+          "35rps": 142,
+          "40rps": 163,
+          "60rps": 244
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 244,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      }
+    ],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/VICTORIA/VICTORIA.tja"
+  },
+  {
+    "id": 641,
+    "level": 2,
+    "title": "VICTORIA",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 1.108108,
+        "start": 20.756757,
+        "end": 21.864865
+      },
+      {
+        "type": "5",
+        "duration": 0.945946,
+        "start": 31.135135,
+        "end": 32.081081
+      },
+      {
+        "type": "5",
+        "duration": 4.351351,
+        "start": 78.486486,
+        "end": 82.837838
+      },
+      {
+        "type": "5",
+        "duration": 0.297297,
+        "start": 119.351351,
+        "end": 119.648649
+      },
+      {
+        "type": "5",
+        "duration": 0.459459,
+        "start": 120.0,
+        "end": 120.459459
+      }
+    ],
+    "balloons": [
+      {
+        "type": "7",
+        "required_hits": 4,
+        "duration": 0.486486,
+        "start": 5.837838,
+        "end": 6.324324,
+        "required_rate": 8.222222,
+        "capacities": {
+          "30rps": 14,
+          "35rps": 17,
+          "40rps": 19,
+          "60rps": 29
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 29,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 16,
+        "duration": 2.594595,
+        "start": 53.189189,
+        "end": 55.783784,
+        "required_rate": 6.166667,
+        "capacities": {
+          "30rps": 77,
+          "35rps": 90,
+          "40rps": 103,
+          "60rps": 155
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 155,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 5,
+        "duration": 0.648649,
+        "start": 83.675676,
+        "end": 84.324324,
+        "required_rate": 7.708333,
+        "capacities": {
+          "30rps": 19,
+          "35rps": 22,
+          "40rps": 25,
+          "60rps": 38
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 38,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 24,
+        "duration": 4.081859,
+        "start": 131.027027,
+        "end": 135.108886,
+        "required_rate": 5.879674,
+        "capacities": {
+          "30rps": 122,
+          "35rps": 142,
+          "40rps": 163,
+          "60rps": 244
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 244,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      }
+    ],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/VICTORIA/VICTORIA.tja"
+  },
+  {
+    "id": 641,
+    "level": 3,
+    "title": "VICTORIA",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 1.108108,
+        "start": 20.756757,
+        "end": 21.864865
+      },
+      {
+        "type": "5",
+        "duration": 0.945946,
+        "start": 31.135135,
+        "end": 32.081081
+      },
+      {
+        "type": "5",
+        "duration": 4.351351,
+        "start": 78.486486,
+        "end": 82.837838
+      },
+      {
+        "type": "5",
+        "duration": 0.297297,
+        "start": 119.351351,
+        "end": 119.648649
+      },
+      {
+        "type": "5",
+        "duration": 0.459459,
+        "start": 120.0,
+        "end": 120.459459
+      }
+    ],
+    "balloons": [
+      {
+        "type": "7",
+        "required_hits": 5,
+        "duration": 0.486486,
+        "start": 5.837838,
+        "end": 6.324324,
+        "required_rate": 10.277778,
+        "capacities": {
+          "30rps": 14,
+          "35rps": 17,
+          "40rps": 19,
+          "60rps": 29
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 29,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 20,
+        "duration": 2.594595,
+        "start": 53.189189,
+        "end": 55.783784,
+        "required_rate": 7.708333,
+        "capacities": {
+          "30rps": 77,
+          "35rps": 90,
+          "40rps": 103,
+          "60rps": 155
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 155,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 6,
+        "duration": 0.648649,
+        "start": 83.675676,
+        "end": 84.324324,
+        "required_rate": 9.25,
+        "capacities": {
+          "30rps": 19,
+          "35rps": 22,
+          "40rps": 25,
+          "60rps": 38
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 38,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      },
+      {
+        "type": "7",
+        "required_hits": 30,
+        "duration": 4.081859,
+        "start": 131.027027,
+        "end": 135.108886,
+        "required_rate": 7.349593,
+        "capacities": {
+          "30rps": 122,
+          "35rps": 142,
+          "40rps": 163,
+          "60rps": 244
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 244,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      }
+    ],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/VICTORIA/VICTORIA.tja"
+  },
+  {
+    "id": 641,
+    "level": 4,
+    "title": "VICTORIA",
+    "rolls": [
+      {
+        "type": "5",
+        "duration": 1.108108,
+        "start": 20.756757,
+        "end": 21.864865
+      },
+      {
+        "type": "5",
+        "duration": 1.432432,
+        "start": 78.486486,
+        "end": 79.918919
+      },
+      {
+        "type": "5",
+        "duration": 2.405405,
+        "start": 80.432432,
+        "end": 82.837838
+      },
+      {
+        "type": "5",
+        "duration": 0.297297,
+        "start": 119.351351,
+        "end": 119.648649
+      },
+      {
+        "type": "5",
+        "duration": 0.459459,
+        "start": 120.0,
+        "end": 120.459459
+      },
+      {
+        "type": "5",
+        "duration": 1.305775,
+        "start": 131.027027,
+        "end": 132.332802
+      }
+    ],
+    "balloons": [
+      {
+        "type": "7",
+        "required_hits": 30,
+        "duration": 2.594595,
+        "start": 53.189189,
+        "end": 55.783784,
+        "required_rate": 11.5625,
+        "capacities": {
+          "30rps": 77,
+          "35rps": 90,
+          "40rps": 103,
+          "60rps": 155
+        },
+        "machine_max_rate": 60.0,
+        "capacity_at_max_rate": 155,
+        "theoretical_breakable": true,
+        "unbreakable": false,
+        "internal_markers": []
+      }
+    ],
+    "branch": null,
+    "warnings": [],
+    "path": "/home/sigaer/git/ESE_autosync/09 Namco Original/VICTORIA/VICTORIA.tja"
+  }
+]

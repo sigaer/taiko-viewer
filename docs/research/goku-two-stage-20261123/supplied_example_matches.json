@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "level": 4,
+    "title": "てんぢく2000",
+    "N": 831,
+    "I": 1200,
+    "B": 24,
+    "G": 1002900,
+    "H_target": 33.0,
+    "m": 4,
+    "raw_T": 1.8888888888889426,
+    "nominal_T": 2.0000000000000537,
+    "tja_path": "09 Namco Original/Tenjiku 2000/Tenjiku 2000.tja",
+    "raw_exact": "17/9",
+    "restored_exact": "2",
+    "predictions": {
+      "tja_raw_float64": 32,
+      "restored_tail_float64": 34,
+      "local_record_as_is": 32,
+      "restored_tail_rounded_6dp": 34,
+      "restored_tail_rounded_9dp": 34,
+      "tja_raw_rational": 32,
+      "restored_tail_rational": 34,
+      "restored_tail_float32": 34,
+      "previous_baseline": 34
+    }
+  }
+]

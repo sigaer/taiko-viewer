@@ -1,0 +1,218 @@
+[
+  {
+    "id": 1165,
+    "level": 4,
+    "title": "Space-Time Emergency",
+    "N": 558,
+    "B": 138,
+    "I": 1770,
+    "G": 1002560,
+    "H_target": 11.0,
+    "raw_T": 0.5666666666666345,
+    "nominal_T": 0.5999999999999678,
+    "local_roll_total": 0.566667,
+    "raw_exact": "17/30",
+    "restored_exact": "3/5",
+    "predictions": {
+      "tja_raw_float64": {
+        "H": 9,
+        "k": 8
+      },
+      "restored_tail_float64": {
+        "H": 9,
+        "k": 8
+      },
+      "local_record_as_is": {
+        "H": 9,
+        "k": 8
+      },
+      "restored_tail_rounded_6dp": {
+        "H": 11,
+        "k": 9
+      },
+      "restored_tail_rounded_9dp": {
+        "H": 11,
+        "k": 9
+      },
+      "tja_raw_rational": {
+        "H": 9,
+        "k": 8
+      },
+      "restored_tail_rational": {
+        "H": 11,
+        "k": 9
+      },
+      "restored_tail_float32": {
+        "H": 11,
+        "k": 9
+      },
+      "previous_baseline": {
+        "H": 10,
+        "k": null
+      }
+    },
+    "impossible_for_any_T": false
+  },
+  {
+    "id": 236,
+    "level": 4,
+    "title": "くまもとサプライズ！",
+    "N": 371,
+    "B": 12,
+    "I": 2690,
+    "G": 1000190,
+    "H_target": 10.0,
+    "raw_T": 0.5666666666666487,
+    "nominal_T": 0.599999999999982,
+    "local_roll_total": 0.566667,
+    "raw_exact": "17/30",
+    "restored_exact": "3/5",
+    "predictions": {
+      "tja_raw_float64": {
+        "H": 9,
+        "k": 8
+      },
+      "restored_tail_float64": {
+        "H": 9,
+        "k": 8
+      },
+      "local_record_as_is": {
+        "H": 9,
+        "k": 8
+      },
+      "restored_tail_rounded_6dp": {
+        "H": 11,
+        "k": 9
+      },
+      "restored_tail_rounded_9dp": {
+        "H": 11,
+        "k": 9
+      },
+      "tja_raw_rational": {
+        "H": 9,
+        "k": 8
+      },
+      "restored_tail_rational": {
+        "H": 11,
+        "k": 9
+      },
+      "restored_tail_float32": {
+        "H": 11,
+        "k": 9
+      },
+      "previous_baseline": {
+        "H": 10,
+        "k": null
+      }
+    },
+    "impossible_for_any_T": true
+  },
+  {
+    "id": 310,
+    "level": 4,
+    "title": "脳漿炸裂ガール",
+    "N": 593,
+    "B": 0,
+    "I": 1680,
+    "G": 1005640,
+    "H_target": 94.0,
+    "raw_T": 5.419354838709566,
+    "nominal_T": 5.61290322580634,
+    "local_roll_total": 5.419356,
+    "raw_exact": "168/31",
+    "restored_exact": "174/31",
+    "predictions": {
+      "tja_raw_float64": {
+        "H": 92,
+        "k": 81
+      },
+      "restored_tail_float64": {
+        "H": 95,
+        "k": 84
+      },
+      "local_record_as_is": {
+        "H": 92,
+        "k": 81
+      },
+      "restored_tail_rounded_6dp": {
+        "H": 95,
+        "k": 84
+      },
+      "restored_tail_rounded_9dp": {
+        "H": 95,
+        "k": 84
+      },
+      "tja_raw_rational": {
+        "H": 92,
+        "k": 81
+      },
+      "restored_tail_rational": {
+        "H": 95,
+        "k": 84
+      },
+      "restored_tail_float32": {
+        "H": 95,
+        "k": 84
+      },
+      "previous_baseline": {
+        "H": 95,
+        "k": null
+      }
+    },
+    "impossible_for_any_T": false
+  },
+  {
+    "id": 310,
+    "level": 5,
+    "title": "脳漿炸裂ガール(裏譜面)",
+    "N": 710,
+    "B": 0,
+    "I": 1400,
+    "G": 1003500,
+    "H_target": 95.0,
+    "raw_T": 5.419354838709566,
+    "nominal_T": 5.61290322580634,
+    "local_roll_total": 5.419356,
+    "raw_exact": "168/31",
+    "restored_exact": "174/31",
+    "predictions": {
+      "tja_raw_float64": {
+        "H": 92,
+        "k": 81
+      },
+      "restored_tail_float64": {
+        "H": 95,
+        "k": 84
+      },
+      "local_record_as_is": {
+        "H": 92,
+        "k": 81
+      },
+      "restored_tail_rounded_6dp": {
+        "H": 95,
+        "k": 84
+      },
+      "restored_tail_rounded_9dp": {
+        "H": 95,
+        "k": 84
+      },
+      "tja_raw_rational": {
+        "H": 92,
+        "k": 81
+      },
+      "restored_tail_rational": {
+        "H": 95,
+        "k": 84
+      },
+      "restored_tail_float32": {
+        "H": 95,
+        "k": 84
+      },
+      "previous_baseline": {
+        "H": 95,
+        "k": null
+      }
+    },
+    "impossible_for_any_T": false
+  }
+]

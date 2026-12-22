@@ -1,0 +1,31 @@
+{
+  "local_source": "/home/sigaer/taiko/songs/taiko_goku_onis.json",
+  "local_rows": 5255,
+  "structural_yellow_candidates": 3163,
+  "selected": 3162,
+  "local_excluded": 0,
+  "locally_newly_eligible": 2,
+  "by_level": {
+    "1": 593,
+    "2": 619,
+    "3": 764,
+    "4": 1007,
+    "5": 179
+  },
+  "by_split": {
+    "test": 601,
+    "train": 2561
+  },
+  "local_timing_status": {
+    "consistent": 2785,
+    "mismatch": 377
+  },
+  "wiki_conflicts": 11,
+  "timing_wiki_gate": false,
+  "prior_timing_status": {
+    "consistent": 1708,
+    "missing_reference": 1070,
+    "mismatch": 382,
+    "local_target_newly_eligible": 2
+  }
+}

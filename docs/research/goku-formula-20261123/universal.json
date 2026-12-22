@@ -1,0 +1,2627 @@
+{
+  "best_shared": {
+    "rate": 16.885,
+    "offset": 0.25,
+    "timing": "nominal",
+    "train_n": 2560,
+    "train_exact": 1623,
+    "train_mae": 0.539453125
+  },
+  "difficulty_factor": {
+    "1": 0.4,
+    "2": 0.5,
+    "3": 0.6666666666666666,
+    "4": 1,
+    "5": 1
+  },
+  "independent": {
+    "1": {
+      "rate": 6.73,
+      "offset": 0.5,
+      "exact": 291,
+      "mae": 0.5987654320987654
+    },
+    "2": {
+      "rate": 8.425,
+      "offset": 0.5,
+      "exact": 327,
+      "mae": 0.5485148514851486
+    },
+    "3": {
+      "rate": 11.213333,
+      "offset": 0.5,
+      "exact": 398,
+      "mae": 0.5188834154351396
+    },
+    "4": {
+      "rate": 16.89,
+      "offset": 0.25,
+      "exact": 517,
+      "mae": 0.4925925925925926
+    },
+    "5": {
+      "rate": 16.845,
+      "offset": 0.5,
+      "exact": 103,
+      "mae": 0.48
+    }
+  },
+  "candidates_top10": [
+    {
+      "rate": 16.885,
+      "offset": 0.25,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1623,
+      "train_mae": 0.539453125
+    },
+    {
+      "rate": 16.89,
+      "offset": 0.25,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1623,
+      "train_mae": 0.539453125
+    },
+    {
+      "rate": 16.895,
+      "offset": 0.25,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1622,
+      "train_mae": 0.53828125
+    },
+    {
+      "rate": 16.9,
+      "offset": 0.25,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1615,
+      "train_mae": 0.54140625
+    },
+    {
+      "rate": 16.875,
+      "offset": 0.25,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1614,
+      "train_mae": 0.541796875
+    },
+    {
+      "rate": 16.835,
+      "offset": 0.5,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1613,
+      "train_mae": 0.53984375
+    },
+    {
+      "rate": 16.84,
+      "offset": 0.5,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1612,
+      "train_mae": 0.540625
+    },
+    {
+      "rate": 16.88,
+      "offset": 0.25,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1610,
+      "train_mae": 0.543359375
+    },
+    {
+      "rate": 16.845,
+      "offset": 0.5,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1609,
+      "train_mae": 0.54296875
+    },
+    {
+      "rate": 16.85,
+      "offset": 0.5,
+      "timing": "nominal",
+      "train_n": 2560,
+      "train_exact": 1609,
+      "train_mae": 0.54375
+    }
+  ],
+  "metrics": {
+    "naive_17_all_levels": {
+      "all": {
+        "H": {
+          "n": 3513,
+          "exact": 471,
+          "mae": 28.68061,
+          "median": 12.0,
+          "p95": 100.0,
+          "maximum": 269.0
+        },
+        "I": {
+          "n": 3513,
+          "exact": 1840,
+          "mae": 15.37717,
+          "median": 0,
+          "p95": 70,
+          "maximum": 350
+        },
+        "G": {
+          "n": 3513,
+          "exact": 482,
+          "mae": 692.81241,
+          "median": 300,
+          "p95": 2590,
+          "maximum": 10390
+        },
+        "H_within1": 899,
+        "H_within2": 1213,
+        "G_within100": 1049,
+        "G_within200": 1509
+      },
+      "yellow_train": {
+        "H": {
+          "n": 2560,
+          "exact": 99,
+          "mae": 31.31836,
+          "median": 17.0,
+          "p95": 103.0,
+          "maximum": 269.0
+        },
+        "I": {
+          "n": 2560,
+          "exact": 1215,
+          "mae": 17.16797,
+          "median": 10,
+          "p95": 70,
+          "maximum": 350
+        },
+        "G": {
+          "n": 2560,
+          "exact": 107,
+          "mae": 754.76562,
+          "median": 400,
+          "p95": 2650,
+          "maximum": 9060
+        },
+        "H_within1": 441,
+        "H_within2": 696,
+        "G_within100": 569,
+        "G_within200": 945
+      },
+      "yellow_test": {
+        "H": {
+          "n": 601,
+          "exact": 20,
+          "mae": 34.24293,
+          "median": 22.0,
+          "p95": 108.0,
+          "maximum": 203.0
+        },
+        "I": {
+          "n": 601,
+          "exact": 273,
+          "mae": 16.75541,
+          "median": 10,
+          "p95": 70,
+          "maximum": 240
+        },
+        "G": {
+          "n": 601,
+          "exact": 23,
+          "mae": 834.69218,
+          "median": 400,
+          "p95": 2830,
+          "maximum": 10390
+        },
+        "H_within1": 106,
+        "H_within2": 165,
+        "G_within100": 128,
+        "G_within200": 212
+      },
+      "level_1_test": {
+        "H": {
+          "n": 107,
+          "exact": 0,
+          "mae": 77.0,
+          "median": 68.0,
+          "p95": 173.0,
+          "maximum": 203.0
+        },
+        "I": {
+          "n": 107,
+          "exact": 2,
+          "mae": 51.68224,
+          "median": 40,
+          "p95": 120,
+          "maximum": 240
+        },
+        "G": {
+          "n": 107,
+          "exact": 0,
+          "mae": 611.1215,
+          "median": 460,
+          "p95": 1580,
+          "maximum": 2380
+        },
+        "H_within1": 0,
+        "H_within2": 0,
+        "G_within100": 8,
+        "G_within200": 22
+      },
+      "level_2_test": {
+        "H": {
+          "n": 114,
+          "exact": 0,
+          "mae": 61.50877,
+          "median": 55.0,
+          "p95": 144.0,
+          "maximum": 172.0
+        },
+        "I": {
+          "n": 114,
+          "exact": 5,
+          "mae": 27.36842,
+          "median": 20,
+          "p95": 60,
+          "maximum": 130
+        },
+        "G": {
+          "n": 114,
+          "exact": 2,
+          "mae": 763.50877,
+          "median": 550,
+          "p95": 2200,
+          "maximum": 3310
+        },
+        "H_within1": 0,
+        "H_within2": 0,
+        "G_within100": 12,
+        "G_within200": 22
+      },
+      "level_3_test": {
+        "H": {
+          "n": 155,
+          "exact": 0,
+          "mae": 31.17419,
+          "median": 27.0,
+          "p95": 72.0,
+          "maximum": 106.0
+        },
+        "I": {
+          "n": 155,
+          "exact": 54,
+          "mae": 8.32258,
+          "median": 10,
+          "p95": 20,
+          "maximum": 50
+        },
+        "G": {
+          "n": 155,
+          "exact": 1,
+          "mae": 1487.87097,
+          "median": 1300,
+          "p95": 3730,
+          "maximum": 4840
+        },
+        "H_within1": 1,
+        "H_within2": 2,
+        "G_within100": 4,
+        "G_within200": 8
+      },
+      "level_4_test": {
+        "H": {
+          "n": 196,
+          "exact": 18,
+          "mae": 2.22959,
+          "median": 2.0,
+          "p95": 6.0,
+          "maximum": 15.0
+        },
+        "I": {
+          "n": 196,
+          "exact": 184,
+          "mae": 0.61224,
+          "median": 0,
+          "p95": 10,
+          "maximum": 10
+        },
+        "G": {
+          "n": 196,
+          "exact": 18,
+          "mae": 531.73469,
+          "median": 200,
+          "p95": 3520,
+          "maximum": 10390
+        },
+        "H_within1": 89,
+        "H_within2": 142,
+        "G_within100": 88,
+        "G_within200": 139
+      },
+      "level_5_test": {
+        "H": {
+          "n": 29,
+          "exact": 2,
+          "mae": 2.06897,
+          "median": 1.0,
+          "p95": 5.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 29,
+          "exact": 28,
+          "mae": 0.34483,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 29,
+          "exact": 2,
+          "mae": 495.86207,
+          "median": 100,
+          "p95": 600,
+          "maximum": 8880
+        },
+        "H_within1": 16,
+        "H_within2": 21,
+        "G_within100": 16,
+        "G_within200": 21
+      },
+      "precision": {
+        "H": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 148,
+        "H_within2": 148,
+        "G_within100": 148,
+        "G_within200": 148
+      },
+      "balloon_only": {
+        "H": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 204,
+        "H_within2": 204,
+        "G_within100": 204,
+        "G_within200": 204
+      }
+    },
+    "difficulty_17_nominal": {
+      "all": {
+        "H": {
+          "n": 3513,
+          "exact": 2118,
+          "mae": 0.56504,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 20.0
+        },
+        "I": {
+          "n": 3513,
+          "exact": 3445,
+          "mae": 0.19641,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 3513,
+          "exact": 2118,
+          "mae": 98.49416,
+          "median": 0,
+          "p95": 200,
+          "maximum": 8300
+        },
+        "H_within1": 3272,
+        "H_within2": 3388,
+        "G_within100": 3233,
+        "G_within200": 3344
+      },
+      "yellow_train": {
+        "H": {
+          "n": 2560,
+          "exact": 1418,
+          "mae": 0.63516,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 15.0
+        },
+        "I": {
+          "n": 2560,
+          "exact": 2503,
+          "mae": 0.22656,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 2560,
+          "exact": 1418,
+          "mae": 113.98828,
+          "median": 0,
+          "p95": 300,
+          "maximum": 8300
+        },
+        "H_within1": 2365,
+        "H_within2": 2455,
+        "G_within100": 2330,
+        "G_within200": 2415
+      },
+      "yellow_test": {
+        "H": {
+          "n": 601,
+          "exact": 348,
+          "mae": 0.59734,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 20.0
+        },
+        "I": {
+          "n": 601,
+          "exact": 590,
+          "mae": 0.18303,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 601,
+          "exact": 348,
+          "mae": 90.18303,
+          "median": 0,
+          "p95": 200,
+          "maximum": 4780
+        },
+        "H_within1": 555,
+        "H_within2": 581,
+        "G_within100": 551,
+        "G_within200": 577
+      },
+      "level_1_test": {
+        "H": {
+          "n": 107,
+          "exact": 63,
+          "mae": 0.57944,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 107,
+          "exact": 102,
+          "mae": 0.46729,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 107,
+          "exact": 63,
+          "mae": 92.99065,
+          "median": 0,
+          "p95": 200,
+          "maximum": 1730
+        },
+        "H_within1": 99,
+        "H_within2": 103,
+        "G_within100": 97,
+        "G_within200": 102
+      },
+      "level_2_test": {
+        "H": {
+          "n": 114,
+          "exact": 71,
+          "mae": 0.48246,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 5.0
+        },
+        "I": {
+          "n": 114,
+          "exact": 114,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 114,
+          "exact": 71,
+          "mae": 48.24561,
+          "median": 0,
+          "p95": 200,
+          "maximum": 500
+        },
+        "H_within1": 107,
+        "H_within2": 111,
+        "G_within100": 107,
+        "G_within200": 111
+      },
+      "level_3_test": {
+        "H": {
+          "n": 155,
+          "exact": 92,
+          "mae": 0.62581,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 20.0
+        },
+        "I": {
+          "n": 155,
+          "exact": 152,
+          "mae": 0.19355,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 155,
+          "exact": 92,
+          "mae": 91.67742,
+          "median": 0,
+          "p95": 200,
+          "maximum": 3900
+        },
+        "H_within1": 143,
+        "H_within2": 152,
+        "G_within100": 142,
+        "G_within200": 150
+      },
+      "level_4_test": {
+        "H": {
+          "n": 196,
+          "exact": 103,
+          "mae": 0.66837,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 196,
+          "exact": 193,
+          "mae": 0.15306,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 196,
+          "exact": 103,
+          "mae": 118.06122,
+          "median": 0,
+          "p95": 300,
+          "maximum": 4780
+        },
+        "H_within1": 179,
+        "H_within2": 187,
+        "G_within100": 178,
+        "G_within200": 186
+      },
+      "level_5_test": {
+        "H": {
+          "n": 29,
+          "exact": 19,
+          "mae": 0.48276,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 4.0
+        },
+        "I": {
+          "n": 29,
+          "exact": 29,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 29,
+          "exact": 19,
+          "mae": 48.27586,
+          "median": 0,
+          "p95": 200,
+          "maximum": 400
+        },
+        "H_within1": 27,
+        "H_within2": 28,
+        "G_within100": 27,
+        "G_within200": 28
+      },
+      "precision": {
+        "H": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 148,
+        "H_within2": 148,
+        "G_within100": 148,
+        "G_within200": 148
+      },
+      "balloon_only": {
+        "H": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 204,
+        "H_within2": 204,
+        "G_within100": 204,
+        "G_within200": 204
+      }
+    },
+    "difficulty_16.9_nominal_plus_.25": {
+      "all": {
+        "H": {
+          "n": 3513,
+          "exact": 2350,
+          "mae": 0.48306,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 3513,
+          "exact": 3453,
+          "mae": 0.17364,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 3513,
+          "exact": 2350,
+          "mae": 84.65414,
+          "median": 0,
+          "p95": 200,
+          "maximum": 7460
+        },
+        "H_within1": 3312,
+        "H_within2": 3396,
+        "G_within100": 3280,
+        "G_within200": 3360
+      },
+      "yellow_train": {
+        "H": {
+          "n": 2560,
+          "exact": 1615,
+          "mae": 0.54141,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 15.0
+        },
+        "I": {
+          "n": 2560,
+          "exact": 2511,
+          "mae": 0.19531,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 2560,
+          "exact": 1615,
+          "mae": 95.33984,
+          "median": 0,
+          "p95": 300,
+          "maximum": 7460
+        },
+        "H_within1": 2395,
+        "H_within2": 2460,
+        "G_within100": 2367,
+        "G_within200": 2428
+      },
+      "yellow_test": {
+        "H": {
+          "n": 601,
+          "exact": 383,
+          "mae": 0.51747,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 601,
+          "exact": 590,
+          "mae": 0.18303,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 601,
+          "exact": 383,
+          "mae": 88.7188,
+          "median": 0,
+          "p95": 200,
+          "maximum": 5440
+        },
+        "H_within1": 565,
+        "H_within2": 584,
+        "G_within100": 561,
+        "G_within200": 580
+      },
+      "level_1_test": {
+        "H": {
+          "n": 107,
+          "exact": 66,
+          "mae": 0.5514,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 107,
+          "exact": 104,
+          "mae": 0.28037,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 107,
+          "exact": 66,
+          "mae": 62.52336,
+          "median": 0,
+          "p95": 200,
+          "maximum": 1140
+        },
+        "H_within1": 99,
+        "H_within2": 103,
+        "G_within100": 99,
+        "G_within200": 104
+      },
+      "level_2_test": {
+        "H": {
+          "n": 114,
+          "exact": 80,
+          "mae": 0.39474,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 5.0
+        },
+        "I": {
+          "n": 114,
+          "exact": 113,
+          "mae": 0.08772,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 114,
+          "exact": 80,
+          "mae": 54.73684,
+          "median": 0,
+          "p95": 200,
+          "maximum": 1840
+        },
+        "H_within1": 107,
+        "H_within2": 112,
+        "G_within100": 106,
+        "G_within200": 111
+      },
+      "level_3_test": {
+        "H": {
+          "n": 155,
+          "exact": 94,
+          "mae": 0.60645,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 155,
+          "exact": 151,
+          "mae": 0.25806,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 155,
+          "exact": 94,
+          "mae": 122.90323,
+          "median": 0,
+          "p95": 200,
+          "maximum": 5440
+        },
+        "H_within1": 145,
+        "H_within2": 152,
+        "G_within100": 143,
+        "G_within200": 149
+      },
+      "level_4_test": {
+        "H": {
+          "n": 196,
+          "exact": 124,
+          "mae": 0.5102,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 196,
+          "exact": 193,
+          "mae": 0.15306,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 196,
+          "exact": 124,
+          "mae": 102.2449,
+          "median": 0,
+          "p95": 200,
+          "maximum": 4780
+        },
+        "H_within1": 186,
+        "H_within2": 189,
+        "G_within100": 185,
+        "G_within200": 188
+      },
+      "level_5_test": {
+        "H": {
+          "n": 29,
+          "exact": 19,
+          "mae": 0.44828,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 4.0
+        },
+        "I": {
+          "n": 29,
+          "exact": 29,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 29,
+          "exact": 19,
+          "mae": 44.82759,
+          "median": 0,
+          "p95": 100,
+          "maximum": 400
+        },
+        "H_within1": 28,
+        "H_within2": 28,
+        "G_within100": 28,
+        "G_within200": 28
+      },
+      "precision": {
+        "H": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 148,
+        "H_within2": 148,
+        "G_within100": 148,
+        "G_within200": 148
+      },
+      "balloon_only": {
+        "H": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 204,
+        "H_within2": 204,
+        "G_within100": 204,
+        "G_within200": 204
+      }
+    },
+    "difficulty_fitted": {
+      "all": {
+        "H": {
+          "n": 3513,
+          "exact": 2360,
+          "mae": 0.48079,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 3513,
+          "exact": 3455,
+          "mae": 0.16795,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 3513,
+          "exact": 2360,
+          "mae": 86.27669,
+          "median": 0,
+          "p95": 200,
+          "maximum": 7460
+        },
+        "H_within1": 3313,
+        "H_within2": 3393,
+        "G_within100": 3283,
+        "G_within200": 3358
+      },
+      "yellow_train": {
+        "H": {
+          "n": 2560,
+          "exact": 1623,
+          "mae": 0.53945,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 15.0
+        },
+        "I": {
+          "n": 2560,
+          "exact": 2514,
+          "mae": 0.18359,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 2560,
+          "exact": 1623,
+          "mae": 94.85156,
+          "median": 0,
+          "p95": 300,
+          "maximum": 7460
+        },
+        "H_within1": 2395,
+        "H_within2": 2457,
+        "G_within100": 2370,
+        "G_within200": 2427
+      },
+      "yellow_test": {
+        "H": {
+          "n": 601,
+          "exact": 385,
+          "mae": 0.51248,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 601,
+          "exact": 589,
+          "mae": 0.19967,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 601,
+          "exact": 385,
+          "mae": 100.28286,
+          "median": 0,
+          "p95": 200,
+          "maximum": 7150
+        },
+        "H_within1": 566,
+        "H_within2": 584,
+        "G_within100": 561,
+        "G_within200": 579
+      },
+      "level_1_test": {
+        "H": {
+          "n": 107,
+          "exact": 67,
+          "mae": 0.54206,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 107,
+          "exact": 104,
+          "mae": 0.28037,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 107,
+          "exact": 67,
+          "mae": 61.58879,
+          "median": 0,
+          "p95": 200,
+          "maximum": 1140
+        },
+        "H_within1": 99,
+        "H_within2": 103,
+        "G_within100": 99,
+        "G_within200": 104
+      },
+      "level_2_test": {
+        "H": {
+          "n": 114,
+          "exact": 82,
+          "mae": 0.36842,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 5.0
+        },
+        "I": {
+          "n": 114,
+          "exact": 113,
+          "mae": 0.08772,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 114,
+          "exact": 82,
+          "mae": 52.10526,
+          "median": 0,
+          "p95": 200,
+          "maximum": 1840
+        },
+        "H_within1": 108,
+        "H_within2": 112,
+        "G_within100": 107,
+        "G_within200": 111
+      },
+      "level_3_test": {
+        "H": {
+          "n": 155,
+          "exact": 93,
+          "mae": 0.6129,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 155,
+          "exact": 151,
+          "mae": 0.25806,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 155,
+          "exact": 93,
+          "mae": 123.54839,
+          "median": 0,
+          "p95": 200,
+          "maximum": 5440
+        },
+        "H_within1": 145,
+        "H_within2": 152,
+        "G_within100": 143,
+        "G_within200": 149
+      },
+      "level_4_test": {
+        "H": {
+          "n": 196,
+          "exact": 126,
+          "mae": 0.5,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 196,
+          "exact": 192,
+          "mae": 0.20408,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 196,
+          "exact": 126,
+          "mae": 138.21429,
+          "median": 0,
+          "p95": 200,
+          "maximum": 7150
+        },
+        "H_within1": 186,
+        "H_within2": 189,
+        "G_within100": 184,
+        "G_within200": 187
+      },
+      "level_5_test": {
+        "H": {
+          "n": 29,
+          "exact": 17,
+          "mae": 0.51724,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 4.0
+        },
+        "I": {
+          "n": 29,
+          "exact": 29,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 29,
+          "exact": 17,
+          "mae": 51.72414,
+          "median": 0,
+          "p95": 100,
+          "maximum": 400
+        },
+        "H_within1": 28,
+        "H_within2": 28,
+        "G_within100": 28,
+        "G_within200": 28
+      },
+      "precision": {
+        "H": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 148,
+        "H_within2": 148,
+        "G_within100": 148,
+        "G_within200": 148
+      },
+      "balloon_only": {
+        "H": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 204,
+        "H_within2": 204,
+        "G_within100": 204,
+        "G_within200": 204
+      }
+    },
+    "independent_difficulty_fitted": {
+      "all": {
+        "H": {
+          "n": 3513,
+          "exact": 2366,
+          "mae": 0.47538,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 3513,
+          "exact": 3458,
+          "mae": 0.15941,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 3513,
+          "exact": 2366,
+          "mae": 82.47367,
+          "median": 0,
+          "p95": 200,
+          "maximum": 7460
+        },
+        "H_within1": 3316,
+        "H_within2": 3397,
+        "G_within100": 3289,
+        "G_within200": 3365
+      },
+      "yellow_train": {
+        "H": {
+          "n": 2560,
+          "exact": 1636,
+          "mae": 0.5293,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 15.0
+        },
+        "I": {
+          "n": 2560,
+          "exact": 2516,
+          "mae": 0.17578,
+          "median": 0,
+          "p95": 0,
+          "maximum": 20
+        },
+        "G": {
+          "n": 2560,
+          "exact": 1636,
+          "mae": 90.84375,
+          "median": 0,
+          "p95": 300,
+          "maximum": 7460
+        },
+        "H_within1": 2399,
+        "H_within2": 2460,
+        "G_within100": 2376,
+        "G_within200": 2432
+      },
+      "yellow_test": {
+        "H": {
+          "n": 601,
+          "exact": 378,
+          "mae": 0.52413,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 601,
+          "exact": 590,
+          "mae": 0.18303,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 601,
+          "exact": 378,
+          "mae": 95.12479,
+          "median": 0,
+          "p95": 200,
+          "maximum": 7150
+        },
+        "H_within1": 565,
+        "H_within2": 585,
+        "G_within100": 561,
+        "G_within200": 581
+      },
+      "level_1_test": {
+        "H": {
+          "n": 107,
+          "exact": 63,
+          "mae": 0.57009,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 107,
+          "exact": 104,
+          "mae": 0.28037,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 107,
+          "exact": 63,
+          "mae": 64.39252,
+          "median": 0,
+          "p95": 200,
+          "maximum": 1140
+        },
+        "H_within1": 100,
+        "H_within2": 103,
+        "G_within100": 100,
+        "G_within200": 104
+      },
+      "level_2_test": {
+        "H": {
+          "n": 114,
+          "exact": 75,
+          "mae": 0.42982,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 5.0
+        },
+        "I": {
+          "n": 114,
+          "exact": 113,
+          "mae": 0.08772,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 114,
+          "exact": 75,
+          "mae": 58.24561,
+          "median": 0,
+          "p95": 200,
+          "maximum": 1840
+        },
+        "H_within1": 108,
+        "H_within2": 112,
+        "G_within100": 107,
+        "G_within200": 111
+      },
+      "level_3_test": {
+        "H": {
+          "n": 155,
+          "exact": 96,
+          "mae": 0.59355,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 21.0
+        },
+        "I": {
+          "n": 155,
+          "exact": 152,
+          "mae": 0.19355,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 155,
+          "exact": 96,
+          "mae": 97.09677,
+          "median": 0,
+          "p95": 200,
+          "maximum": 5440
+        },
+        "H_within1": 144,
+        "H_within2": 153,
+        "G_within100": 143,
+        "G_within200": 151
+      },
+      "level_4_test": {
+        "H": {
+          "n": 196,
+          "exact": 123,
+          "mae": 0.52041,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 196,
+          "exact": 192,
+          "mae": 0.20408,
+          "median": 0,
+          "p95": 0,
+          "maximum": 10
+        },
+        "G": {
+          "n": 196,
+          "exact": 123,
+          "mae": 140.2551,
+          "median": 0,
+          "p95": 200,
+          "maximum": 7150
+        },
+        "H_within1": 185,
+        "H_within2": 189,
+        "G_within100": 183,
+        "G_within200": 187
+      },
+      "level_5_test": {
+        "H": {
+          "n": 29,
+          "exact": 21,
+          "mae": 0.37931,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 4.0
+        },
+        "I": {
+          "n": 29,
+          "exact": 29,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 29,
+          "exact": 21,
+          "mae": 37.93103,
+          "median": 0,
+          "p95": 100,
+          "maximum": 400
+        },
+        "H_within1": 28,
+        "H_within2": 28,
+        "G_within100": 28,
+        "G_within200": 28
+      },
+      "precision": {
+        "H": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 148,
+          "exact": 148,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 148,
+        "H_within2": 148,
+        "G_within100": 148,
+        "G_within200": 148
+      },
+      "balloon_only": {
+        "H": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "I": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "G": {
+          "n": 204,
+          "exact": 204,
+          "mae": 0.0,
+          "median": 0,
+          "p95": 0,
+          "maximum": 0
+        },
+        "H_within1": 204,
+        "H_within2": 204,
+        "G_within100": 204,
+        "G_within200": 204
+      }
+    }
+  },
+  "total": 3513,
+  "by_level": {
+    "4": 1188,
+    "5": 251,
+    "1": 616,
+    "2": 647,
+    "3": 811
+  },
+  "invariants": {
+    "G_below_million": 0,
+    "G_outside_one_initial_step": 0,
+    "min_initial_from_observed_extra": {
+      "n": 3513,
+      "exact": 3513,
+      "mae": 0.0,
+      "median": 0,
+      "p95": 0,
+      "maximum": 0
+    }
+  },
+  "sensitivity": {
+    "1": {
+      "n": 568,
+      "I": {
+        "n": 568,
+        "exact": 562,
+        "mae": 0.10563,
+        "median": 0,
+        "p95": 0,
+        "maximum": 10
+      },
+      "G": {
+        "n": 568,
+        "exact": 364,
+        "mae": 58.66197,
+        "median": 0,
+        "p95": 200,
+        "maximum": 3220
+      }
+    },
+    "2": {
+      "n": 527,
+      "I": {
+        "n": 527,
+        "exact": 523,
+        "mae": 0.0759,
+        "median": 0,
+        "p95": 0,
+        "maximum": 10
+      },
+      "G": {
+        "n": 527,
+        "exact": 336,
+        "mae": 50.09488,
+        "median": 0,
+        "p95": 200,
+        "maximum": 1140
+      }
+    }
+  },
+  "worst_test": [
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1164,
+      "level": 4,
+      "title": "アンチェイン・ガール！",
+      "split": "test",
+      "N": 725,
+      "B": 64,
+      "T": 8.580646,
+      "nominal_T": 8.806452451612904,
+      "m": 7,
+      "star": 8,
+      "H_actual": 149.0,
+      "H_pred": 148,
+      "I_actual": 1350,
+      "I_pred": 1360,
+      "G_actual": 1000050,
+      "G_pred": 1007200,
+      "H_error": -1.0,
+      "I_error": 10,
+      "G_error": 7150
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 1401,
+      "level": 3,
+      "title": "テトリス",
+      "split": "test",
+      "N": 554,
+      "B": 0,
+      "T": 2.323528,
+      "nominal_T": 2.4705868235294117,
+      "m": 5,
+      "star": 5,
+      "H_actual": 27.0,
+      "H_pred": 28,
+      "I_actual": 1810,
+      "I_pred": 1800,
+      "G_actual": 1005440,
+      "G_pred": 1000000,
+      "H_error": 1.0,
+      "I_error": -10,
+      "G_error": -5440
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 303,
+      "level": 4,
+      "title": "夏祭り",
+      "split": "test",
+      "N": 488,
+      "B": 18,
+      "T": 4.219859,
+      "nominal_T": 4.4680859503546095,
+      "m": 7,
+      "star": 6,
+      "H_actual": 76.0,
+      "H_pred": 75,
+      "I_actual": 2030,
+      "I_pred": 2040,
+      "G_actual": 1000040,
+      "G_pred": 1004820,
+      "H_error": -1.0,
+      "I_error": 10,
+      "G_error": 4780
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 700,
+      "level": 3,
+      "title": "Taiko Drum Monster",
+      "split": "test",
+      "N": 400,
+      "B": 51,
+      "T": 9.436093,
+      "nominal_T": 9.661656909774436,
+      "m": 12,
+      "star": 7,
+      "H_actual": 108.0,
+      "H_pred": 109,
+      "I_actual": 2470,
+      "I_pred": 2460,
+      "G_actual": 1003900,
+      "G_pred": 1000000,
+      "H_error": 1.0,
+      "I_error": -10,
+      "G_error": -3900
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1462,
+      "level": 4,
+      "title": "コドモオトナヒーロー (feat. 竹ぱら, しなこ, リアピ)",
+      "split": "test",
+      "N": 354,
+      "B": 36,
+      "T": 7.122092,
+      "nominal_T": 7.3255803720930235,
+      "m": 7,
+      "star": 6,
+      "H_actual": 120.0,
+      "H_pred": 123,
+      "I_actual": 2790,
+      "I_pred": 2780,
+      "G_actual": 1003260,
+      "G_pred": 1000020,
+      "H_error": 3.0,
+      "I_error": -10,
+      "G_error": -3240
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 853,
+      "level": 4,
+      "title": "ププッとフムッとかいけつダンス",
+      "split": "test",
+      "N": 382,
+      "B": 78,
+      "T": 1.606061,
+      "nominal_T": 1.6363640303030302,
+      "m": 1,
+      "star": 4,
+      "H_actual": 33.0,
+      "H_pred": 27,
+      "I_actual": 2590,
+      "I_pred": 2600,
+      "G_actual": 1000480,
+      "G_pred": 1003700,
+      "H_error": -6.0,
+      "I_error": 10,
+      "G_error": 3220
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 98,
+      "level": 3,
+      "title": "おおブレネリ",
+      "split": "test",
+      "N": 280,
+      "B": 58,
+      "T": 2.5,
+      "nominal_T": 2.5384615384615383,
+      "m": 1,
+      "star": 5,
+      "H_actual": 30.0,
+      "H_pred": 28,
+      "I_actual": 3540,
+      "I_pred": 3550,
+      "G_actual": 1000000,
+      "G_pred": 1002600,
+      "H_error": -2.0,
+      "I_error": 10,
+      "G_error": 2600
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 92,
+      "level": 2,
+      "title": "亡き王女のためのパヴァーヌ",
+      "split": "test",
+      "N": 194,
+      "B": 26,
+      "T": 16.012493,
+      "nominal_T": 16.392394960784312,
+      "m": 10,
+      "star": 5,
+      "H_actual": 139.0,
+      "H_pred": 138,
+      "I_actual": 5070,
+      "I_pred": 5080,
+      "G_actual": 1000080,
+      "G_pred": 1001920,
+      "H_error": -1.0,
+      "I_error": 10,
+      "G_error": 1840
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 955,
+      "level": 1,
+      "title": "絡繰廻廊",
+      "split": "test",
+      "N": 174,
+      "B": 28,
+      "T": 7.5,
+      "nominal_T": 7.607142857142857,
+      "m": 5,
+      "star": 4,
+      "H_actual": 57.0,
+      "H_pred": 51,
+      "I_actual": 5700,
+      "I_pred": 5710,
+      "G_actual": 1000300,
+      "G_pred": 1001440,
+      "H_error": -6.0,
+      "I_error": 10,
+      "G_error": 1140
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 489,
+      "level": 1,
+      "title": "R.Y.U.S.E.I.",
+      "split": "test",
+      "N": 128,
+      "B": 0,
+      "T": 5.742186,
+      "nominal_T": 5.8593735,
+      "m": 3,
+      "star": 3,
+      "H_actual": 42.0,
+      "H_pred": 39,
+      "I_actual": 7780,
+      "I_pred": 7790,
+      "G_actual": 1000040,
+      "G_pred": 1001020,
+      "H_error": -3.0,
+      "I_error": 10,
+      "G_error": 980
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1449,
+      "level": 4,
+      "title": "クラシックメドレー（冬休み編）",
+      "split": "test",
+      "N": 648,
+      "B": 14,
+      "T": 6.577494,
+      "nominal_T": 6.739569827398408,
+      "m": 4,
+      "star": 10,
+      "H_actual": 122.0,
+      "H_pred": 114,
+      "I_actual": 1530,
+      "I_pred": 1530,
+      "G_actual": 1005040,
+      "G_pred": 1004240,
+      "H_error": -8.0,
+      "I_error": 0,
+      "G_error": -800
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 355,
+      "level": 4,
+      "title": "またさいたま2000",
+      "split": "test",
+      "N": 835,
+      "B": 106,
+      "T": 1.5,
+      "nominal_T": 1.5833333333333333,
+      "m": 3,
+      "star": 10,
+      "H_actual": 32.0,
+      "H_pred": 26,
+      "I_actual": 1190,
+      "I_pred": 1190,
+      "G_actual": 1007450,
+      "G_pred": 1006850,
+      "H_error": -6.0,
+      "I_error": 0,
+      "G_error": -600
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 398,
+      "level": 3,
+      "title": "カナデア",
+      "split": "test",
+      "N": 463,
+      "B": 48,
+      "T": 2.348484,
+      "nominal_T": 2.4999991515151514,
+      "m": 4,
+      "star": 8,
+      "H_actual": 33.0,
+      "H_pred": 28,
+      "I_actual": 2150,
+      "I_pred": 2150,
+      "G_actual": 1003550,
+      "G_pred": 1003050,
+      "H_error": -5.0,
+      "I_error": 0,
+      "G_error": -500
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 1420,
+      "level": 2,
+      "title": "今夜はホーミー",
+      "split": "test",
+      "N": 167,
+      "B": 0,
+      "T": 8.066038,
+      "nominal_T": 8.396226679245284,
+      "m": 7,
+      "star": 4,
+      "H_actual": 76.0,
+      "H_pred": 71,
+      "I_actual": 5950,
+      "I_pred": 5950,
+      "G_actual": 1001250,
+      "G_pred": 1000750,
+      "H_error": -5.0,
+      "I_error": 0,
+      "G_error": -500
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 519,
+      "level": 5,
+      "title": "秋竜 ～Shiuryu～(裏譜面)",
+      "split": "test",
+      "N": 1045,
+      "B": 0,
+      "T": 0.674959,
+      "nominal_T": 0.7160402587297675,
+      "m": 1,
+      "star": 10,
+      "H_actual": 16.0,
+      "H_pred": 12,
+      "I_actual": 960,
+      "I_pred": 960,
+      "G_actual": 1004800,
+      "G_pred": 1004400,
+      "H_error": -4.0,
+      "I_error": 0,
+      "G_error": -400
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 319,
+      "level": 4,
+      "title": "オリオンをなぞる",
+      "split": "test",
+      "N": 466,
+      "B": 0,
+      "T": 3.076923,
+      "nominal_T": 3.1318680549450546,
+      "m": 2,
+      "star": 7,
+      "H_actual": 56.0,
+      "H_pred": 53,
+      "I_actual": 2140,
+      "I_pred": 2140,
+      "G_actual": 1002840,
+      "G_pred": 1002540,
+      "H_error": -3.0,
+      "I_error": 0,
+      "G_error": -300
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 302,
+      "level": 4,
+      "title": "名乗り(天上)",
+      "split": "test",
+      "N": 480,
+      "B": 0,
+      "T": 1.031022,
+      "nominal_T": 1.1199953987080824,
+      "m": 2,
+      "star": 8,
+      "H_actual": 22.0,
+      "H_pred": 19,
+      "I_actual": 2080,
+      "I_pred": 2080,
+      "G_actual": 1000600,
+      "G_pred": 1000300,
+      "H_error": -3.0,
+      "I_error": 0,
+      "G_error": -300
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1512,
+      "level": 4,
+      "title": "恋の約束 -2025ver.-",
+      "split": "test",
+      "N": 639,
+      "B": 12,
+      "T": 4.578946999999999,
+      "nominal_T": 4.736841736842105,
+      "m": 6,
+      "star": 9,
+      "H_actual": 77.0,
+      "H_pred": 80,
+      "I_actual": 1560,
+      "I_pred": 1560,
+      "G_actual": 1005740,
+      "G_pred": 1006040,
+      "H_error": 3.0,
+      "I_error": 0,
+      "G_error": 300
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 1278,
+      "level": 3,
+      "title": "†††カオスタイム the DARK†††",
+      "split": "test",
+      "N": 640,
+      "B": 7,
+      "T": 12.672278000000002,
+      "nominal_T": 13.22673182395107,
+      "m": 20,
+      "star": 8,
+      "H_actual": 146.0,
+      "H_pred": 149,
+      "I_actual": 1540,
+      "I_pred": 1540,
+      "G_actual": 1000900,
+      "G_pred": 1001200,
+      "H_error": 3.0,
+      "I_error": 0,
+      "G_error": 300
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 81,
+      "level": 2,
+      "title": "交響曲第7番から",
+      "split": "test",
+      "N": 179,
+      "B": 0,
+      "T": 6.064602000000001,
+      "nominal_T": 6.262939859052145,
+      "m": 6,
+      "star": 4,
+      "H_actual": 56.0,
+      "H_pred": 53,
+      "I_actual": 5560,
+      "I_pred": 5560,
+      "G_actual": 1000840,
+      "G_pred": 1000540,
+      "H_error": -3.0,
+      "I_error": 0,
+      "G_error": -300
+    }
+  ],
+  "worst_H": [
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 1420,
+      "level": 3,
+      "title": "今夜はホーミー",
+      "split": "test",
+      "N": 231,
+      "B": 0,
+      "T": 5.1886779999999995,
+      "nominal_T": 5.566036490566037,
+      "m": 8,
+      "star": 5,
+      "H_actual": 83.0,
+      "H_pred": 62,
+      "I_actual": 4300,
+      "I_pred": 4310,
+      "G_actual": 1001600,
+      "G_pred": 1001810,
+      "H_error": -21.0,
+      "I_error": 10,
+      "G_error": 210
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 132,
+      "level": 2,
+      "title": "地平線のエオリア",
+      "split": "train",
+      "N": 237,
+      "B": 28,
+      "T": 10.348101,
+      "nominal_T": 10.632911126582279,
+      "m": 9,
+      "star": 6,
+      "H_actual": 75.0,
+      "H_pred": 90,
+      "I_actual": 4180,
+      "I_pred": 4170,
+      "G_actual": 1000960,
+      "G_pred": 1000090,
+      "H_error": 15.0,
+      "I_error": -10,
+      "G_error": -870
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 1202,
+      "level": 1,
+      "title": "われら無敵のドコン団",
+      "split": "train",
+      "N": 112,
+      "B": 0,
+      "T": 7.4482740000000005,
+      "nominal_T": 7.689653310344828,
+      "m": 7,
+      "star": 3,
+      "H_actual": 66.0,
+      "H_pred": 52,
+      "I_actual": 8870,
+      "I_pred": 8890,
+      "G_actual": 1000040,
+      "G_pred": 1000880,
+      "H_error": -14.0,
+      "I_error": 20,
+      "G_error": 840
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 1110,
+      "level": 3,
+      "title": "きょうはたいこ曜日",
+      "split": "train",
+      "N": 190,
+      "B": 6,
+      "T": 6.864406,
+      "nominal_T": 7.118643288135593,
+      "m": 6,
+      "star": 5,
+      "H_actual": 92.0,
+      "H_pred": 80,
+      "I_actual": 5220,
+      "I_pred": 5220,
+      "G_actual": 1001600,
+      "G_pred": 1000400,
+      "H_error": -12.0,
+      "I_error": 0,
+      "G_error": -1200
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 959,
+      "level": 4,
+      "title": "螺旋周回軌道",
+      "split": "train",
+      "N": 671,
+      "B": 71,
+      "T": 6.197184,
+      "nominal_T": 6.302817802816901,
+      "m": 6,
+      "star": 9,
+      "H_actual": 117.0,
+      "H_pred": 106,
+      "I_actual": 1470,
+      "I_pred": 1470,
+      "G_actual": 1005170,
+      "G_pred": 1004070,
+      "H_error": -11.0,
+      "I_error": 0,
+      "G_error": -1100
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 316,
+      "level": 3,
+      "title": "クルクルクロックル",
+      "split": "train",
+      "N": 349,
+      "B": 0,
+      "T": 4.807693,
+      "nominal_T": 4.961539153846155,
+      "m": 4,
+      "star": 5,
+      "H_actual": 65.0,
+      "H_pred": 56,
+      "I_actual": 2850,
+      "I_pred": 2850,
+      "G_actual": 1001150,
+      "G_pred": 1000250,
+      "H_error": -9.0,
+      "I_error": 0,
+      "G_error": -900
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 378,
+      "level": 2,
+      "title": "ポニーテールとシュシュ",
+      "split": "train",
+      "N": 159,
+      "B": 51,
+      "T": 8.081537999999998,
+      "nominal_T": 8.300163249500997,
+      "m": 6,
+      "star": 5,
+      "H_actual": 61.0,
+      "H_pred": 70,
+      "I_actual": 6220,
+      "I_pred": 6220,
+      "G_actual": 1000180,
+      "G_pred": 1001080,
+      "H_error": 9.0,
+      "I_error": 0,
+      "G_error": 900
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1449,
+      "level": 4,
+      "title": "クラシックメドレー（冬休み編）",
+      "split": "test",
+      "N": 648,
+      "B": 14,
+      "T": 6.577494,
+      "nominal_T": 6.739569827398408,
+      "m": 4,
+      "star": 10,
+      "H_actual": 122.0,
+      "H_pred": 114,
+      "I_actual": 1530,
+      "I_pred": 1530,
+      "G_actual": 1005040,
+      "G_pred": 1004240,
+      "H_error": -8.0,
+      "I_error": 0,
+      "G_error": -800
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 151,
+      "level": 4,
+      "title": "ファンタジーゾーン OPA-OPA! - GMT remix -",
+      "split": "train",
+      "N": 537,
+      "B": 20,
+      "T": 6.302816,
+      "nominal_T": 6.58450614084507,
+      "m": 8,
+      "star": 7,
+      "H_actual": 103.0,
+      "H_pred": 111,
+      "I_actual": 1840,
+      "I_pred": 1840,
+      "G_actual": 1000380,
+      "G_pred": 1001180,
+      "H_error": 8.0,
+      "I_error": 0,
+      "G_error": 800
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 60,
+      "level": 5,
+      "title": "夜桜謝肉祭(裏譜面)",
+      "split": "train",
+      "N": 942,
+      "B": 0,
+      "T": 6.882353,
+      "nominal_T": 7.1764706470588235,
+      "m": 10,
+      "star": 10,
+      "H_actual": 113.0,
+      "H_pred": 121,
+      "I_actual": 1050,
+      "I_pred": 1050,
+      "G_actual": 1000400,
+      "G_pred": 1001200,
+      "H_error": 8.0,
+      "I_error": 0,
+      "G_error": 800
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 291,
+      "level": 1,
+      "title": "モンスターハンター4 メドレー",
+      "split": "train",
+      "N": 162,
+      "B": 20,
+      "T": 12.077541,
+      "nominal_T": 12.517840473713322,
+      "m": 11,
+      "star": 3,
+      "H_actual": 92.0,
+      "H_pred": 84,
+      "I_actual": 6110,
+      "I_pred": 6110,
+      "G_actual": 1001020,
+      "G_pred": 1000220,
+      "H_error": -8.0,
+      "I_error": 0,
+      "G_error": -800
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 135,
+      "level": 2,
+      "title": "残酷な天使のテーゼ",
+      "split": "train",
+      "N": 125,
+      "B": 0,
+      "T": 4.670808,
+      "nominal_T": 4.785640812680782,
+      "m": 3,
+      "star": 4,
+      "H_actual": 48.0,
+      "H_pred": 40,
+      "I_actual": 7970,
+      "I_pred": 7970,
+      "G_actual": 1001050,
+      "G_pred": 1000250,
+      "H_error": -8.0,
+      "I_error": 0,
+      "G_error": -800
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1129,
+      "level": 4,
+      "title": "神竜 ～Shinryu～",
+      "split": "train",
+      "N": 973,
+      "B": 9,
+      "T": 1.383699,
+      "nominal_T": 1.9864462527472528,
+      "m": 2,
+      "star": 10,
+      "H_actual": 26.0,
+      "H_pred": 33,
+      "I_actual": 1030,
+      "I_pred": 1030,
+      "G_actual": 1005690,
+      "G_pred": 1006390,
+      "H_error": 7.0,
+      "I_error": 0,
+      "G_error": 700
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1129,
+      "level": 5,
+      "title": "神竜 ～Shinryu～(裏譜面)",
+      "split": "train",
+      "N": 1365,
+      "B": 0,
+      "T": 1.383699,
+      "nominal_T": 1.9864462527472528,
+      "m": 2,
+      "star": 10,
+      "H_actual": 26.0,
+      "H_pred": 33,
+      "I_actual": 740,
+      "I_pred": 740,
+      "G_actual": 1012700,
+      "G_pred": 1013400,
+      "H_error": 7.0,
+      "I_error": 0,
+      "G_error": 700
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 219,
+      "level": 2,
+      "title": "トータル・エクリプス 2035",
+      "split": "train",
+      "N": 276,
+      "B": 20,
+      "T": 2.611464,
+      "nominal_T": 2.6751582675159233,
+      "m": 2,
+      "star": 5,
+      "H_actual": 29.0,
+      "H_pred": 22,
+      "I_actual": 3610,
+      "I_pred": 3610,
+      "G_actual": 1001260,
+      "G_pred": 1000560,
+      "H_error": -7.0,
+      "I_error": 0,
+      "G_error": -700
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 355,
+      "level": 4,
+      "title": "またさいたま2000",
+      "split": "test",
+      "N": 835,
+      "B": 106,
+      "T": 1.5,
+      "nominal_T": 1.5833333333333333,
+      "m": 3,
+      "star": 10,
+      "H_actual": 32.0,
+      "H_pred": 26,
+      "I_actual": 1190,
+      "I_pred": 1190,
+      "G_actual": 1007450,
+      "G_pred": 1006850,
+      "H_error": -6.0,
+      "I_error": 0,
+      "G_error": -600
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 461,
+      "level": 4,
+      "title": "よくでる2000",
+      "split": "train",
+      "N": 657,
+      "B": 0,
+      "T": 2.008952,
+      "nominal_T": 2.0619293943958024,
+      "m": 2,
+      "star": 9,
+      "H_actual": 41.0,
+      "H_pred": 35,
+      "I_actual": 1520,
+      "I_pred": 1520,
+      "G_actual": 1002740,
+      "G_pred": 1002140,
+      "H_error": -6.0,
+      "I_error": 0,
+      "G_error": -600
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 853,
+      "level": 4,
+      "title": "ププッとフムッとかいけつダンス",
+      "split": "test",
+      "N": 382,
+      "B": 78,
+      "T": 1.606061,
+      "nominal_T": 1.6363640303030302,
+      "m": 1,
+      "star": 4,
+      "H_actual": 33.0,
+      "H_pred": 27,
+      "I_actual": 2590,
+      "I_pred": 2600,
+      "G_actual": 1000480,
+      "G_pred": 1003700,
+      "H_error": -6.0,
+      "I_error": 10,
+      "G_error": 3220
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "wiki",
+      "id": 1108,
+      "level": 4,
+      "title": "其方、激昂",
+      "split": "train",
+      "N": 994,
+      "B": 84,
+      "T": 1.342104,
+      "nominal_T": 1.4210513684210526,
+      "m": 3,
+      "star": 10,
+      "H_actual": 30.0,
+      "H_pred": 24,
+      "I_actual": 1000,
+      "I_pred": 1000,
+      "G_actual": 1005400,
+      "G_pred": 1004800,
+      "H_error": -6.0,
+      "I_error": 0,
+      "G_error": -600
+    },
+    {
+      "model": "difficulty_fitted",
+      "source": "stream",
+      "id": 336,
+      "level": 1,
+      "title": "Infinite Rebellion",
+      "split": "train",
+      "N": 497,
+      "B": 0,
+      "T": 7.504166,
+      "nominal_T": 7.604165999999999,
+      "m": 3,
+      "star": 5,
+      "H_actual": 57.0,
+      "H_pred": 51,
+      "I_actual": 2010,
+      "I_pred": 2010,
+      "G_actual": 1004670,
+      "G_pred": 1004070,
+      "H_error": -6.0,
+      "I_error": 0,
+      "G_error": -600
+    }
+  ]
+}

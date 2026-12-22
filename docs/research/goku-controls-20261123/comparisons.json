@@ -1,0 +1,5658 @@
+{
+  "timing_baseline": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "big_roll_duration": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "big_roll_count": {
+    "gained": 17,
+    "lost": 17,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38025,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.89946,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1260,
+          "mae": 0.33556,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1260,
+          "mae": 68.43889,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 162,
+          "mae": 0.31466,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 162,
+          "mae": 31.46552,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 55,
+          "mae": 0.36471,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 55,
+          "mae": 36.47059,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 628,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 628,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 121,
+          "mae": 0.48315,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 121,
+          "mae": 48.31461,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "gogo_roll_duration": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "balloon_hits": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "balloon_count": {
+    "gained": 26,
+    "lost": 28,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1889,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1889,
+          "mae": 74.00718,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1253,
+          "mae": 0.33833,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1253,
+          "mae": 68.82778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 161,
+          "mae": 0.31897,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 161,
+          "mae": 31.89655,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 54,
+          "mae": 0.37647,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 54,
+          "mae": 37.64706,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 0.506,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 120,
+          "mae": 0.48315,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 120,
+          "mae": 48.31461,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "balloon_duration": {
+    "gained": 5,
+    "lost": 6,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1890,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1890,
+          "mae": 74.00718,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1260,
+          "mae": 0.33611,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1260,
+          "mae": 68.49444,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 0.509,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 112.38,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "note_count": {
+    "gained": 12,
+    "lost": 16,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1887,
+          "mae": 0.38169,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1887,
+          "mae": 74.04309,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1261,
+          "mae": 0.335,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1261,
+          "mae": 68.38333,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 58,
+          "mae": 0.32941,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 58,
+          "mae": 32.94118,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 634,
+          "mae": 0.502,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 634,
+          "mae": 111.48,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 120,
+          "mae": 0.48876,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 120,
+          "mae": 48.8764,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "star_level": {
+    "gained": 1,
+    "lost": 9,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1883,
+          "mae": 0.38348,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1883,
+          "mae": 74.22262,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1259,
+          "mae": 0.33667,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1259,
+          "mae": 68.55,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 163,
+          "mae": 0.31034,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 163,
+          "mae": 31.03448,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 0.51,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 112.28,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 118,
+          "mae": 0.5,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 118,
+          "mae": 50.0,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "ura_mode": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "note_density": {
+    "gained": 11,
+    "lost": 16,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1886,
+          "mae": 0.38205,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1886,
+          "mae": 74.07899,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1259,
+          "mae": 0.33611,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1259,
+          "mae": 68.49444,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 0.506,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 111.88,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 118,
+          "mae": 0.5,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 118,
+          "mae": 50.0,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "big_note_fraction": {
+    "gained": 23,
+    "lost": 29,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1885,
+          "mae": 0.38205,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2754,
+          "mae": 0.11131,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1885,
+          "mae": 73.54399,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1256,
+          "mae": 0.33722,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1781,
+          "mae": 0.10556,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1256,
+          "mae": 67.77778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 161,
+          "mae": 0.31897,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 161,
+          "mae": 31.89655,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 55,
+          "mae": 0.36471,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 55,
+          "mae": 36.47059,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 0.505,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 111.98,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 121,
+          "mae": 0.48315,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 121,
+          "mae": 48.31461,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "gogo_note_fraction": {
+    "gained": 1,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1892,
+          "mae": 0.38025,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1892,
+          "mae": 73.89946,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "roll_count": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "roll_position": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "previous_note_gap": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "next_note_gap": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "notes_before_roll": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "notes_after_roll": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "scroll_tail": {
+    "gained": 4,
+    "lost": 3,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1892,
+          "mae": 0.38025,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1892,
+          "mae": 73.89946,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1264,
+          "mae": 0.33389,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1264,
+          "mae": 68.27222,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 0.507,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 630,
+          "mae": 111.98,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 124,
+          "mae": 0.46629,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 124,
+          "mae": 46.62921,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "header_bpm": {
+    "gained": 11,
+    "lost": 13,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1889,
+          "mae": 0.38169,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2754,
+          "mae": 0.11131,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1889,
+          "mae": 72.75763,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1261,
+          "mae": 0.33556,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1781,
+          "mae": 0.10556,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1261,
+          "mae": 66.45,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 163,
+          "mae": 0.31034,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 163,
+          "mae": 31.03448,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 0.511,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 988,
+          "mae": 0.12,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 108.8,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 122,
+          "mae": 0.47753,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 122,
+          "mae": 47.75281,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "local_bpm": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "global_bpm": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "predicted_initial_surplus": {
+    "gained": 0,
+    "lost": 0,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 0.38061,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1891,
+          "mae": 73.93537,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 0.33444,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1263,
+          "mae": 68.32778,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 164,
+          "mae": 0.30603,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 164,
+          "mae": 30.60345,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 0.508,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 629,
+          "mae": 112.08,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 123,
+          "mae": 0.47191,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 123,
+          "mae": 47.19101,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "predicted_tenjo_remainder": {
+    "gained": 3,
+    "lost": 8,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1886,
+          "mae": 0.38241,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2753,
+          "mae": 0.1149,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1886,
+          "mae": 74.1149,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1259,
+          "mae": 0.33667,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1780,
+          "mae": 0.11111,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1259,
+          "mae": 68.55,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 163,
+          "mae": 0.31034,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 163,
+          "mae": 31.03448,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 57,
+          "mae": 0.34118,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 57,
+          "mae": 34.11765,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 0.51,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 11.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 627,
+          "mae": 112.28,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 121,
+          "mae": 0.48315,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 121,
+          "mae": 48.31461,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "tail_times_scroll": {
+    "gained": 86,
+    "lost": 221,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1756,
+          "mae": 0.86355,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 315.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2735,
+          "mae": 0.19749,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 30.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1756,
+          "mae": 112.32675,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 10220.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1181,
+          "mae": 0.44222,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 12.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1774,
+          "mae": 0.14444,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1181,
+          "mae": 90.11667,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 10220.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 154,
+          "mae": 0.40517,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 231,
+          "mae": 0.0431,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 154,
+          "mae": 48.96552,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 2560.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 49,
+          "mae": 0.57647,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 6.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 84,
+          "mae": 0.11765,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 49,
+          "mae": 80.70588,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 2560.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 586,
+          "mae": 1.203,
+          "median": 0.0,
+          "p95": 3.0,
+          "maximum": 315.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 982,
+          "mae": 0.21,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 30.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 586,
+          "mae": 148.93,
+          "median": 0.0,
+          "p95": 400.0,
+          "maximum": 5900.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 99,
+          "mae": 3.35393,
+          "median": 0.0,
+          "p95": 6.0,
+          "maximum": 315.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 175,
+          "mae": 0.2809,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 30.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 99,
+          "mae": 288.14607,
+          "median": 0.0,
+          "p95": 800.0,
+          "maximum": 10220.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 11,
+        "cv_prediction": 11
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "tail_divided_scroll": {
+    "gained": 107,
+    "lost": 182,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1816,
+          "mae": 0.43519,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 9.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2754,
+          "mae": 0.11131,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1816,
+          "mae": 78.59964,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7360.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1209,
+          "mae": 0.38,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 9.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1781,
+          "mae": 0.10556,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1209,
+          "mae": 70.73333,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 7150.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 158,
+          "mae": 0.3319,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 3.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 158,
+          "mae": 33.18966,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 300.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 54,
+          "mae": 0.37647,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 2.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 54,
+          "mae": 37.64706,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 597,
+          "mae": 0.585,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 9.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 987,
+          "mae": 0.13,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 597,
+          "mae": 118.99,
+          "median": 0.0,
+          "p95": 300.0,
+          "maximum": 7360.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 107,
+          "mae": 0.6236,
+          "median": 0.0,
+          "p95": 3.0,
+          "maximum": 8.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 178,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 107,
+          "mae": 62.35955,
+          "median": 0.0,
+          "p95": 300.0,
+          "maximum": 800.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 94,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 94,
+        "cv_prediction": 95
+      }
+    ]
+  },
+  "tail_from_tja_slot": {
+    "gained": 60,
+    "lost": 96,
+    "cohorts": {
+      "all": {
+        "H": {
+          "n": 2785,
+          "exact": 1855,
+          "mae": 0.54183,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 31.0
+        },
+        "I": {
+          "n": 2785,
+          "exact": 2744,
+          "mae": 0.14722,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 2785,
+          "exact": 1855,
+          "mae": 93.85996,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 8240.0
+        },
+        "below_million": 0
+      },
+      "constant_bpm": {
+        "H": {
+          "n": 1800,
+          "exact": 1240,
+          "mae": 0.46222,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 30.0
+        },
+        "I": {
+          "n": 1800,
+          "exact": 1774,
+          "mae": 0.14444,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1800,
+          "exact": 1240,
+          "mae": 85.81111,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 8240.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm": {
+        "H": {
+          "n": 232,
+          "exact": 159,
+          "mae": 0.45259,
+          "median": 0.0,
+          "p95": 1.0,
+          "maximum": 12.0
+        },
+        "I": {
+          "n": 232,
+          "exact": 232,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 232,
+          "exact": 159,
+          "mae": 45.25862,
+          "median": 0.0,
+          "p95": 100.0,
+          "maximum": 1200.0
+        },
+        "below_million": 0
+      },
+      "single_roll_constant_bpm_no_balloon": {
+        "H": {
+          "n": 85,
+          "exact": 53,
+          "mae": 0.68235,
+          "median": 0.0,
+          "p95": 2.0,
+          "maximum": 12.0
+        },
+        "I": {
+          "n": 85,
+          "exact": 85,
+          "mae": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "G": {
+          "n": 85,
+          "exact": 53,
+          "mae": 68.23529,
+          "median": 0.0,
+          "p95": 200.0,
+          "maximum": 1200.0
+        },
+        "below_million": 0
+      },
+      "oni": {
+        "H": {
+          "n": 1000,
+          "exact": 628,
+          "mae": 0.743,
+          "median": 0.0,
+          "p95": 3.0,
+          "maximum": 31.0
+        },
+        "I": {
+          "n": 1000,
+          "exact": 986,
+          "mae": 0.14,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 1000,
+          "exact": 628,
+          "mae": 125.49,
+          "median": 0.0,
+          "p95": 400.0,
+          "maximum": 7460.0
+        },
+        "below_million": 0
+      },
+      "ura": {
+        "H": {
+          "n": 178,
+          "exact": 116,
+          "mae": 1.19101,
+          "median": 0.0,
+          "p95": 6.0,
+          "maximum": 28.0
+        },
+        "I": {
+          "n": 178,
+          "exact": 176,
+          "mae": 0.11236,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 10.0
+        },
+        "G": {
+          "n": 178,
+          "exact": 116,
+          "mae": 182.35955,
+          "median": 0.0,
+          "p95": 700.0,
+          "maximum": 8240.0
+        },
+        "below_million": 0
+      }
+    },
+    "verified": [
+      {
+        "id": 1165,
+        "level": 4,
+        "title": "Space-Time Emergency",
+        "H": 11,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 236,
+        "level": 4,
+        "title": "くまもとサプライズ！",
+        "H": 10,
+        "prediction": 10,
+        "cv_prediction": 10
+      },
+      {
+        "id": 310,
+        "level": 4,
+        "title": "脳漿炸裂ガール",
+        "H": 94,
+        "prediction": 95,
+        "cv_prediction": 95
+      },
+      {
+        "id": 310,
+        "level": 5,
+        "title": "脳漿炸裂ガール(裏譜面)",
+        "H": 95,
+        "prediction": 95,
+        "cv_prediction": 95
+      }
+    ]
+  }
+}

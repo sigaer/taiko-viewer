@@ -1,0 +1,12 @@
+{
+  "source": "/home/sigaer/taiko/songs/taiko_goku_onis.json",
+  "source_sha256": "23b9d171c79d977c8a293a68bd020d9184ff117ca495f47a139975fa86c9f0d4",
+  "script_sha256": "47a9ca7de845d82be131222428dd78f839291184d77d1e8f0e4f1e5d8d9efedd",
+  "formula_source": "User supplied CHN3209 claim; musicinfo.bin not available in this workspace.",
+  "notes": [
+    "No fitted parameters in the proposed two-stage rule.",
+    "Raw TJA and restored-tail durations are distinct hypotheses; not assumed equal to the original binary field.",
+    "6/9-decimal rounding is sensitivity analysis, not a repair or a precision recommendation.",
+    "All score and TJA files remain unchanged."
+  ]
+}

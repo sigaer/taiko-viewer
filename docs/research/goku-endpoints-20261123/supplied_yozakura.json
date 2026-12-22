@@ -1,0 +1,208 @@
+{
+  "id": 60,
+  "code": "btu5ar",
+  "title": "夜桜謝肉祭(裏譜面)",
+  "level": 5,
+  "difficulty": "里鬼",
+  "source_variant": "user_supplied_alternate",
+  "tja_path": "/home/sigaer/taiko/taiko-forum/夜桜謝肉祭.tja",
+  "tja_sha256": "c1db05b4f3971f6e41d16ea0b0f80a02653c6ec075e8aa50d3c40c5d874db977",
+  "roll_count": 10,
+  "end_bpms": "170.0005645751953",
+  "raw_tja_seconds": 6.411743412286533,
+  "exact_raw_tja_seconds": "71434240/11141157",
+  "internal_time_text": "6.70585999999998",
+  "difference_ms": 294.1165877134464,
+  "sum_48th_ms": 294.1166702883731,
+  "compensated_tja_seconds": 6.705860082574906,
+  "exact_compensated_tja_seconds": "24903680/3713719",
+  "after_compensation_error_ms": 8.257492671749801e-05,
+  "category": "per_roll_48th",
+  "total_matches_one_48th_at_common_bpm": false,
+  "H_raw": 108,
+  "H_compensated": 113,
+  "H_internal": 113,
+  "compensated_H_matches_internal": true,
+  "models": {
+    "raw": {
+      "seconds": 6.411743412286533,
+      "exact_seconds": "71434240/11141157",
+      "error_ms": -294.1165877134464,
+      "H": 108
+    },
+    "all_48th": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "before_grid_1": {
+      "seconds": 6.411743412286533,
+      "exact_seconds": "71434240/11141157",
+      "error_ms": -294.1165877134464,
+      "H": 108
+    },
+    "before_grid_2": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "before_grid_3": {
+      "seconds": 6.411743412286533,
+      "exact_seconds": "71434240/11141157",
+      "error_ms": -294.1165877134464,
+      "H": 108
+    },
+    "before_grid_4": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "before_grid_6": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "before_grid_4_absolute": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "end_slot_duration": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "off_grid_2_48th": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "off_grid_2_small_slot": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "ceil_grid_2_within_48th": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "off_grid_4_48th": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "off_grid_4_small_slot": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "ceil_grid_4_within_48th": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "small_slot_only": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "big_only": {
+      "seconds": 6.411743412286533,
+      "exact_seconds": "71434240/11141157",
+      "error_ms": -294.1165877134464,
+      "H": 108
+    },
+    "small_only": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "gogo_only": {
+      "seconds": 6.529390080401883,
+      "exact_seconds": "24248320/3713719",
+      "error_ms": -176.46991959809714,
+      "H": 110
+    },
+    "nongogo_only": {
+      "seconds": 6.588213414459558,
+      "exact_seconds": "73400320/11141157",
+      "error_ms": -117.64658554042252,
+      "H": 111
+    },
+    "last_nonzero_only": {
+      "seconds": 6.705860082574906,
+      "exact_seconds": "24903680/3713719",
+      "error_ms": 8.257492671749801e-05,
+      "H": 113
+    },
+    "raw_nearest_us": {
+      "seconds": 6.411743333333333,
+      "exact_seconds": "1923523/300000",
+      "error_ms": -294.11666666664667,
+      "H": 108
+    },
+    "all_48th_nearest_us": {
+      "seconds": 6.70586,
+      "exact_seconds": "335293/50000",
+      "error_ms": 2e-11,
+      "H": 113
+    },
+    "off_grid_4_small_slot_nearest_us": {
+      "seconds": 6.70586,
+      "exact_seconds": "335293/50000",
+      "error_ms": 2e-11,
+      "H": 113
+    },
+    "raw_floor_us": {
+      "seconds": 6.411743333333333,
+      "exact_seconds": "1923523/300000",
+      "error_ms": -294.11666666664667,
+      "H": 108
+    },
+    "all_48th_floor_us": {
+      "seconds": 6.70586,
+      "exact_seconds": "335293/50000",
+      "error_ms": 2e-11,
+      "H": 113
+    },
+    "off_grid_4_small_slot_floor_us": {
+      "seconds": 6.70586,
+      "exact_seconds": "335293/50000",
+      "error_ms": 2e-11,
+      "H": 113
+    },
+    "raw_nearest_10us": {
+      "seconds": 6.411743333333333,
+      "exact_seconds": "1923523/300000",
+      "error_ms": -294.11666666664667,
+      "H": 108
+    },
+    "all_48th_nearest_10us": {
+      "seconds": 6.70586,
+      "exact_seconds": "335293/50000",
+      "error_ms": 2e-11,
+      "H": 113
+    },
+    "off_grid_4_small_slot_nearest_10us": {
+      "seconds": 6.70586,
+      "exact_seconds": "335293/50000",
+      "error_ms": 2e-11,
+      "H": 113
+    }
+  }
+}

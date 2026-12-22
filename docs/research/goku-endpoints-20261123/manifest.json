@@ -1,0 +1,9 @@
+{
+  "source": "/home/sigaer/taiko/taiko-forum/docs/research/goku-48th-20261123/all_comparisons.csv",
+  "source_sha256": "0c826d62bab4aaa48115185bd21c2d21cccf0d4f63cbdfcb6cfa3a490190d183",
+  "script_sha256": "397b73053b002ce02133c519abd6f62e955b88bc48f42940afce9b42b7ee6b74",
+  "internal_source": "/home/sigaer/taiko/taiko-forum/国行CHN3209_曲目内部精确连打秒数.csv",
+  "internal_source_sha256": "6ef1ed9759c0bbb535dc727f0be2f2ef8dade55c626596df59d4edcb0f968b84",
+  "selection": "All prior 2090 structurally valid charts with internal durations, without filtering on time/score residuals.",
+  "note": "Exploratory hypotheses on a previously examined sample; not independent causal evidence."
+}

@@ -1,0 +1,33 @@
+{
+  "primary": [],
+  "linda": [
+    {
+      "title": "リンダリンダ",
+      "level": 1,
+      "actual_I": 6650,
+      "minimum_I_given_observed_bonus": 6640,
+      "difference": 10
+    },
+    {
+      "title": "リンダリンダ",
+      "level": 2,
+      "actual_I": 3780,
+      "minimum_I_given_observed_bonus": 3770,
+      "difference": 10
+    },
+    {
+      "title": "リンダリンダ",
+      "level": 3,
+      "actual_I": 3410,
+      "minimum_I_given_observed_bonus": 3410,
+      "difference": 0
+    },
+    {
+      "title": "リンダリンダ",
+      "level": 4,
+      "actual_I": 2600,
+      "minimum_I_given_observed_bonus": 2590,
+      "difference": 10
+    }
+  ]
+}

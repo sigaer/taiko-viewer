@@ -1,0 +1,21 @@
+{
+  "experiment": {
+    "source": "/home/sigaer/taiko/songs/taiko_goku_onis.json",
+    "source_sha256": "23b9d171c79d977c8a293a68bd020d9184ff117ca495f47a139975fa86c9f0d4",
+    "script_sha256": "b758bd83b4d6929092f6fab6fc094c0489286eeb884707c291b5090cc1afa17e",
+    "limitations": [
+      "Observational matched comparisons, not randomized interventions.",
+      "Four chart rows have user-confirmed roll conditions; other TJA data may contain errors.",
+      "Existing song holdout is exploratory, not pristine.",
+      "Selection never uses model residuals. No score or TJA files modified."
+    ]
+  },
+  "diagnostics_script_sha256": "668f264ef1e59272a30eaebf37bf6cea6e861a601fba7f3661dcdc4b51f72a58",
+  "artifacts": {
+    "primary_features.json": "91f16657c2c6ab4755303a24129bb06c248c90eb5defb3caea0820081da6ceaa",
+    "controlled_models.json": "b2c48a681249bdb7a7e7c3a0b5522c4c3cbd36797353a0ee00c9ade80b8f0938",
+    "predictions.csv": "8b6bef4dece3f581dd0178dfabcc98746a14cd0d6c7ccaf32da7ebf387655355",
+    "matched_groups.json": "5aa6471c3d0a408ae553acc7cca4b4310e952cfa386ea73e6b5513a164e104f3"
+  },
+  "inference": "Exploratory matched observational comparisons, not randomized experiments. No production writes."
+}
