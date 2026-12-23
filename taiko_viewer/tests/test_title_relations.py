@@ -308,5 +308,19 @@ class HTTPTests(unittest.TestCase):
         self.assertTrue(all(method == "GET" for method, _, _ in self.requests))
 
 
+class HiddenSongTests(unittest.TestCase):
+    def test_hidden_and_translated_songs_require_catalog_identity(self):
+        api = {"titles": [title(218, "超・破壊エクスタシー", 2, "？？？"),
+                          title(1085, "カオスタイムの闇人", 44, "？？？"),
+                          title(999, "カオスタイムの闇人", 1, "？？？"),
+                          title(701, "河童の皿はこんなにも", 41, "在《河童头》的“魔王”难度下达成通关吧")]}
+        songs = [dict(id=i, song_name=n) for i,n in [
+            (121, "Doom Noiz"), (1278, "†††Chaos Time the DARK†††"), (1510, "河童の皿はこんなにも")]]
+        result = build_relations({"rows":[]}, api, songs)
+        self.assertEqual({b["official_title_id"]: b["song_ids"] for b in result["title_bindings"]
+                          if b["complete"]}, {218:[121],1085:[1278],701:[1510]})
+        self.assertEqual(result["by_song_id"]["1278"][0]["requirement_type"], "event_play")
+
+
 if __name__ == "__main__":
     unittest.main()

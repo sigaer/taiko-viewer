@@ -2,7 +2,7 @@ import type { SongCatalogItem, RatingContentItem } from '../../../types/content'
 import { createHash } from 'node:crypto';
 import { transaction, type Tx } from './connection.ts';
 
-type Dataset = 'title_catalog_cache.json' | 'progress-options-v1' | 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
+type Dataset = 'title_song_relations.json' | 'title_catalog_cache.json' | 'progress-options-v1' | 'song_data.json' | 'song_alias.json' | 'rating_structured_with_ids.json';
 type DatasetResult<T> = {digest:string; rows:T[]; releaseRevision?:string};
 
 // Only public datasets are shared. Every hit still checks the active run and

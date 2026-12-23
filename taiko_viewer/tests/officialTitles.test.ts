@@ -7,6 +7,7 @@ const hook = registerHooks({
   load(url, context, next) {
     if (url.endsWith('/da2/catalog.ts')) return { shortCircuit: true, format: 'module', source: `
       export const catalogDataset = async name => {
+        if (name === "title_song_relations.json") return {rows:[globalThis.relationsRelease]};
         if (name !== 'title_catalog_cache.json') throw Error('Unexpected catalog');
         return {rows:[globalThis.officialRelease]};
       };` };
@@ -109,4 +110,34 @@ test("official keys can load without local metadata; missing official inventory 
     globalThis.$fetch = async () => ({ code: 0, data: { pageData: [item(1,'本地称号',2)], total: 1 } });
     await assert.rejects(getTitlesPageContent, (error: any) => error.statusCode === 503);
   }
+});
+
+test("published relations fill missing links with exact official identity and complete groups only", async () => {
+  globalThis.useRuntimeConfig = config;
+  const titles = Array.from({ length: 8 }, (_, n) => ({ uid: n+1, name: "曲名", rarity: 41+n }));
+  globalThis.officialRelease = { titles };
+  const binding = (id, extra = {}) => ({official_title_id:id, title_name:"曲名", rarity:40+id,
+    complete:true, song_ids:[100+id], ...extra});
+  globalThis.relationsRelease = {schema_version:2, title_bindings:[
+    binding(1), binding(2), binding(3, {rarity:41}), binding(4, {complete:false}),
+    binding(5, {title_name:"旧曲"}), binding(6), binding(6), binding(7, {song_ids:[3,-1]}),
+    binding(8, {song_ids:[2,1,2]}), binding(9)
+  ]};
+  globalThis.$fetch = async () => ({ code:0, data: {pageData:[
+    item(90,"曲名",41,"本地说明"),item(91,"曲名",42,"优先",[777])],total:2}});
+  const result = await getTitlesPageContent();
+  assert.deepEqual(result.titles.map(t => t.songIds), [[101],[777],[],[],[],[],[],[2,1]]);
+  assert.equal(result.titles[0].condition,"本地说明");
+  globalThis.relationsRelease = undefined;
+});
+
+test("only exact outdated descriptions are corrected", () => {
+  const titles = [item(141,"ドロンドンだー",0), item(1193,"出会った仲間と共に乗り越えて行ける",2)];
+  const local = [item(8,titles[0].name,0,"在1PC内，所有歌曲均在使用选项【里】情况下通关"),
+    item(9,titles[1].name,2,"在魔王难度下，全连歌曲《4+1的各自的未来》")];
+  const page = mergeOfficialTitleDetails({titles,total:2},local);
+  assert.match(page.titles[0].condition,/隐身/);
+  assert.match(page.titles[1].condition,/魔王（里）/);
+  local[1].condition = "新说明";
+  assert.equal(mergeOfficialTitleDetails({titles,total:2},local).titles[1].condition,"新说明");
 });

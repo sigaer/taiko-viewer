@@ -26,6 +26,19 @@ const normalizeSongIds = (value: unknown): number[] =>
 const titleKey = (title: Pick<TitleCatalogItem, "name" | "rarity">) =>
   JSON.stringify([title.name.normalize("NFKC").replace(/\s+/gu, " ").trim(), title.rarity]);
 
+// Correct only the known legacy wording. A later editor's revision wins.
+function displayCondition(title: TitleCatalogItem, condition: string): string {
+  if (title.id === 141 && title.name === "ドロンドンだー" &&
+      condition === "在1PC内，所有歌曲均在使用选项【里】情况下通关") {
+    return "单次游玩内，所有歌曲均开启【隐身】并通关";
+  }
+  if (title.id === 1193 && title.name === "出会った仲間と共に乗り越えて行ける" &&
+      condition === "在魔王难度下，全连歌曲《4+1的各自的未来》") {
+    return "在魔王（里）难度下，全连歌曲《4+1的各自的未来》";
+  }
+  return condition;
+}
+
 export const mergeOfficialTitleDetails = (
   official: TitlesPagePayload,
   local: TitleCatalogItem[]
@@ -36,7 +49,7 @@ export const mergeOfficialTitleDetails = (
     const localSongIds = normalizeSongIds(details?.songIds);
     return {
       ...title,
-      condition: normalizeTitleCondition(details?.condition) || normalizeTitleCondition(title.condition),
+      condition: displayCondition(title, normalizeTitleCondition(details?.condition) || normalizeTitleCondition(title.condition)),
       songIds: localSongIds.length ? localSongIds : normalizeSongIds(title.songIds)
     };
   });

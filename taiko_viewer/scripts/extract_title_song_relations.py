@@ -265,6 +265,15 @@ def unique_keep_order(values: list[str]) -> list[str]:
     return result
 
 
+# These two official subtitles are hidden. The Wiki omits the middle dot in
+# the first title and does not cover the time-limited play requirement.
+HIDDEN_SONG_TITLES = {
+    (218, "超・破壊エクスタシー", 2): ("Doom Noiz", "full_combo", "oni", "在魔王难度下，全连歌曲《Doom Noiz》"),
+    (1085, "カオスタイムの闇人", 44): ("†††Chaos Time the DARK†††", "event_play", "unspecified",
+                                    "在愚人节期间游玩歌曲《†††カオスタイム the DARK†††》"),
+}
+
+
 def build_api_relations(payload: dict[str, Any]) -> list[dict[str, Any]]:
     titles = payload.get("titles") or payload.get("list") or []
     if not isinstance(titles, list):
@@ -278,7 +287,14 @@ def build_api_relations(payload: dict[str, Any]) -> list[dict[str, Any]]:
         condition_text = plain_text(item.get("subtitle") or "")
         if title_name in EXCLUDED_TITLE_NAMES:
             continue
-        if not title_name or not condition_text or condition_text in {"", "???", "？？？"}:
+        if not title_name or re.fullmatch(r"[?？\s]*", condition_text):
+            title_id = item.get("id", item.get("uid"))
+            rule = HIDDEN_SONG_TITLES.get((title_id, title_name, item.get("rarity")))
+            if rule:
+                song, requirement, scope, description = rule
+                relations.append(dict(song_name=song, title_name=title_name, requirement_type=requirement,
+                                      difficulty_scope=scope, condition_text=description,
+                                      source_row_index=-1, source_title_id=title_id, reviewed_hidden=True))
             continue
         requirement_type = detect_requirement_type(condition_text)
         if requirement_type is None:

@@ -19,6 +19,10 @@ def song_name_key(value):
 # Reviewed against the actual catalog and existing local title details on 2026-11-20.
 # These are explicit translations/upstream spellings, not punctuation-stripped fuzzy keys.
 REVIEWED_SONG_ALIASES = {
+    "早安！太鼓夏日": "おはよう！太鼓サマー",
+    "河童头": "河童の皿はこんなにも",
+    "银色黎明，抑或是黑色晶华": "銀の黎明か、黒の晶華か。",
+    "Jingle Bells 第765号": "ジングルベル第765番",
     "古典乐组曲（寒假篇）": "クラシックメドレー（冬休み編）",
     "DAJARE de OSHARE": "ダジャレdeオシャレ",
     "YELL EX MAKINA!": "YELL EX MACHINA!",
