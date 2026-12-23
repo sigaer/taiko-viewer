@@ -2681,6 +2681,7 @@
       "bind": "去绑定"
     },
     "songDetail": {
+      "previewCover": "查看封面大图",
       "cn": {
         "available": "国服在架",
         "removed": "国服已下架",

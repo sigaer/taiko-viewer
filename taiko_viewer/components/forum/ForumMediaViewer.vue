@@ -7,8 +7,8 @@ const props = defineProps<{
   trigger: HTMLElement | null;
   label: string;
   closeLabel: string;
-  previousLabel: string;
-  nextLabel: string;
+  previousLabel?: string;
+  nextLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -88,7 +88,10 @@ const handleKeydown = (event: KeyboardEvent) => {
 onMounted(() => window.addEventListener("keydown", handleKeydown));
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handleKeydown);
-  if (import.meta.client && bodyLocked) document.body.style.overflow = bodyOverflow;
+  if (import.meta.client && bodyLocked) {
+    document.body.style.overflow = bodyOverflow;
+    if (innerScroller) innerScroller.style.overflowY = innerOverflow;
+  }
 });
 </script>
 
@@ -121,8 +124,10 @@ onBeforeUnmount(() => {
       >
         <span aria-hidden="true">‹</span>
       </button>
-      <figure class="forum-media-viewer__figure">
-        <img :src="currentImage.url" :alt="currentImage.alt" />
+      <figure class="forum-media-viewer__figure" @click.self="close">
+        <slot name="image" :image="currentImage">
+          <img :src="currentImage.url" :alt="currentImage.alt" />
+        </slot>
         <figcaption v-if="items.length > 1">{{ index + 1 }} / {{ items.length }}</figcaption>
       </figure>
       <button
@@ -196,6 +201,7 @@ onBeforeUnmount(() => {
 .forum-media-viewer__nav:focus-visible {
   border-color:var(--viewer-border);
   background:var(--viewer-surface-subtle);
+  color:var(--viewer-text);
   outline: none;
 }
 

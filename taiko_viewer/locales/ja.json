@@ -2627,6 +2627,7 @@
       "bind": "連携する"
     },
     "songDetail": {
+      "previewCover": "ジャケットを拡大表示",
       "cn": {
         "available": "中国版で配信中",
         "removed": "中国版で配信終了",

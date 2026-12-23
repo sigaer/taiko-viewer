@@ -85,6 +85,7 @@ const props = defineProps({
   label: { type: String, default: "" }
 });
 
+const emit = defineEmits<{ loaded: [src: string] }>();
 const { t } = useI18n();
 const root = ref<HTMLElement | null>(null);
 const near = ref(false);
@@ -112,8 +113,9 @@ function queue() {
   });
 }
 
-function onLoad() {
+function onLoad(event: Event) {
   loaded.value = true;
+  emit("loaded", (event.currentTarget as HTMLImageElement).currentSrc);
 }
 function onError() {
   loaded.value = false;

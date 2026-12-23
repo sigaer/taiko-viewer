@@ -38,7 +38,7 @@ const openDay = computed(() => formatOpenDay(props.song.open_day) || "—");
   <section class="sd-headcard">
     <ReworkPageHeader class="sd-head" :title-lang="names.titleLang">
       <template #lead>
-        <DsCover class="sd-cover" :song-id="Number(song.id)" size="fill" priority />
+        <ReworkSongCoverPreview :key="song.id" :song-id="Number(song.id)" :title="names.title" />
       </template>
       <template #eyebrow>
         <span v-if="genreLabel" class="chip genre"><i v-if="genre" class="dot" :class="`g-${genre}`" aria-hidden="true" />{{ genreLabel }}</span>
@@ -72,12 +72,6 @@ const openDay = computed(() => formatOpenDay(props.song.open_day) || "—");
   border: 1px solid var(--line);
   border-radius: var(--r-panel);
   background: var(--surface);
-}
-.sd-cover {
-  display: block;
-  width: 148px;
-  border-radius: var(--r-panel);
-  overflow: hidden;
 }
 .sd-head :deep(.rw-head__eyebrow) {
   gap: var(--sp-2);
@@ -209,9 +203,6 @@ const openDay = computed(() => formatOpenDay(props.song.open_day) || "—");
     flex-wrap: nowrap;
     align-items: flex-start;
     gap: var(--sp-4);
-  }
-  .sd-cover {
-    width: 96px;
   }
   .sd-headcard .sd-head :deep(.rw-head__body) {
     flex: 1 1 0;
