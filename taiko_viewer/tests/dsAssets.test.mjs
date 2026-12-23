@@ -98,7 +98,7 @@ test("rank values 2–8 map to rank/{n}.png with production names; 0 and 1 have 
 
 test("title-plate manifest: all numbered slices have verified bytes, dimensions and text bands", () => {
   const manifest = JSON.parse(bytesOf("assets/my-don/title-plate-slices/manifest.json").toString("utf8"));
-  assert.equal(manifest.items.length, 73);
+  assert.equal(manifest.items.length, 74);
   assert.equal(manifest.cropRule.removeBottomPx, 45);
   for (const item of manifest.items) {
     const bytes = bytesOf(item.outputFile.slice(1));

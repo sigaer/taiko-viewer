@@ -27,6 +27,7 @@ const authenticatedHomeState = computed(() => {
 });
 const latestSongs = computed(() => homeContent.value.latestSongs || []);
 const eventSlides = computed(() => [
+  { image: "/optimized/colorful-stage-2026-1200.webp", title: t("page.home.eventColorfulStage") },
   { image: "/optimized/touhou-2026-800.webp", title: t("page.home.eventTouhou") },
   { image: "/optimized/rewards-winter-2026-800.webp", title: t("page.home.eventWinter") }
 ]);

@@ -66,6 +66,7 @@ export const TITLE_PLATE_SLICES = [
   { id: 84, width: 556, height: 90, top: 49, bottom: 87, art: 430 },
   { id: 85, width: 556, height: 70, top: 29, bottom: 67, art: 430 },
   { id: 86, width: 556, height: 70, top: 29, bottom: 67, art: 430 },
+  { id: 87, width: 556, height: 45, top: 4, bottom: 42, art: null },
   { id: 100, width: 555, height: 82, top: 41, bottom: 79, art: 430 },
   { id: 101, width: 555, height: 82, top: 41, bottom: 79, art: 430 },
   { id: 102, width: 555, height: 82, top: 41, bottom: 79, art: 430 },

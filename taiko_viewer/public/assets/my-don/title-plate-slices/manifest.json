@@ -966,6 +966,20 @@
       "retainedLegacySlice": false
     },
     {
+      "plateId": 87,
+      "sourceFile": "assets/name_plate/name_plate_87.png",
+      "outputFile": "/assets/my-don/title-plate-slices/name_plate_87_slice.png",
+      "width": 556,
+      "height": 45,
+      "textBand": {
+        "top": 4,
+        "bottom": 42,
+        "art": null
+      },
+      "sha256": "a0bc8a400a85e3e59de77f55fbfb22362f64e0ef40c9bb9d7658df39427970da",
+      "retainedLegacySlice": false
+    },
+    {
       "plateId": 100,
       "sourceFile": "assets/name_plate/name_plate_100.png",
       "outputFile": "/assets/my-don/title-plate-slices/name_plate_100_slice.png",

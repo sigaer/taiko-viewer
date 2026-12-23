@@ -14,6 +14,7 @@ const jobs = [
   ["nijiiro_2026_dan_overview.png", "nijiiro-2026-640.webp", 640, 78],
   ["nijiiro_2026_dan_overview.png", "nijiiro-2026-960.webp", 960, 78],
   ["nijiiro_2026_dan_overview.png", "nijiiro-2026-full.webp", 16383, 88],
+  ["colorful-stage-2026.png", "colorful-stage-2026-1200.webp", 1200, 78],
   ["touhou-2026.png", "touhou-2026-800.webp", 800, 78],
   ["rewards-winter-2026.png", "rewards-winter-2026-800.webp", 800, 78],
   ["Makina.png", "guide-makina-160.webp", 160, 80],

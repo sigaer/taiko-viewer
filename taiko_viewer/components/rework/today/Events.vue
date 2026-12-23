@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Current events of the home page (was components/home/HomeCurrentEvents.vue): two operator banners (static files,
+// Current events of the home page (was components/home/HomeCurrentEvents.vue): operator banners, newest first (static files,
 // unchanged loading attributes) and the Bilibili feed, created only when the section comes near the viewport
 // (IntersectionObserver, 220 px) and removed when the feed reports it is unavailable — as before.
 defineProps<{ events: Array<{ image: string; title: string }> }>();
@@ -33,7 +33,7 @@ onBeforeUnmount(() => observer?.disconnect());
   <div ref="sectionRef" class="te guest-events">
     <ReworkPanel plain :title="t('page.home.guest.currentEvents')">
       <ul class="te-list">
-        <li v-for="event in events.slice(0, 2)" :key="event.image" class="te-card">
+        <li v-for="event in events" :key="event.image" class="te-card">
           <img :src="event.image" :alt="event.title" width="800" height="239" loading="lazy" decoding="async" />
           <h3 class="te-name">{{ event.title }}</h3>
         </li>
@@ -64,6 +64,10 @@ onBeforeUnmount(() => observer?.disconnect());
   display: grid;
   gap: var(--sp-2);
   min-width: 0;
+}
+/* With an odd number of events the newest one takes the whole first row. */
+.te-card:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
 }
 .te-card img {
   display: block;

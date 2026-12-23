@@ -287,7 +287,7 @@ export async function runTodayScenarios({ browser, base, out, web = webRoot, lab
       assert.equal(await page.locator(".tt-tool").count(), 4);
       assert.equal(await page.locator(".tt-more").getAttribute("href"), `${prefix(lang)}/more`);
       assert.equal(await page.locator(".tl-more").getAttribute("href"), `${prefix(lang)}/songs`);
-      assert.equal(await page.locator(".te-card").count(), 2);
+      assert.equal(await page.locator(".te-card").count(), 3);
       for (const img of await page.locator(".te-card img").all()) assert.equal(await img.getAttribute("loading"), "lazy");
       assert.equal(await page.locator(".td-visual img").getAttribute("loading"), "lazy");
       assert.equal(await page.locator(".td-visual").getAttribute("target"), "_blank");

@@ -1044,6 +1044,7 @@
     },
     "home": {
       "desc": "太鼓达人国行数据看板首页，提供最新活动、歌曲列表、谱面攻略与段位查询入口。",
+      "eventColorfulStage": "《初音未来：缤纷舞台》联动活动",
       "eventTouhou": "《东方Project》2026联动活动",
       "eventWinter": "奖励满满2026冬季",
       "guest": {
