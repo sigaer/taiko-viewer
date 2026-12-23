@@ -100,7 +100,9 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
       ssl: false,
       max: 4,
       connect_timeout: 5,
-      idle_timeout: 15,
+      // Eight domains with four connections each stay within the login's limit of 32, so a quiet
+      // domain can keep its session: opening one costs about 20 ms on the next request.
+      idle_timeout: 600,
       prepare: false,
       onnotice: () => {},
     });

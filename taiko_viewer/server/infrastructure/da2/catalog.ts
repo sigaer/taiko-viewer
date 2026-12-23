@@ -9,7 +9,7 @@ type DatasetResult<T> = {digest:string; rows:T[]; releaseRevision?:string};
 // the published digest. Administrative edits receive their own mutable copy.
 const published = new Map<Dataset, { key: string; rows: unknown[]; digest?: string; releaseRevision?: string }>();
 
-function freezeRows<T>(value: T): T {
+export function freezeRows<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const child of Object.values(value)) freezeRows(child);
@@ -53,27 +53,31 @@ export function catalogDataset<T = Record<string, unknown>>(name: Dataset, maxBy
   });
 }
 
+/** Ratings are published with the songs, under the same release revision. */
 async function ratingCatalogDataset<T>(maxBytes: number, maxRows: number): Promise<DatasetResult<T>> {
   return transaction('catalog', async (sql, run) => {
     const [release] = await sql`SELECT revision FROM catalog.release WHERE run_id=${run}`;
     if (!release) throw Error('Missing catalog release');
+    const releaseRevision = String(release.revision);
+    const key = [run,releaseRevision].join('/');
+    const cached = published.get('rating_structured_with_ids.json');
+    if (cached?.key === key && typeof cached.digest === 'string')
+      return {digest:cached.digest, rows:cached.rows as T[], releaseRevision};
     const rows = await sql`SELECT ordinal,attributes FROM da2_catalog.rating_item
       ORDER BY ordinal LIMIT ${maxRows + 1}`;
     // rating_item.ordinal is bigint and arrives as text.
     if (!rows.length || rows.length > maxRows ||
         rows.some((row, index) => Number(row.ordinal) !== index))
       throw Error('Incomplete or oversized rating catalog');
-    const values = rows.map(row => row.attributes as T);
+    const values = freezeRows(rows.map(row => row.attributes as T));
     const meta = values[0] as {const_table?: {const_to_score?: Record<string, unknown>}} | undefined;
     if (!Object.keys(meta?.const_table?.const_to_score ?? {}).length)
       throw Error('Incomplete rating catalog');
     const bytes = Buffer.from(JSON.stringify(values));
     if (bytes.length > maxBytes) throw Error('Oversized rating catalog');
-    return {
-      digest: createHash('sha256').update(bytes).digest('hex'),
-      rows: values,
-      releaseRevision: String(release.revision),
-    };
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    published.set('rating_structured_with_ids.json', {key, rows:values, digest, releaseRevision});
+    return {digest, rows:values, releaseRevision};
   });
 }
 
@@ -149,22 +153,31 @@ function songById(rows: SongCatalogItem[]) {
   return byId.map;
 }
 
+// PostgreSQL numbers every rating row before it can return the first one, which holds the table.
+let ratingTable: { key: string; table: Record<string, unknown> } | undefined;
+
+async function readRatingTable(sql: Tx, key: string) {
+  if (ratingTable?.key === key) return ratingTable.table;
+  const [meta] = await sql`SELECT attributes->'const_table' AS table
+      FROM da2_catalog.rating_item WHERE ordinal=0`;
+  if (!meta?.table?.const_to_score) throw Error('Incomplete rating table');
+  ratingTable = { key, table: freezeRows(meta.table) };
+  return ratingTable.table;
+}
+
 export async function readPublishedSong(sql: Tx, run: string, id: number, ratings: boolean | 'calculator') {
   // song_data_item numbers every row, so PostgreSQL rebuilds the whole catalog even for one id. Look the song up
   // in the copy already held for this revision; it is read in this transaction, so revisions never mix.
   const [key] = await sql`SELECT ${songKey(sql,run,id)} AS id`;
-  const song = songById((await readSongCatalog<SongCatalogItem>(sql, run)).rows).get(Number(key.id)) ?? null;
+  const songs = await readSongCatalog<SongCatalogItem>(sql, run);
+  const song = songById(songs.rows).get(Number(key.id)) ?? null;
   let ratingEntries: RatingContentItem[] = [];
   if (ratings && song) {
     const entries = await sql`SELECT attributes FROM da2_catalog.rating_item
       WHERE song_id=${Number(song.id)} AND ordinal > 0 ORDER BY ordinal`;
     ratingEntries = entries.map(row => row.attributes as RatingContentItem);
   }
-  if (ratings === 'calculator' && song) {
-    const [meta] = await sql`SELECT attributes->'const_table' AS table
-      FROM da2_catalog.rating_item WHERE ordinal=0`;
-    if (!meta?.table?.const_to_score) throw Error('Incomplete rating table');
-    return {song, ratingEntries, constTable: meta.table};
-  }
+  if (ratings === 'calculator' && song)
+    return {song, ratingEntries, constTable: await readRatingTable(sql, [run,songs.releaseRevision].join('/'))};
   return {song, ratingEntries};
 }

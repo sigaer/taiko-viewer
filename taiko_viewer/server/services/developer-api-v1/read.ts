@@ -5,20 +5,24 @@ import {fromLegacyScore,type Score} from '@sakura-taiko/contract';
 import {withScoreRead,currentScoreScope} from '../../infrastructure/taiko-publication/scope';
 import {publicApiDb,apiClient,proveGrant,quota,publicIdentity} from './authority';
 import {catalog,versions,catalogVersions,SCHEMA_REVISION} from './catalog';
-import {ApiFailure,conditional,exactKeys,hash} from './common';
+import {ApiFailure,conditional,conditionalText,exactKeys,hash,serialize} from './common';
 import {contractRelease} from './lifecycle';
 // The frozen JS mapper's default-null inference is narrower than its Schema types.
 // This consumer annotation reuses Score; the mapper and values are unchanged.
 const mapScore=fromLegacyScore as unknown as (row:Record<string,unknown>,options:{source:Score['source'];capturedAt:Score['capturedAt'];chartLevel:Score['chart']['level'];chartType:Score['chart']['type'];catalogRevision:Score['chart']['catalogRevision']})=>Score;
 const observationSources=new Set(['wahlap','hiroba','manual','manual-score','cookie','import','repair','dispatcher-transfer','local-snapshot','content-edit','unknown']);
 const fields=['song_no','level','high_score','best_score_rank','good_cnt','ok_cnt','ng_cnt','pound_cnt','combo_cnt','stage_cnt','clear_cnt','full_combo_cnt','dondaful_combo_cnt','highscore_datetime','update_datetime'];
+let songs:{revision:string;body:ReturnType<typeof serialize>}|undefined;
 export async function publicRead(event:H3Event,kind:'meta'|'songs'){
  exactKeys(getQuery(event),[]);
  const db=await publicApiDb();await publicIdentity(event,db);const c=await catalog();
  const capabilities=['catalog:read','profile:read','scores:read','account:read'];
  const unavailableScopes=['history:read','growth:read'];
- const payload=kind==='meta'?{apiVersion:'v1',contractVersion:'1.1',schemaRevision:SCHEMA_REVISION,catalogRevision:c.revision,capabilities,unavailableScopes,...contractRelease,runtimeEnabled:true,catalogProfile:'source-catalog-explicit-v1',pagination:'none-bounded-complete-response'}:{versions:catalogVersions(c.revision),items:catalogSongsWithCharts(c)};
- return conditional(event,payload);
+ if(kind==='songs'){
+  if(songs?.revision!==c.revision)songs={revision:c.revision,body:serialize({versions:catalogVersions(c.revision),items:catalogSongsWithCharts(c)})};
+  return conditionalText(event,songs.body);
+ }
+ return conditional(event,{apiVersion:'v1',contractVersion:'1.1',schemaRevision:SCHEMA_REVISION,catalogRevision:c.revision,capabilities,unavailableScopes,...contractRelease,runtimeEnabled:true,catalogProfile:'source-catalog-explicit-v1',pagination:'none-bounded-complete-response'});
 }
 export async function privateRead(event:H3Event,kind:'profile'|'scores',playerId:string){
  const db=await publicApiDb();const client=await apiClient(event,db);const grant=await proveGrant(db,client,playerId,kind==='scores'?'scores:read':'profile:read');

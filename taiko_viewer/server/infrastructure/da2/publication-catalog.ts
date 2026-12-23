@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createError } from 'h3';
-import { transaction } from './connection.ts';
+import { transaction, type Tx } from './connection.ts';
 
 const exposed = new Map(
   [
@@ -30,6 +30,7 @@ type SongPublication = {
   updatedAt: string;
 };
 let songCache: SongPublication | undefined;
+let ratingCache: SongPublication | undefined;
 
 function songPublicationFromRows(rows: Array<{attributes:unknown}>, release:any, run:string): SongPublication {
   const attrs = rows.map(row => row.attributes);
@@ -52,6 +53,17 @@ function ratingPublicationFromDocument(document: unknown, release:any, run:strin
     size: bytes.length,
     updatedAt: new Date(release.created_at).toISOString(),
   };
+}
+
+/** Rebuilt once per release, like the songs it is published with. */
+async function readRatingPublication(sql: Tx, release: any, run: string) {
+  const key = [run,String(release.revision)].join('/');
+  if (ratingCache?.key !== key) {
+    const [rating] = await sql`SELECT document FROM da2_catalog.rating_document`;
+    if (!rating?.document) return undefined;
+    ratingCache = ratingPublicationFromDocument(rating.document, release, run);
+  }
+  return ratingCache;
 }
 
 export async function catalogManifest(origin: string) {
@@ -85,9 +97,8 @@ export async function catalogManifest(origin: string) {
         continue;
       }
       if (filename === 'rating_structured_with_ids.json') {
-        const [rating] = await sql`SELECT document FROM da2_catalog.rating_document`;
-        if (!rating?.document) throw Error('Missing public dataset ' + id);
-        const publication = ratingPublicationFromDocument(rating.document, release, run);
+        const publication = await readRatingPublication(sql, release, run);
+        if (!publication) throw Error('Missing public dataset ' + id);
         result[id] = {
           filename,
           size: publication.size,
@@ -127,9 +138,9 @@ async function songPublication() {
 async function ratingPublication() {
   return transaction('catalog', async (sql, run) => {
     const [release] = await sql`SELECT revision,created_at FROM catalog.release WHERE run_id=${run}`;
-    const [rating] = await sql`SELECT document FROM da2_catalog.rating_document`;
-    if (!release || !rating?.document) throw createError({ statusCode: 404, statusMessage: 'Dataset not published' });
-    return ratingPublicationFromDocument(rating.document, release, run);
+    const rating = release && await readRatingPublication(sql, release, run);
+    if (!rating) throw createError({ statusCode: 404, statusMessage: 'Dataset not published' });
+    return rating;
   });
 }
 
