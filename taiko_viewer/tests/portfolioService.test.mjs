@@ -27,6 +27,29 @@ test('transferred contract preserves four groups, all sixteen action/chart ident
   assert.deepEqual(c.calls, [{ identity: '7', action: undefined }]);
 });
 
+test('preference sheets preserve delivered order and open the fifth and sixth PB and flag goals', async () => {
+  const c = portfolioFixture(), read = createPortfolioService(c.deps);
+  const { pb, flag, specialist, crown } = c.snapshot.modules;
+  for (const [group, donors] of [[pb, specialist], [flag, crown]]) {
+    for (const donor of donors.splice(2)) {
+      group.push({ ...group[0], actionId: donor.actionId, chartId: donor.chartId, title: donor.title,
+        stars: donor.stars, difficulty: donor.difficulty });
+    }
+  }
+  const result = await read(1);
+  assert.deepEqual(Object.values(result.modules).map(cards => cards.length), [6, 6, 2, 2]);
+  for (const [module, cards] of Object.entries(c.snapshot.modules)) {
+    assert.deepEqual(result.modules[module].map(card => card.actionId), cards.map(card => card.actionId));
+    for (const card of cards.slice(4)) {
+      const detail = await read(1, { batchId: c.snapshot.batchId, actionId: card.actionId });
+      assert.equal(detail.card.actionId, card.actionId);
+      assert.equal(detail.card.target, card.target);
+    }
+  }
+  const removed = pb.pop();
+  await assert.rejects(read(1, { batchId: c.snapshot.batchId, actionId: removed.actionId }), code(404, 'ACTION_NOT_VISIBLE'));
+});
+
 test('compact PB goals keep exact target digits, and copy formatting never changes the frozen card', async () => {
   const c = portfolioFixture(), result = await createPortfolioService(c.deps)(1);
   for (const card of Object.values(result.modules).flat()) {

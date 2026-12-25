@@ -20,7 +20,7 @@ const id = useId();
     <section v-for="module in PORTFOLIO_MODULES" :key="module" class="portfolio-module" :class="`portfolio-module--${module}`" :aria-labelledby="`${id}-${module}`" :data-module="module">
       <header class="portfolio-module__head">
         <h3 :id="`${id}-${module}`">{{ t(`portfolio.modules.${module}`) }}</h3>
-        <span class="portfolio-module__count">{{ modules[module].length }} / 4</span>
+        <span class="portfolio-module__count">{{ t('portfolio.moduleCount', { count: modules[module].length }) }}</span>
       </header>
       <ul class="portfolio-module__list">
         <li v-for="card in modules[module]" :key="card.actionId" class="portfolio-item" :data-action-id="card.actionId" :data-song-id="card.songId" :data-course="card.course">

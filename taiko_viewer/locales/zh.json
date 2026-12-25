@@ -99,6 +99,7 @@
     "ex_unsupported_chart": "无对应 V2 谱面"
   },
   "portfolio": {
+    "moduleCount": "{count} 首",
     "frozenAction": "冻结动作与成绩",
     "legacyBasis": {"pb": "Bot 目标依据与计分设置", "flag": "徽章记录、官方分数线与难度评估", "specialist": "V2 训练建议与模型负荷", "crown": "同谱皇冠评估"},
     "title": "组合推荐",

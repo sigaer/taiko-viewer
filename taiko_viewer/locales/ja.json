@@ -99,6 +99,7 @@
     "ex_unsupported_chart": "対応する V2 譜面なし"
   },
   "portfolio": {
+    "moduleCount": "{count}曲",
     "frozenAction": "確定時の目標と成績",
     "legacyBasis": {"pb": "Bot の目標根拠と採点設定", "flag": "バッジ記録・公式ボーダー・適性評価", "specialist": "V2 練習提案とモデル負荷", "crown": "同一譜面の王冠評価"},
     "title": "おすすめセット",
