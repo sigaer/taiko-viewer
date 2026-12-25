@@ -31,7 +31,7 @@ const createRequests = (values: {
     requests: {
       auth: request("auth", values.auth || { authenticated: false, user: null }),
       binding: request("binding", values.binding || { bindings: [], currentBinding: null }),
-      scores: request("scores", values.scores || { total: 0, items: [] })
+      scores: request("scores", values.scores || { profileId: "11", hasScores: false, playerState: null })
     }
   };
 };
@@ -59,7 +59,7 @@ test("bound user with no effective score resolves bound empty", async () => {
   const { calls, requests } = createRequests({
     auth: authenticated,
     binding: { bindings: [binding], currentBinding: binding },
-    scores: { total: 0, items: [] }
+    scores: { profileId: "11", hasScores: false, playerState: null }
   });
   const result = await resolveHomeState(requests);
   assert.equal(result.homeState, "authenticated_bound_empty");
@@ -70,7 +70,7 @@ test("bound user with an effective score resolves ready", async () => {
   const { requests } = createRequests({
     auth: authenticated,
     binding: { bindings: [binding], currentBinding: binding },
-    scores: { total: 1, items: [{ highScore: 920000 }] }
+    scores: { profileId: "11", hasScores: true, playerState: null }
   });
   const result = await resolveHomeState(requests);
   assert.equal(result.homeState, "authenticated_ready");
@@ -117,4 +117,13 @@ test("score failure is an error, not bound empty", async () => {
     assert.equal(error.stage, "scores");
     return true;
   });
+});
+
+test("a binding change between the binding and score reads cannot expose another profile", async () => {
+  const { requests } = createRequests({
+    auth: authenticated,
+    binding: { bindings: [binding], currentBinding: binding },
+    scores: { profileId: "12", hasScores: true, playerState: null }
+  });
+  await assert.rejects(() => resolveHomeState(requests), { stage: "scores" });
 });

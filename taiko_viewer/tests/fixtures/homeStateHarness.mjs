@@ -30,8 +30,11 @@ export async function fixture(fn){
  const recent={profileId:'1',state:'new',observedAt:'2026-10-21T04:00:00Z',facts:[],totalFacts:0,boundary:{acknowledgedToken:null,currentToken:'synthetic-token',acknowledgeRequired:true,recovered:false}};
  const state=(k,init)=>{if(!states.has(k))states.set(k,Vue.ref(init?.()));return states.get(k);};
  state('account-user',()=>user);state('account-user-loaded',()=>true);
- const payload=path=>path.endsWith('/auth/me')?{authenticated:Boolean(states.get('account-user').value),user:states.get('account-user').value}:path==='/api/account/bindings'?{bindings:[binding],currentBinding:binding}:path==='/api/account/songs'?{total:1,items:[{highScore:900000}]}:path.endsWith('/overview')?structuredClone(overview):path.endsWith('/recent')?structuredClone(recent):{};
- Object.assign(globalThis,Vue,{useState:state,useNuxtApp:()=>nuxt,useI18n:()=>({t:k=>k,locale:Vue.ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},$fetch:(path,options={})=>controlled.has(path)||options.method?new Promise((resolve,reject)=>requests.push({path,options,resolve,reject})):Promise.resolve(payload(path))});
+ const payload=path=>path.endsWith('/auth/me')?{authenticated:Boolean(states.get('account-user').value),user:states.get('account-user').value}:path==='/api/account/bindings'?{bindings:[binding],currentBinding:binding}:path==='/api/account/growth/summary'?{profileId:String(binding.id),hasScores:true,playerState:structuredClone(overview.playerState)}:path.endsWith('/overview')?structuredClone(overview):path.endsWith('/recent')?structuredClone(recent):{};
+ Object.assign(globalThis,Vue,{useState:state,useNuxtApp:()=>nuxt,useI18n:()=>({t:k=>k,locale:Vue.ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},$fetch:(url,options={})=>{
+   const path=url.split('?')[0];
+   return controlled.has(path)||options.method?new Promise((resolve,reject)=>requests.push({path,options,resolve,reject})):Promise.resolve(payload(path));
+ }});
  for(const name of ['useAccountAuthStatus','useAccountState','useViewerApiFetch','useHomeState','usePlayerGrowth','useRecentGrowth','useAccountDataRefresh']){const mod=await load('composables/'+name+'.ts');globalThis[name]=mod[name];}
  const attach=setup=>{let model;const app=renderer.createApp({setup(){model=setup();return()=>Vue.h('div');}});app.mount({});apps.push(app);return {model,close:()=>{app.unmount();apps.splice(apps.indexOf(app),1);}};};
  const mount=(component,components={})=>{

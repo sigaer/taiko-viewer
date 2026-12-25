@@ -4,12 +4,13 @@ const createDefaultPayload = (): HomeContentPayload => ({
   latestSongs: []
 });
 
-export const useHomeContent = () =>
-  useLazyAsyncData<HomeContentPayload>(
+export const useHomeContent = () => {
+  const apiFetch = useViewerApiFetch();
+  return useLazyAsyncData<HomeContentPayload>(
     "home-content",
-    () => useViewerApiFetch()<HomeContentPayload>("/api/content/home"),
+    () => apiFetch<HomeContentPayload>("/api/content/home"),
     {
-      default: createDefaultPayload,
-      server: false
+      default: createDefaultPayload
     }
   );
+};

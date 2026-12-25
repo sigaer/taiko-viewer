@@ -30,8 +30,8 @@ export const fixtureUser = {
   developerApiV1Access: false
 } satisfies AccountAuthUser;
 
-/** /api/account/songs as the home state resolver reads it (page 1, size 1, scoreOnly). */
-export const fixtureScorePresence = (has: boolean) => ({ total: has ? 1 : 0, items: has ? [{ highScore: 912345, clearCnt: 1 }] : [] });
+/** Growth summary without a precomputed rating. */
+export const fixtureScorePresence = (has: boolean) => ({ profileId: "1", hasScores: has, playerState: null });
 
 const baseline = (over: Partial<GoalBaseline> = {}): GoalBaseline => ({
   provenance: null,

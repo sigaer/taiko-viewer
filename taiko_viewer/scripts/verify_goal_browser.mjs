@@ -29,8 +29,8 @@ try{
   const overview=()=>({ ...state.overview(),activeGoal:persisted,playerState:{overallRating:10.28,skills:['stamina','accuracy_power','rhythm','speed','complex','big_song'].map(key=>({key,value:10})),priorityDimension:state.basis,tiedDimensions:mode==='balanced'?['stamina','accuracy_power','rhythm','speed','complex','big_song']:[],dataSufficiency:mode==='limited'?'limited':'ready',sampleCount:30,basis:'lowest-valid-dimension'},dailyProgress:{calendarDay:'2026-09-19',dataMode:'FULL_HISTORY',attendance:'not_played',uniqueCharts:0,events:[]},dataStatus:{mode:'FULL_HISTORY',timezone:'Asia/Shanghai'}});
   try{
    await page.route('**/api/account/auth/me',r=>r.fulfill({json:{authenticated:true,user:{id:990001,username:'Goal Player',emailVerified:true}}}));
-   await page.route('**/api/account/bindings',r=>r.fulfill({json:{bindings:[bind()],currentBinding:bind()}}));
-   await page.route('**/api/account/songs?*',r=>r.fulfill({json:{total:1,items:[state.row]}}));
+   await page.route('**/api/account/bindings?summary=1',r=>r.fulfill({json:{bindings:[bind()],currentBinding:bind()}}));
+   await page.route('**/api/account/growth/summary', r => r.fulfill({ json: { profileId: String(bind().id), hasScores: true, playerState: null } }));
    await page.route('**/api/account/growth/overview',r=>{reads++;return r.fulfill({json:overview()})});
    await page.route('**/api/account/growth/goal',async r=>{
     writes++;const body=r.request().postDataJSON();if(body.songId)state.row.song_no=body.songId;

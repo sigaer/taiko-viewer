@@ -16,6 +16,7 @@ type HomeResolverSnapshot = {
   authenticated: boolean | null;
   currentBinding: HomeBinding | null;
   hasScores: boolean | null;
+  playerState: HomeStateResolution["playerState"];
   error: HomeResolverErrorInfo | null;
 };
 
@@ -25,6 +26,7 @@ const createSnapshot = (): HomeResolverSnapshot => ({
   authenticated: null,
   currentBinding: null,
   hasScores: null,
+  playerState: null,
   error: null
 });
 
@@ -76,6 +78,7 @@ export const useHomeState = () => {
       authenticated: resolution.authenticated,
       currentBinding: resolution.currentBinding,
       hasScores: resolution.hasScores,
+      playerState: resolution.playerState,
       error: null
     };
   };
@@ -118,9 +121,7 @@ export const useHomeState = () => {
         binding: () => { if (!current()) throw new Error("stale-home-request"); return apiFetch("/api/account/bindings?summary=1"); },
         scores: () => {
           if (!current()) throw new Error("stale-home-request");
-          return apiFetch("/api/account/songs", {
-            query: { page: 1, pageSize: 1, scoreOnly: "1" }
-          });
+          return apiFetch("/api/account/growth/summary", { retry: 0 });
         }
       });
       if (current()) {
@@ -150,6 +151,7 @@ export const useHomeState = () => {
     homeState: computed(() => snapshot.value.homeState),
     authenticated: computed(() => snapshot.value.authenticated),
     currentBinding: computed(() => snapshot.value.currentBinding),
+    playerState: computed(() => snapshot.value.playerState),
     hasScores: computed(() => snapshot.value.hasScores),
     error: computed(() => snapshot.value.error),
     revision,

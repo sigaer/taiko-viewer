@@ -59,3 +59,16 @@ export function coverage(user: number, binding: number) {
     };
   });
 }
+
+// A frozen daily point may refer to earlier scores. Only an exact measurement
+// from the active model and this binding can stand in for a fresh computation.
+export function currentPoint(user: number, binding: number, revision: string, model: string, version: number, algorithm: string) {
+  return withPlayer(user, binding, true, async ({ sql, run }) => {
+    const [row] = await sql`SELECT rating, dimensions, sample_count FROM product.web_growth_measurements
+      WHERE run_id=${run} AND binding_id=${binding} AND user_id=${user}
+        AND score_revision=${revision} AND model_revision=${model}
+        AND measurement_version=${version} AND algorithm_version=${algorithm}`;
+    if (!row) return null;
+    return { rating: row.rating, dimensions: row.dimensions as GrowthMeasurementDimensions, sampleCount: row.sample_count };
+  });
+}

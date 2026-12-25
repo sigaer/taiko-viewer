@@ -14,6 +14,7 @@ import type { PlayerGoal } from "~/types/player-goal";
 
 const props = defineProps<{
   overview: PlayerGrowthOverview;
+  initialPlayer?: PlayerGrowthOverview["playerState"] | null;
   canExternalSync?: boolean;
   displayName: string;
   titles?: import("~/types/account-title").AccountTitle[];
@@ -35,7 +36,8 @@ const localePath = useLocalePath();
 // Goal options describe goal creation only. Their absence says nothing about
 // browsing or recommendation eligibility, and this DTO has no reason code.
 const greeting = computed(() => t(`home.growth.greeting.${growthGreetingPeriod()}`, { name: props.displayName }));
-const balanced = computed(() => props.overview.playerState.dataSufficiency === "ready" && props.overview.playerState.tiedDimensions.length === 6);
+const player = computed(() => props.pending && props.initialPlayer ? props.initialPlayer : props.overview.playerState);
+const balanced = computed(() => player.value.dataSufficiency === "ready" && player.value.tiedDimensions.length === 6);
 const feedback = computed(() => composeHomeGrowthFeedback(activeGoal.value ? null : recentCompletedGoal.value,
   props.overview.dailyProgress, props.recent, activeGoal.value, props.overview.profileId,
   { daily: !props.pending && !props.failed, recent: Boolean(props.recent.profileId) }));
@@ -44,8 +46,8 @@ const eventValue = (fact: GrowthEventFact, value: number | null) => fact.type ==
 const voiceContext = computed<GrowthVoiceContext>(() => ({
   profileId: props.identity,
   businessDate: props.overview.dailyProgress.calendarDay,
-  focus: balanced.value ? 'balanced' : props.overview.playerState.priorityDimension,
-  readiness: props.overview.playerState.dataSufficiency,
+  focus: balanced.value ? 'balanced' : player.value.priorityDimension,
+  readiness: player.value.dataSufficiency,
   goalState: activeGoal.value ? 'active' : recentCompletedGoal.value ? 'completed' : 'none',
   activity: 'unknown'
 }));
@@ -56,7 +58,7 @@ const factText = (fact: GrowthEventFact, songId = 0) => {
 };
 const goalSupportText = (fact: GrowthEventFact) => fact.type === 'score-pb' ? t('home.growth.goalScore', { value: eventValue(fact, fact.after) }) : factText(fact);
 // The highlighted dimension on the radar: the priority dimension once the data is ready and not all six are tied.
-const profileFocus = computed(() => !balanced.value && props.overview.playerState.dataSufficiency === 'ready' ? props.overview.playerState.priorityDimension : null);
+const profileFocus = computed(() => !balanced.value && player.value.dataSufficiency === 'ready' ? player.value.priorityDimension : null);
 
 const apiFetch = useViewerApiFetch();
 const homeGeneration = useState("account-home-generation", () => 0);
@@ -154,19 +156,19 @@ const chooseAnother = () => { if (!choicesDisabled.value) picker.value?.open(); 
         <p v-if="goalError" class="rw-note goal-error" role="alert">{{ goalError }}</p>
       </template>
       <template #hero>
-        <ReworkTodayHero :rating="pending || failed ? null : overview.playerState.overallRating" />
+        <ReworkTodayHero :rating="failed ? null : player.overallRating" />
       </template>
       <template #quick>
         <ReworkTodayTools quick :title="t('rework.home.quick')" />
       </template>
-      <template v-if="pending" #profile>
+      <template v-if="pending && !initialPlayer" #profile>
         <ReworkState kind="loading" class="growth-loading" :lines="4" />
       </template>
       <template v-else-if="failed" #profile>
         <ReworkState kind="failed" :title="t('home.growth.loadFailed')" :retry-label="t('home.growth.recent.retry')" @retry="refreshGrowth(identity)" />
       </template>
       <template v-else #profile>
-        <ReworkTodayProfile :skills="overview.playerState.skills" :focus="profileFocus" :observation="t(recommendationCopy.observation.key)" />
+        <ReworkTodayProfile :skills="player.skills" :focus="profileFocus" :observation="t(recommendationCopy.observation.key)" />
       </template>
       <template v-if="!pending && !failed && (activeGoal || recentCompletedGoal)" #goal>
         <ReworkTodayGoal
@@ -208,13 +210,13 @@ const chooseAnother = () => { if (!choicesDisabled.value) picker.value?.open(); 
       <template v-if="!pending && !failed" #daily>
         <HomeDailyProgress :progress="progress" :original="overview.dailyProgress" />
       </template>
-      <template v-if="!pending && !failed" #plan>
+      <template #plan>
         <RecommendationPortfolio />
-        <button type="button" class="rw-btn growth-goal-picker-entry" :disabled="choicesDisabled" @click="chooseAnother">{{ t('portfolio.manageGoal') }}</button>
+        <button v-if="!pending && !failed" type="button" class="rw-btn growth-goal-picker-entry" :disabled="choicesDisabled" @click="chooseAnother">{{ t('portfolio.manageGoal') }}</button>
       </template>
       <template v-if="$slots.latest" #latest><slot name="latest" /></template>
       <template v-if="$slots.events" #events><slot name="events" /></template>
-      <ReworkTodayGoalPicker v-if="!pending && !failed" ref="picker" :profile-id="overview.profileId"
+      <ReworkTodayGoalPicker ref="picker" :profile-id="overview.profileId || ''"
         :active-goal-id="activeGoal?.id || null" :disabled="choicesDisabled" @saved="goalSaved" @conflict="refreshGrowth(identity)" />
     </ReworkTodayBoard>
   </section>

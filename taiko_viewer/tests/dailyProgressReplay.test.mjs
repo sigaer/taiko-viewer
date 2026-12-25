@@ -21,11 +21,21 @@ test('one score publication is computed once however often home is opened',async
  // a, then b; coming back to a is still within its lifetime.
  assert.equal(counters.compute,2);
  assert.equal(counters.current,5);
+ assert.equal(counters.historyLoads,2);
+ assert.equal(counters.replays,2);
  for(const overview of overviews){
   assert.deepEqual(overview.playerState,overviews[0].playerState);
   assert.deepEqual(overview.todayPlan,overviews[0].todayPlan);
   assert.deepEqual(overview.dailyProgress,overviews[0].dailyProgress);
  }
+});
+test('Shanghai midnight invalidates the day even with the same publication',async()=>{
+ const {overviews,counters}=await replayOverview(fixtures[0],'ready','success',{
+  commits:['a','a','a'],clocks:['2026-09-17T15:59:59Z','2026-09-17T16:00:00Z','2026-09-17T16:01:00Z']
+ });
+ assert.deepEqual(overviews.map(o=>o.dailyProgress.calendarDay),['2026-09-17','2026-09-18','2026-09-18']);
+ assert.equal(counters.historyLoads,2);
+ assert.equal(counters.compute,1);
 });
 test('without a score publication nothing is kept',async()=>{
  const {counters}=await replayOverview(fixtures[0],'ready','success',{commits:[null,null]});

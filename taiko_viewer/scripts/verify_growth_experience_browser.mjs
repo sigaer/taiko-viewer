@@ -50,8 +50,8 @@ try {
       await page.addInitScript(d => localStorage.setItem('taiko_theme', d ? 'dark' : 'light'), dark);
       await page.route('**/api/account/auth/me', r => r.fulfill({ json: { authenticated: true, user: { id: 990092, username: longName ? 'growth_closure_12345678901234567890' : 'Growth Player', emailVerified: true } } }));
       const binding = { id: 1, taikoId: 'fixture', source: 'wahlap', isCurrent: true };
-      await page.route('**/api/account/bindings', r => r.fulfill({ json: { bindings: [binding], currentBinding: binding } }));
-      await page.route('**/api/account/songs?*', r => r.fulfill({ json: { total: 1, items: [{ song_no: 101, level: 4, high_score: 995440 }] } }));
+      await page.route('**/api/account/bindings?summary=1', r => r.fulfill({ json: { bindings: [binding], currentBinding: binding } }));
+      await page.route('**/api/account/growth/summary', r => r.fulfill({ json: { profileId: String(binding.id), hasScores: true, playerState: null } }));
       const home = homePresentationFixture(scenario === 'profile-switch' ? 'goal-recent' : scenario);
       let profile = '1';
       await page.route('**/api/account/growth/overview', r => r.fulfill({ json: profile === '1' ? home.overview : { ...home.overview, profileId: '2', activeGoal: null, recentCompletedGoal: null, dailyProgress: { ...home.overview.dailyProgress, events: [{ ...home.overview.dailyProgress.events[1], title: 'Second Profile Song' }] } } }));

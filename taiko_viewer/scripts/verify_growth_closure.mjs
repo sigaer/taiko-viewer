@@ -74,8 +74,8 @@ try {
     const user={id:990001,username:'Replay Player',emailVerified:true};
     const binding={id:1,taikoId:'fixture',source:'manual',isCurrent:true};
     await page.route('**/api/account/auth/me',route=>route.fulfill({json:{authenticated:true,user}}));
-    await page.route('**/api/account/bindings',route=>route.fulfill({json:{bindings:[binding],currentBinding:binding}}));
-    await page.route('**/api/account/songs?*',route=>route.fulfill({json:{total:1,items:[{song_no:1,level:4,high_score:900000}]}}));
+    await page.route('**/api/account/bindings?summary=1',route=>route.fulfill({json:{bindings:[binding],currentBinding:binding}}));
+    await page.route('**/api/account/growth/summary', r => r.fulfill({ json: { profileId: String(binding.id), hasScores: true, playerState: null } }));
     await page.goto(base+(locale==='ja'?'/ja/about':'/about'),{waitUntil:'networkidle',timeout:60000});
     // Discard the anonymous SSR auth cache, then let the real Home resolver call
     // the authenticated fixture endpoints on client navigation (no Home-state DTO).

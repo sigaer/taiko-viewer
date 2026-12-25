@@ -38,9 +38,20 @@ const buildDailyProgress = (current: UserdataPayload, catalog: Awaited<ReturnTyp
 // than scores change, so its result is kept per publication and model revision.
 type GrowthComputation = Awaited<ReturnType<typeof runGrowthPythonJson>>;
 const retainedComputation = createPublicationRetention<GrowthComputation>({ ttlMs: 10 * 60_000, limit: 256 });
+// Keep the small day projection even when the full replay is too large to retain.
+// The catalog returns one frozen array per release. Goals and account state are
+// still read afresh, and callers supplying their own evidence always use it.
+type DayProjection = {
+  catalog: Awaited<ReturnType<typeof getSongCatalog>>;
+  day: string;
+  progress: GrowthDailyProgress;
+  mode: GrowthDataMode;
+};
+const retainedDay = createPublicationRetention<DayProjection>({ ttlMs: 10 * 60_000, limit: 128 });
+
 const inFlightComputation = new Map<string, Promise<GrowthComputation>>();
 
-function computeGrowth(taikoId: string, mode: GrowthDataMode, modelRevision: string | null): { result: Promise<GrowthComputation>; retained: boolean } {
+export function computeGrowth(taikoId: string, mode: GrowthDataMode, modelRevision: string | null): { result: Promise<GrowthComputation>; retained: boolean } {
   const commit = scorePublication(taikoId)?.commitId;
   if (!commit || !modelRevision) return { result: runGrowthPythonJson(taikoId, mode, 3), retained: false };
   const key = `${taikoId}:${commit}:${modelRevision}:${mode}`;
@@ -71,7 +82,13 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     if (!await reader.currentExists(binding.taiko_id)) throw createError({ statusCode: 404, statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据" });
     const scoreStartedAt = performance.now();
     const catalogPromise = getSongCatalog();
-    const evidencePromise = (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id);
+    const commit = scorePublication(binding.taiko_id)?.commitId;
+    const dayKey = commit && !options.loadScoreEvidence ? `${binding.taiko_id}:${commit}` : null;
+    const saved = dayKey ? retainedDay.get(dayKey) : undefined;
+    const day = growthCalendarDay(new Date(), TIMEZONE);
+    const evidencePromise = saved?.day === day
+      ? catalogPromise.then(catalog => catalog === saved.catalog ? null : loadGrowthScoreEvidence(binding.taiko_id))
+      : (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id);
     // Until the snapshot is read these may fail unobserved; both are awaited below.
     catalogPromise.catch(() => undefined);
     evidencePromise.catch(() => undefined);
@@ -85,9 +102,9 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     const computePromise = computation.result;
     computePromise.catch(() => undefined);
     const [catalog, scoreEvidence] = await Promise.all([catalogPromise, evidencePromise]);
-    const history = scoreEvidence.snapshots;
+    const history = scoreEvidence?.snapshots ?? [];
     const scoreDurationMs = performance.now() - scoreStartedAt;
-    const mode: GrowthDataMode = history.some((item) => item.full) ? "FULL_HISTORY" : current.songs?.length ? "SNAPSHOT_LIMITED" : "INSUFFICIENT";
+    const mode: GrowthDataMode = !scoreEvidence ? saved!.mode : history.some((item) => item.full) ? "FULL_HISTORY" : current.songs?.length ? "SNAPSHOT_LIMITED" : "INSUFFICIENT";
     const computeWaitStartedAt = performance.now();
     const computed = await computePromise;
     const computeWaitDurationMs = performance.now() - computeWaitStartedAt;
@@ -103,7 +120,14 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     const stateAggregationDurationMs = performance.now() - stateAggregationStartedAt;
     const stateDurationMs = stateAggregationDurationMs;
     const progressStartedAt = performance.now();
-    const dailyProgressPromise = Promise.resolve().then(() => buildDailyProgress(current, catalog, history));
+    const dailyProgressPromise = Promise.resolve().then(() => {
+      if (!scoreEvidence) return structuredClone(saved!.progress);
+      const progress = buildDailyProgress(current, catalog, history);
+      if (dayKey && !scoreEvidence.invalidFiles && progress.calendarDay === day && progress.events.length <= 256) {
+        retainedDay.set(dayKey, { catalog, day, mode, progress: structuredClone(progress) });
+      }
+      return progress;
+    });
     const planStartedAt = performance.now();
     const recommendations = computed.todayPlan.items;
     const usedFallback = Boolean(computed.todayPlan.usedFallback);
@@ -134,8 +158,9 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
       totalDurationMs: Math.round(performance.now() - requestStartedAt),
       recommendationCount: items.length,
       historyFileCount: history.length,
-      historyTotalFileCount: scoreEvidence.totalFiles,
-      historyTruncated: scoreEvidence.truncated,
+      dayRetained: !scoreEvidence,
+      historyTotalFileCount: scoreEvidence?.totalFiles,
+      historyTruncated: scoreEvidence?.truncated,
       dataMode: mode,
       recommendationFallback: usedFallback
     });

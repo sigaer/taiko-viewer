@@ -9,7 +9,10 @@ const { data: homeContent, pending, error } = useHomeContent();
 const { accountUser } = useAccountAuthStatus();
 const homeStateResolver = useHomeState();
 const initialState = homeStateResolver.resolve();
-if (import.meta.server) await initialState;
+if (import.meta.server) {
+  useResponseHeader("Cache-Control").value = "private, no-store";
+  await initialState;
+}
 const homeActive = ref(true);
 watch(homeStateResolver.revision, () => { if (homeActive.value) void homeStateResolver.resolve(); });
 onDeactivated(() => { homeActive.value = false; homeStateResolver.suspend(); });

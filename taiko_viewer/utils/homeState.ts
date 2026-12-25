@@ -1,3 +1,5 @@
+import type { PlayerGrowthState } from "~/types/player-growth";
+
 export type HomeState =
   | "guest"
   | "authenticated_unbound"
@@ -15,8 +17,6 @@ export type HomeBinding = {
   isCurrent?: boolean;
 };
 
-export type HomeScoreItem = Record<string, unknown>;
-
 export type HomeAuthPayload = {
   authenticated: boolean;
   user: Record<string, unknown> | null;
@@ -28,8 +28,9 @@ export type HomeBindingPayload = {
 };
 
 export type HomeScoresPayload = {
-  total: number;
-  items: HomeScoreItem[];
+  profileId: string;
+  hasScores: boolean;
+  playerState: PlayerGrowthState | null;
 };
 
 export type HomeStateResolution = {
@@ -37,6 +38,7 @@ export type HomeStateResolution = {
   authenticated: boolean;
   currentBinding: HomeBinding | null;
   hasScores: boolean;
+  playerState: PlayerGrowthState | null;
 };
 
 export type HomeResolverErrorInfo = {
@@ -64,39 +66,6 @@ export type HomeStateRequests = {
 
 const BINDING_SOURCES = new Set<HomeBinding["source"]>(["wahlap", "hiroba", "manual"]);
 
-const scoreFields = [
-  "highScore",
-  "bestScoreRank",
-  "goodCnt",
-  "okCnt",
-  "ngCnt",
-  "poundCnt",
-  "stageCnt",
-  "clearCnt",
-  "fullComboCnt",
-  "dondafulComboCnt",
-  "comboCnt",
-  "high_score",
-  "best_score_rank",
-  "good_cnt",
-  "ok_cnt",
-  "ng_cnt",
-  "pound_cnt",
-  "stage_cnt",
-  "clear_cnt",
-  "full_combo_cnt",
-  "dondaful_combo_cnt",
-  "combo_cnt"
-] as const;
-
-const isPositiveNumber = (value: unknown) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0;
-};
-
-export const hasEffectiveScoreRecord = (item: HomeScoreItem) =>
-  scoreFields.some((field) => isPositiveNumber(item[field]));
-
 const isValidBinding = (binding: HomeBinding | null): binding is HomeBinding => {
   if (!binding || !Number.isInteger(Number(binding.id)) || Number(binding.id) <= 0) return false;
   if (!String(binding.taikoId || "").trim()) return false;
@@ -123,7 +92,8 @@ export const resolveHomeState = async (requests: HomeStateRequests): Promise<Hom
       homeState: "guest",
       authenticated: false,
       currentBinding: null,
-      hasScores: false
+      hasScores: false,
+      playerState: null
     };
   }
 
@@ -142,7 +112,8 @@ export const resolveHomeState = async (requests: HomeStateRequests): Promise<Hom
       homeState: "authenticated_unbound",
       authenticated: true,
       currentBinding: null,
-      hasScores: false
+      hasScores: false,
+      playerState: null
     };
   }
 
@@ -151,16 +122,17 @@ export const resolveHomeState = async (requests: HomeStateRequests): Promise<Hom
   }
 
   const scores = await runRequest("scores", requests.scores);
-  if (!scores || !Array.isArray(scores.items) || !Number.isFinite(Number(scores.total))) {
+  if (!scores || scores.profileId !== String(currentBinding.id) || typeof scores.hasScores !== "boolean") {
     throw new HomeStateResolverError("scores", new Error("invalid scores response"));
   }
 
-  const hasScores = Number(scores.total) > 0 && scores.items.some(hasEffectiveScoreRecord);
+  const { hasScores } = scores;
   return {
     homeState: hasScores ? "authenticated_ready" : "authenticated_bound_empty",
     authenticated: true,
     currentBinding,
-    hasScores
+    hasScores,
+    playerState: hasScores ? scores.playerState : null
   };
 };
 

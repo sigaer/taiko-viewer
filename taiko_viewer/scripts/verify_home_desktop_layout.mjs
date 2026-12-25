@@ -73,7 +73,7 @@ try {
         let json = {};
         if (path === '/api/account/auth/me') json = { authenticated: true, user: { id: 990092, username: '太鼓玩家', emailVerified: true } };
         else if (path === '/api/account/bindings') json = { bindings: [binding], currentBinding: binding };
-        else if (path === '/api/account/songs') json = { total: 1, items: [{ highScore: 900000 }] };
+        else if (path === '/api/account/growth/summary') json = { profileId: '1', hasScores: true, playerState: null };
         else if (path === '/api/account/growth/overview') {
           if (state === 'failed') return r.fulfill({ status: 503, json: { statusMessage: 'Fixture unavailable' } });
           json = { ...fixture.overview, activeGoal: active };

@@ -1,7 +1,7 @@
 import { recentCursor, acknowledgeCursor } from '../../infrastructure/da2/growth-recent.ts';
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity";
 import { sourceLifecycleFailure } from "../../internal/account/source-lifecycle";
-import { withDomainScoreRead } from "../taiko-domain/publication.ts";
+import { scorePublication, withDomainScoreRead } from "../taiko-domain/publication.ts";
 import { createError } from "h3";
 import type { GrowthFact, RecentGrowthAcknowledgeResponse, RecentGrowthResponse } from "~/types/player-growth";
 import { productStore } from "~/server/utils/account-db";
@@ -14,6 +14,14 @@ import { deriveProgressForCalendarDays } from "~/utils/dailyProgress";
 import { projectScoreFacts, sortGrowthFacts } from "~/utils/growthHistory";
 import { canonicalGrowthProjection } from "~/utils/canonicalGrowth.ts";
 import { chartBaselineRevisions, recentEligibleObservations, selectRecentObservationWindow } from "./boundary";
+import { createPublicationRetention } from "../growth-history/retention";
+import { GROWTH_RECENT_ALGORITHM_VERSION } from "./store";
+
+const latestObservation = createPublicationRetention<{
+  catalog: Awaited<ReturnType<typeof getSongCatalog>>;
+  token: string;
+  observedAt: string;
+}>({ ttlMs: 10 * 60_000, limit: 128 });
 
 const RECENT_FACT_LIMIT = 24;
 const RECENT_SCORE_TYPES = new Set(["score-pb", "ng-reduced", "combo-improved", "clear", "fc", "df", "rank-upgrade"]);
@@ -24,15 +32,15 @@ const factsForObservations = async (
   bindingId: number,
   taikoId: string,
   evidence: Awaited<ReturnType<typeof loadGrowthScoreEvidence>>,
+  catalog: Awaited<ReturnType<typeof getSongCatalog>>,
   observations: GrowthObservation[]
 ) => {
   if (!observations.length) return [] as GrowthFact[];
   const revisions = new Set(observations.flatMap(item => [item.revision, item.contentRevision].filter((value): value is string => Boolean(value))));
   const eventDays = [...new Set(observations.flatMap(item => item.eventDays))];
   const db = productStore();
-  const [current, catalog, goalFacts] = await Promise.all([
+  const [current, goalFacts] = await Promise.all([
     readGoalSnapshot(taikoId).catch(error => { throw error; }),
-    getSongCatalog(),
     loadGoalFacts(db, userId, bindingId, "1970-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z").catch(error => { throw error; })
   ]);
   const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
@@ -58,17 +66,30 @@ export async function getRecentGrowth(userId: number): Promise<RecentGrowthRespo
     if (binding.source === "manual") {
       return { profileId: String(bindingId), state: "unavailable", observedAt: null, facts: [], totalFacts: 0, boundary: { acknowledgedToken: null, currentToken: null, acknowledgeRequired: false, recovered: false } };
     }
-    const [evidence, cursor] = await Promise.all([
-      loadGrowthScoreEvidence(binding.taiko_id),
-      recentCursor(userId, bindingId)
-    ]);
+    // Only skip replay when the live cursor is already at the verified end
+    // of this publication. Unseen changes and acknowledgements use full evidence.
+    const commit = scorePublication(binding.taiko_id)?.commitId;
+    const key = commit ? `${binding.taiko_id}:${commit}` : null;
+    const latest = key ? latestObservation.get(key) : undefined;
+    const [cursor, catalog] = await Promise.all([recentCursor(userId, bindingId), getSongCatalog()]);
+    if (latest && latest.catalog === catalog && cursor?.algorithmVersion === GROWTH_RECENT_ALGORITHM_VERSION && cursor.token === latest.token) {
+      assertBindingIdentity(expected, await getCurrentBindingRow(userId));
+      return {
+        profileId: String(bindingId), state: "caught-up", observedAt: latest.observedAt, facts: [], totalFacts: 0,
+        boundary: { acknowledgedToken: cursor.token, currentToken: latest.token, acknowledgeRequired: false, recovered: false }
+      };
+    }
+    const evidence = await loadGrowthScoreEvidence(binding.taiko_id);
     const window = selectRecentObservationWindow(evidence.observations, cursor, chartBaselineRevisions(evidence));
     const current = window.current;
     if (!current) {
       assertBindingIdentity(expected, await getCurrentBindingRow(userId));
       return { profileId: String(bindingId), state: "unavailable", observedAt: null, facts: [], totalFacts: 0, boundary: { acknowledgedToken: cursor?.token || null, currentToken: null, acknowledgeRequired: false, recovered: false } };
     }
-    const allFacts = await factsForObservations(userId, bindingId, binding.taiko_id, evidence, window.selected);
+    if (key && !evidence.invalidFiles) {
+      latestObservation.set(key, { catalog, token: current.token, observedAt: current.observedAt });
+    }
+    const allFacts = await factsForObservations(userId, bindingId, binding.taiko_id, evidence, catalog, window.selected);
     const facts = allFacts.slice(-RECENT_FACT_LIMIT).reverse();
     const acknowledgeRequired = window.acknowledgeRequired;
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));

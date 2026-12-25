@@ -99,7 +99,7 @@ export async function openContext(browser, { base, width, theme = "light", lang 
       if (state.fail.bindings) return fail(state.fail.bindings);
       return json(state.binding === "unbound" ? { bindings: [], currentBinding: null } : fixtureBindings(1));
     }
-    if (p === "/api/account/songs") {
+    if (p === "/api/account/growth/summary") {
       await hit("songs");
       if (state.fail.songs) return fail(state.fail.songs);
       return json(fixtureScorePresence(state.binding === "bound"));

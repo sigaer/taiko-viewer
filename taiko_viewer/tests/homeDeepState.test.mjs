@@ -71,11 +71,11 @@ test('home clears binding immediately on actual mutation, deduplicates resolutio
  const failure=api('/api/account/sync',{method:'POST'});requests.shift().reject(Error('sync failed'));await assert.rejects(failure);assert.equal(home.homeState.value,'authenticated_ready','transport failure cannot claim or invent a sync result');
 }));
 test('home binding and score failures have exact stages; each retry restores actual empty/unbound/ready state',async()=>fixture(async({home,requests,controlled,binding})=>{
- for(const [path,stage]of [['/api/account/bindings','binding'],['/api/account/songs','scores']]){
+ for(const [path,stage]of [['/api/account/bindings','binding'],['/api/account/growth/summary','scores']]){
   controlled.add(path);const op=home.resolve(true);await settle();requests.shift().reject(Error('read failed'));await op;assert.equal(home.status.value,'error');assert.equal(home.error.value.stage,stage);assert.equal(home.homeState.value,null);controlled.delete(path);await home.resolve(true);assert.equal(home.homeState.value,'authenticated_ready');
  }
  controlled.add('/api/account/bindings');let op=home.resolve(true);await settle();requests.shift().resolve({bindings:[],currentBinding:null});await op;assert.equal(home.homeState.value,'authenticated_unbound');controlled.delete('/api/account/bindings');
- controlled.add('/api/account/songs');op=home.resolve(true);await settle();requests.shift().resolve({total:0,items:[]});await op;assert.equal(home.homeState.value,'authenticated_bound_empty');
+ controlled.add('/api/account/growth/summary');op=home.resolve(true);await settle();requests.shift().resolve({profileId:'1',hasScores:false,playerState:null});await op;assert.equal(home.homeState.value,'authenticated_bound_empty');
 }));
 test('home identity ABA and unmount cannot apply late binding/scores or start the next stale stage',async()=>fixture(async({home,auth,requests,controlled,states,close,binding})=>{
  controlled.add('/api/account/bindings');let old=home.resolve();await settle();let response=requests.shift();states.get('account-user').value={id:2};states.get('account-user').value={id:1};
@@ -107,9 +107,9 @@ test('suspended Home cannot finish auth or binding resolution until returned to 
  controlled.delete(authPath);await home.resolve();assert.equal(home.homeState.value,'authenticated_ready');
 }));
 test('late score success cannot replace the new identity empty-state result',async()=>fixture(async({home,controlled,requests,states})=>{
- controlled.add('/api/account/songs');const first=home.resolve();await settle();const old=requests.shift();states.get('account-user').value={id:2};
- const current=home.resolve();await settle();requests.shift().resolve({total:0,items:[]});await current;assert.equal(home.homeState.value,'authenticated_bound_empty');
- old.resolve({total:1,items:[{highScore:1000000}]});await first;assert.equal(home.homeState.value,'authenticated_bound_empty');assert.equal(home.error.value,null);
+ controlled.add('/api/account/growth/summary');const first=home.resolve();await settle();const old=requests.shift();states.get('account-user').value={id:2};
+ const current=home.resolve();await settle();requests.shift().resolve({profileId:'1',hasScores:false,playerState:null});await current;assert.equal(home.homeState.value,'authenticated_bound_empty');
+ old.resolve({profileId:'1',hasScores:true,playerState: {overallRating:12}});await first;assert.equal(home.playerState.value,null);assert.equal(home.homeState.value,'authenticated_bound_empty');assert.equal(home.error.value,null);
 }));
 test('overview and recent fail/retry independently; refreshed overview failure preserves its valid result',async()=>fixture(async({home,attach,controlled,requests,overview,recent})=>{
  await home.resolve();controlled.add(overviewPath);controlled.add(recentPath);

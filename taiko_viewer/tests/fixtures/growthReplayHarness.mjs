@@ -37,7 +37,7 @@ export async function replayOverview(fixture,style='ready',measurementStyle='suc
   const goalStore=dataModule(`export const readActiveGoal=async()=>null;`);
   const goalEvaluationStore=dataModule(`export const readRecentCompletedGoal=async()=>null;`);
   const goalDb=dataModule(`export const productStore=()=>null;`);
-  const content=dataModule(`export const getSongCatalog=async()=>{globalThis[${JSON.stringify(hook)}].counters.catalog++;return ${JSON.stringify(catalog)}}`);
+  const content=dataModule(`const songs=${JSON.stringify(catalog)};export const getSongCatalog=async()=>{globalThis[${JSON.stringify(hook)}].counters.catalog++;return songs}`);
   const evidence=dataModule(`export const loadGrowthScoreEvidence=async()=>{globalThis[${JSON.stringify(hook)}].counters.historyLoads++;${options.gated ? `await Promise.race([globalThis[${JSON.stringify(hook)}].started,new Promise((_,reject)=>setTimeout(()=>reject(new Error('the computation waited for the history replay')),2000))]);` : ''}const snapshots=${JSON.stringify(fixture.snapshots)}.map(payload=>({full:payload._meta.full,timestamp:payload._meta.ts||'',songs:payload.songs,revision:payload._meta.ts||'fixture'}));return {snapshots,totalFiles:snapshots.length,filesRead:snapshots.length,invalidFiles:0,truncated:false,fromDay:'2026-09-17',toDay:'2026-09-17'}};`);
   const modelRevision=dataModule(`export const getGrowthModelRevision=async()=> 'fixture-model';`);
   const measurements=dataModule(`export const upsertGrowthMeasurement=async()=>{globalThis[${JSON.stringify(hook)}].counters.measurements++;${measurementStyle === 'fail' ? `throw new Error('fixture write failure')` : `return {created:true}`}};`);
@@ -49,11 +49,15 @@ export async function replayOverview(fixture,style='ready',measurementStyle='suc
    const url=specifier==='../taiko-domain/publication.ts'?publication:specifier==='../taiko-domain/read.ts'?scoreRead:specifier==='../goals/snapshot'?goalSnapshot:specifier==='../goals/store'?goalStore:specifier==='../goals/evaluation-store'?goalEvaluationStore:specifier==='../growth-history/evidence'?evidence:specifier==='../growth-history/model-revision'?modelRevision:specifier==='../growth-history/measurements'?measurements:specifier==='../growth-history/daily-archive'?new URL('server/services/growth-history/daily-archive.ts',root).href:specifier==='~/server/utils/account-db'?goalDb:specifier==='node:fs/promises'?fsModule:specifier==='~/utils/dailyProgress'?dailyModule:specifier.startsWith('node:')?specifier:specifier==='~/server/internal/account/shared'?shared:specifier==='~/server/services/content/songs'?content:specifier==='./personal'?personal:specifier==='../../internal/account/binding-identity'?new URL('server/internal/account/binding-identity.ts',root).href:specifier==='@sakura-taiko/contract'?import.meta.resolve(specifier):specifier==='h3'?import.meta.resolve('h3'):new URL(specifier.replace('~/','')+'.ts',root).href;
    return `from ${JSON.stringify(url)}`;
   });
-  code=`const Date=class extends globalThis.Date {constructor(...args){super(...(args.length?args:[${JSON.stringify(fixture.clock)}]))}};\n`+code;
+  code=`const Date=class extends globalThis.Date {constructor(...args){super(...(args.length?args:[globalThis[${JSON.stringify(hook)}].clock]))}};\n`+code;
   try {
    const service=await import(dataModule(code));
    const overviews=[];
-   for(const commit of options.commits||[null]){globalThis[hook].commit=commit;overviews.push(await service.getPlayerGrowthOverview(1));}
+   for(const commit of options.commits||[null]){
+    globalThis[hook].commit=commit;
+    globalThis[hook].clock=options.clocks?.[overviews.length] ?? fixture.clock;
+    overviews.push(await service.getPlayerGrowthOverview(1));
+   }
    return {overview:overviews.at(-1),overviews,counters};
   }
   finally {delete globalThis[hook];}
