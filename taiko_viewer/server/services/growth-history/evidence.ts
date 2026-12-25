@@ -93,25 +93,48 @@ async function* readHistoryFiles(reader: ScoreReadPort, taikoId: string, names: 
   }
 }
 
-async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvidence> {
+export const observationOrder = (left: GrowthObservation, right: GrowthObservation) =>
+  left.observedAt.localeCompare(right.observedAt) || left.orderKey.localeCompare(right.orderKey) || left.revision.localeCompare(right.revision);
+
+export type EvidenceCursor = {
+  versions: string[];
+  state: Map<string, UserdataSong>;
+  lastAuthoritativeSource: string;
+  lastAuthoritativeIdentity: string;
+  pendingChartBaselines: Map<string, GrowthObservationExclusion>;
+  chartObservations: Map<string, { at: string; scope: string }>;
+  needsAuthoritativeBaseline: boolean;
+};
+
+export async function readGrowthScoreEvidence(taikoId: string, resume?: {
+  previous?: EvidenceCursor;
+  save: (next: EvidenceCursor, appended: boolean) => void;
+}): Promise<GrowthScoreEvidence> {
   return withDomainScoreRead(taikoId, async () => {
     const calendarDayFor = memoizeGrowthString(growthCalendarDay);
     const reader = getDomainScoreReader();
     const allNames = (await reader.listHistory(taikoId).catch(error => {
       throw error;
     })).filter(name => name.startsWith("data_") && name.endsWith(".json")).sort((left, right) => fileOrder(left).localeCompare(fileOrder(right)));
-    const names = allNames.slice(-GROWTH_HISTORY_FILE_LIMIT);
+    const window = allNames.slice(-GROWTH_HISTORY_FILE_LIMIT);
+    const files = resume && scorePublication(taikoId)?.files;
+    const versions = files ? window.map(name => name + ':' + files['history/' + name].sha256) : [];
+    const previous = files && resume?.previous;
+    // Sorted prefix equality catches rewrites, late imports, removals and the
+    // moving history limit. A commit number alone does not describe history.
+    const cursor = previous && previous.versions.every((version, i) => versions[i] === version) ? previous : undefined;
+    const names = window.slice(cursor?.versions.length || 0);
     // Load the catalog once and outside malformed-history handling. A database
     // failure must not turn an entire replay into an apparently empty history.
     const aliases = names.length ? await publishedIdentities() : new Map<number, number>();
     const snapshots: GrowthSnapshot[] = [];
     const observations: GrowthObservation[] = [];
-    let state = new Map<string, UserdataSong>();
-    let lastAuthoritativeSource = "";
-    let lastAuthoritativeIdentity = "";
-    const pendingChartBaselines = new Map<string, GrowthObservationExclusion>();
-    let chartObservations = new Map<string, { at: string; scope: string }>();
-    let needsAuthoritativeBaseline = false;
+    let state = cursor?.state ?? new Map<string, UserdataSong>();
+    let lastAuthoritativeSource = cursor?.lastAuthoritativeSource ?? "";
+    let lastAuthoritativeIdentity = cursor?.lastAuthoritativeIdentity ?? "";
+    const pendingChartBaselines = cursor?.pendingChartBaselines ?? new Map<string, GrowthObservationExclusion>();
+    let chartObservations = cursor?.chartObservations ?? new Map<string, { at: string; scope: string }>();
+    let needsAuthoritativeBaseline = cursor?.needsAuthoritativeBaseline ?? false;
     let invalidFiles = 0;
     for await (const { name, raw } of readHistoryFiles(reader, taikoId, names)) {
       try {
@@ -241,15 +264,19 @@ async function readGrowthScoreEvidence(taikoId: string): Promise<GrowthScoreEvid
         invalidFiles += 1;
       }
     }
+    if (files && !invalidFiles) resume?.save({
+      versions, state, lastAuthoritativeSource, lastAuthoritativeIdentity,
+      pendingChartBaselines, chartObservations, needsAuthoritativeBaseline
+    }, !!cursor);
     const days = snapshots.map(snapshot => calendarDayFor(snapshot.timestamp)).filter(Boolean).sort();
-    observations.sort((left, right) => left.observedAt.localeCompare(right.observedAt) || left.orderKey.localeCompare(right.orderKey) || left.revision.localeCompare(right.revision));
+    observations.sort(observationOrder);
     return {
       snapshots,
       observations,
       totalFiles: allNames.length,
       filesRead: names.length,
       invalidFiles,
-      truncated: allNames.length > names.length,
+      truncated: allNames.length > window.length,
       fromDay: days[0] || null,
       toDay: days.at(-1) || null
     };

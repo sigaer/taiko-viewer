@@ -10,7 +10,8 @@ for (const name of ['usePlayerGrowth', 'useRecentGrowth']) {
     const source = await readFile(new URL(`../composables/${name}.ts`, import.meta.url), 'utf8');
     const binding = vue.ref({ id: 1 }), enabled = vue.ref(true), user = vue.ref(9);
     const calls = [];
-    const globals = { ...vue, useAccountDataRefresh, useState: (_key, init) => vue.ref(init()), useHomeState: () => ({ currentBinding: binding }), useViewerApiFetch: () => async (path, options) => {
+    const initialOverview = vue.ref(), initialRecent = vue.ref();
+    const globals = { ...vue, useAccountDataRefresh, useState: (_key, init) => vue.ref(init()), useHomeState: () => ({ currentBinding: binding, initialOverview, initialRecent }), useViewerApiFetch: () => async (path, options) => {
       assert.equal(options.retry, 0);
       calls.push(path);
       return { profileId: String(binding.value.id), boundary: {} };
@@ -43,6 +44,21 @@ for (const name of ['usePlayerGrowth', 'useRecentGrowth']) {
       await vue.nextTick();
       assert.equal(calls.length, 2);
       assert.equal(client.state.pending.value, false);
+      client.scope.stop();
+
+      enabled.value = true;
+      initialOverview.value = { profileId: '2', scoreRevision: 'seed' };
+      initialRecent.value = { profileId: '2', state: 'caught-up' };
+      const rendered = await instantiate(true);
+      assert.equal(rendered.state.pending.value, false);
+      rendered.scope.stop();
+      const hydrated = await instantiate(false);
+      assert.equal(hydrated.state.pending.value, false);
+      assert.equal(calls.length, 2, 'no duplicate requests during hydration');
+      assert.equal((hydrated.state.growth ?? hydrated.state.recent).value.profileId, '2');
+      binding.value = { id: 3 };
+      await vue.nextTick();
+      assert.equal(calls.length, 3, 'new binding loads independently');
     } finally {
       for (const scope of scopes) scope.stop();
       for (const [key, descriptor] of previous) {

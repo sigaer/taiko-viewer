@@ -23,8 +23,8 @@ const latestObservation = createPublicationRetention<{
   observedAt: string;
 }>({ ttlMs: 10 * 60_000, limit: 128 });
 
-const RECENT_FACT_LIMIT = 24;
-const RECENT_SCORE_TYPES = new Set(["score-pb", "ng-reduced", "combo-improved", "clear", "fc", "df", "rank-upgrade"]);
+export const RECENT_FACT_LIMIT = 24;
+export const RECENT_SCORE_TYPES = new Set(["score-pb", "ng-reduced", "combo-improved", "clear", "fc", "df", "rank-upgrade"]);
 const isHexToken = (value: unknown) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
 const factsForObservations = async (
@@ -52,9 +52,13 @@ const factsForObservations = async (
     ? deriveProgressForCalendarDays(current.current.songs || [], evidence.snapshots, eventDays, song => titles.get(Number(song.song_no)) || song.song_name || `#${song.song_no}`)
     : [];
   const scoreFacts = projectScoreFacts(userId, bindingId, days).filter(fact => RECENT_SCORE_TYPES.has(fact.type) && Boolean(fact.evidence.sourceRevision && revisions.has(fact.evidence.sourceRevision)));
+  return mergeRecentFacts(userId, bindingId, scoreFacts, goalFacts, revisions);
+};
+
+export function mergeRecentFacts(userId: number, bindingId: number, scoreFacts: GrowthFact[], goalFacts: GrowthFact[], revisions: Set<string>) {
   const completed = goalFacts.filter(fact => Boolean(fact.evidence.sourceRevision && revisions.has(fact.evidence.sourceRevision)));
   return canonicalGrowthProjection(String(userId), String(bindingId), sortGrowthFacts([...scoreFacts, ...completed])).facts;
-};
+}
 
 export async function getRecentGrowth(userId: number): Promise<RecentGrowthResponse> {
   const binding = await getCurrentBindingRow(userId);
@@ -112,7 +116,7 @@ export async function getRecentGrowth(userId: number): Promise<RecentGrowthRespo
 
 type AcknowledgeInput = { profileId?: unknown; expectedBoundary?: unknown; acknowledgeToken?: unknown };
 
-export async function acknowledgeRecentGrowth(userId: number, body: AcknowledgeInput): Promise<RecentGrowthAcknowledgeResponse> {
+export async function acknowledgeRecentGrowth(userId: number, body: AcknowledgeInput, latest?: (binding: string) => Promise<GrowthObservation | null | undefined>): Promise<RecentGrowthAcknowledgeResponse> {
   const profileId = String(body?.profileId || "");
   const expectedBoundary = body?.expectedBoundary === null ? null : String(body?.expectedBoundary || "");
   const acknowledgeToken = String(body?.acknowledgeToken || "");
@@ -124,8 +128,11 @@ export async function acknowledgeRecentGrowth(userId: number, body: AcknowledgeI
   const expected = captureBindingIdentity(initialBinding);
   return withDomainScoreRead(expected.taiko_id, async () => {
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
-    const evidence = await loadGrowthScoreEvidence(expected.taiko_id);
-    const current = recentEligibleObservations(evidence.observations, chartBaselineRevisions(evidence)).at(-1);
+    let current = await latest?.(profileId);
+    if (current === undefined) {
+      const evidence = await loadGrowthScoreEvidence(expected.taiko_id);
+      current = recentEligibleObservations(evidence.observations, chartBaselineRevisions(evidence)).at(-1);
+    }
     if (!current || current.token !== acknowledgeToken) throw createError({ statusCode: 409, statusMessage: "recent-boundary-changed" });
 
     return acknowledgeCursor(

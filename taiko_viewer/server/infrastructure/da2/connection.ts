@@ -42,6 +42,20 @@ function settings() {
   return { host, database, port, run, key, pin: undefined, acceptance: false };
 }
 
+export function listenScorePublications(wake: () => void) {
+  const { host, port, database, run, pin } = settings();
+  if (!pin) throw Error('Missing production target');
+  const client = postgres({ host, port, database, username: 'taiko_viewer', password: viewerCredential,
+    ssl: false, max: 1, connect_timeout: 5, onnotice: () => {} });
+  const listening = client.listen('taiko_score_' + run.replaceAll('-', ''), wake, wake)
+    .catch(() => { console.warn('[home] notifications unavailable'); });
+  return async () => {
+    const listener = await listening;
+    if (listener) await listener.unlisten();
+    await client.end({ timeout: 2 });
+  };
+}
+
 export function requireTarget() {
   settings();
 }
@@ -98,10 +112,9 @@ async function execute<T>(domain: Domain, action: (sql: Tx, run: string) => Prom
             throw Error('Password authentication disabled in DA2 rehearsal');
           },
       ssl: false,
-      max: 4,
+      // Reserve one of the login's 32 connections for publication notifications.
+      max: domain === 'control' ? 3 : 4,
       connect_timeout: 5,
-      // Eight domains with four connections each stay within the login's limit of 32, so a quiet
-      // domain can keep its session: opening one costs about 20 ms on the next request.
       idle_timeout: 600,
       prepare: false,
       onnotice: () => {},

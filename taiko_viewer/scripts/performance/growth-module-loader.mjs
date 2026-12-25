@@ -6,7 +6,7 @@ import { resolve, dirname, isAbsolute } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 const root = fileURLToPath(new URL("../../", import.meta.url));
-export async function importGrowthModule(relative, { userdataDir, before = false, hooks = null } = {}) {
+export async function importGrowthModule(relative, { userdataDir, before = false, hooks = null, publication = null } = {}) {
   const modules = await mkdtemp(qaTempPrefix('growth-loader-modules-'));
   let moduleIndex = 0;
   const dataUrl = async code => {
@@ -19,6 +19,18 @@ export async function importGrowthModule(relative, { userdataDir, before = false
   if (hooks) globalThis[hookKey] = hooks;
   const load = async path => {
     if (cache.has(path)) return cache.get(path);
+    if (userdataDir && path === resolve(root, 'server/services/taiko-domain/publication.ts')) {
+      return dataUrl(`export const scorePublication=()=>(${JSON.stringify(publication)});
+        export const withDomainScoreRead=(id, task)=>task();`);
+    }
+    if (userdataDir && path === resolve(root, 'server/services/taiko-domain/read.ts')) {
+      const adapter = await load(resolve(root, 'tests/fixtures/file-score-reader.ts'));
+      return dataUrl(`import { createFileScoreReader } from ${JSON.stringify(adapter)};
+        export const getDomainScoreReader=()=>createFileScoreReader(${JSON.stringify(userdataDir)},()=>new Date().toISOString());`);
+    }
+    if (userdataDir && path === resolve(root, 'server/infrastructure/da2/catalog.ts')) {
+      return dataUrl('export const publishedIdentities=async()=>new Map();');
+    }
     if (path === resolve(root, "server/internal/account/shared.ts") || path === resolve(root, "server/infrastructure/runtime-paths.ts")) {
       if (!userdataDir) throw new Error("Offline evidence requires injected paths");
       return dataUrl(`export const getRuntimePaths=()=>({userdataDir:${JSON.stringify(userdataDir)},repoRoot:${JSON.stringify(process.env.QA_RUN_TMPDIR)}});`);

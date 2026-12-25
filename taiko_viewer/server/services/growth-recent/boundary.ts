@@ -18,7 +18,7 @@ export type RecentObservationWindow = {
  * charts are real progress, and the fact projection already leaves the
  * re-baselined charts out one by one.
  */
-export function chartBaselineRevisions(evidence: Pick<GrowthScoreEvidence, "snapshots" | "observations">): Set<string> {
+export function chartBaselineRevisions(evidence: { snapshots: Pick<GrowthScoreEvidence["snapshots"][number], "revision" | "excludedReason" | "chartExclusions">[]; observations: GrowthObservation[] }): Set<string> {
   const verdicts = new Map<string, boolean>();
   for (const snapshot of evidence.snapshots) {
     if (!snapshot.revision) continue;

@@ -12,7 +12,7 @@ const emptyRecent = (): RecentGrowthResponse => ({
 export const useRecentGrowth = (enabled: MaybeRefOrGetter<boolean>, userId: MaybeRefOrGetter<number | null>) => {
   const apiFetch = useViewerApiFetch();
   const homeGeneration = useState("account-home-generation", () => 0);
-  const { currentBinding } = useHomeState();
+  const { currentBinding, initialRecent } = useHomeState();
   const recent = ref<RecentGrowthResponse>(emptyRecent());
   const pending = ref(false);
   const error = shallowRef<unknown>(null);
@@ -31,7 +31,7 @@ export const useRecentGrowth = (enabled: MaybeRefOrGetter<boolean>, userId: Mayb
     if (inactive) { needsLoad = true; return false; }
     needsLoad = false;
     requestRefresh.cancelPending();
-    if (import.meta.server) { pending.value = Boolean(toValue(enabled) && toValue(userId)); return false; }
+    if (import.meta.server) { pending.value = !recent.value.profileId && Boolean(toValue(enabled) && toValue(userId)); return false; }
     const request = ++generation;
     if (!toValue(enabled) || !toValue(userId) || !currentBinding.value?.id) { recent.value = emptyRecent(); pending.value = false; error.value = null; return false; }
     pending.value = true;
@@ -78,14 +78,15 @@ export const useRecentGrowth = (enabled: MaybeRefOrGetter<boolean>, userId: Mayb
     generation++;
     needsLoad = true;
   }, () => load());
-  watch(identity, () => {
+  watch(identity, (_: string, previous?: string) => {
     generation++;
     identityGeneration++;
     acknowledgedToken = "";
     acknowledging.clear();
-    recent.value = emptyRecent();
+    const seed = previous === undefined && toValue(enabled) && toValue(userId) ? initialRecent?.value : undefined;
+    recent.value = seed && seed.profileId === String(currentBinding.value?.id) ? seed : emptyRecent();
     error.value = null;
-    void load();
+    if (!recent.value.profileId) void load();
   }, { immediate: true, flush: "sync" });
   onDeactivated(() => { inactive = true; needsLoad ||= pending.value; generation++; identityGeneration++; acknowledging.clear(); pending.value = false; });
   onActivated(() => { if (!inactive) return; inactive = false; if (needsLoad) requestRefresh(); });

@@ -69,6 +69,45 @@ export function computeGrowth(taikoId: string, mode: GrowthDataMode, modelRevisi
   return { result: pending, retained: false };
 }
 
+type OverviewBinding = NonNullable<Awaited<ReturnType<typeof getCurrentBindingRow>>>;
+type GoalSnapshot = Awaited<ReturnType<typeof readGoalSnapshot>>;
+type Catalog = Awaited<ReturnType<typeof getSongCatalog>>;
+
+export function recordMeasurement(userId: number, binding: OverviewBinding, snapshot: Pick<GoalSnapshot, 'capturedAt' | 'revision'>,
+  playerState: PlayerGrowthOverview['playerState'], rawDimensions: GrowthComputation['playerState']['dimensions']) {
+  const reader = getDomainScoreReader();
+  const measurementDay = growthCalendarDay(snapshot.capturedAt);
+  return readDailyAbilityArchive(reader, binding.taiko_id, userId, Number(binding.id), measurementDay, measurementDay)
+    // A read-time calculation must not replace a value already frozen by the
+    // snapshot writer/backfill, including accounts visiting Viewer first today.
+    .then(async archived => archived.length ? { created: false } : upsertGrowthMeasurement(productStore(), { userId, bindingId: Number(binding.id), scoreRevision: snapshot.revision, capturedAt: snapshot.capturedAt, modelRevision: await getGrowthModelRevision(), playerState, rawDimensions }))
+    .then(result => console.info("[growth-history] measurement upsert", { userId, bindingId: Number(binding.id), result: result.created ? "create" : "hit" }))
+    .catch(error => console.error("[growth-history] measurement persistence failed", { userId, bindingId: Number(binding.id), error: error instanceof Error ? error.message : String(error) }));
+}
+
+export async function overviewGoals(userId: number, bindingId: number, catalog?: Catalog) {
+  const activeGoal = await readActiveGoal(productStore(), userId, bindingId);
+  if (activeGoal) activeGoal.unavailable = !goalChartAvailable((catalog ?? await getSongCatalog()).find(s => Number(s.id) === activeGoal.songId), activeGoal.difficultyType);
+  const recentCompletedGoal = activeGoal ? null : await readRecentCompletedGoal(productStore(),userId,Number(bindingId));
+  return { activeGoal, recentCompletedGoal };
+}
+
+export function buildTodayPlan(snapshot: GoalSnapshot, catalog: Catalog, computed: GrowthComputation,
+  source: OverviewBinding['source'], playerState: PlayerGrowthOverview['playerState']) {
+  const { current } = snapshot;
+  const recommendations = computed.todayPlan.items;
+  const usedFallback = Boolean(computed.todayPlan.usedFallback);
+  const scoreMap = new Map((current.songs || []).map((song) => [chartKey(song), song]));
+  const items = recommendations.slice(0, 3).map((item: { songId: number; level: number; title: string; isUnplayed: boolean }) => {
+    const song = scoreMap.get(`${item.songId}:${item.level}`);
+    const catalogSong = catalog.find((entry) => Number(entry.id) === item.songId) || null;
+    const difficulty = resolveDifficultyPresentation(catalogSong, item.level);
+    if (!difficulty.difficultyType) return null;
+    return { goalOptions: goalOptions(goalBaseline(song, snapshot.revision, snapshot.capturedAt), source, goalChartAvailable(catalogSong || undefined, item.level)), songId: item.songId, difficultyType: difficulty.difficultyType, starLevel: difficulty.starLevel, title: item.title, isUnplayed: item.isUnplayed, targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null, reason: usedFallback ? "general-fallback" as const : "target-dimension" as const, currentBestScore: song ? scoreValue(song) || null : null, currentBestRank: song ? numberValue(song.best_score_rank) || null : null };
+  }).filter(Boolean) as GrowthPlanItem[];
+  return { items, usedFallback, targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null };
+}
+
 export const getPlayerGrowthOverview = async (userId: number, options: { loadScoreEvidence?: typeof loadGrowthScoreEvidence } = {}): Promise<PlayerGrowthOverview> => {
   const requestStartedAt = performance.now();
   const authStartedAt = performance.now();
@@ -110,13 +149,7 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     const computeWaitDurationMs = performance.now() - computeWaitStartedAt;
     const stateAggregationStartedAt = performance.now();
     const playerState = buildPlayerGrowthState(computed.playerState.dimensions, computed.playerState.sampleCount, mode, computed.playerState.overallRating);
-    const measurementDay = growthCalendarDay(snapshot.capturedAt);
-    const measurementPromise = readDailyAbilityArchive(reader, binding.taiko_id, userId, Number(binding.id), measurementDay, measurementDay)
-      // A read-time calculation must not replace a value already frozen by the
-      // snapshot writer/backfill, including accounts visiting Viewer first today.
-      .then(async archived => archived.length ? { created: false } : upsertGrowthMeasurement(productStore(), { userId, bindingId: Number(binding.id), scoreRevision: snapshot.revision, capturedAt: snapshot.capturedAt, modelRevision: await getGrowthModelRevision(), playerState, rawDimensions: computed.playerState.dimensions }))
-      .then(result => console.info("[growth-history] measurement upsert", { userId, bindingId: Number(binding.id), result: result.created ? "create" : "hit" }))
-      .catch(error => console.error("[growth-history] measurement persistence failed", { userId, bindingId: Number(binding.id), error: error instanceof Error ? error.message : String(error) }));
+    const measurementPromise = recordMeasurement(userId, binding, snapshot, playerState, computed.playerState.dimensions);
     const stateAggregationDurationMs = performance.now() - stateAggregationStartedAt;
     const stateDurationMs = stateAggregationDurationMs;
     const progressStartedAt = performance.now();
@@ -129,16 +162,8 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
       return progress;
     });
     const planStartedAt = performance.now();
-    const recommendations = computed.todayPlan.items;
-    const usedFallback = Boolean(computed.todayPlan.usedFallback);
-    const scoreMap = new Map((current.songs || []).map((song) => [chartKey(song), song]));
-    const items = recommendations.slice(0, 3).map((item: { songId: number; level: number; title: string; isUnplayed: boolean }) => {
-      const song = scoreMap.get(`${item.songId}:${item.level}`);
-      const catalogSong = catalog.find((entry) => Number(entry.id) === item.songId) || null;
-      const difficulty = resolveDifficultyPresentation(catalogSong, item.level);
-      if (!difficulty.difficultyType) return null;
-      return { goalOptions: goalOptions(goalBaseline(song, snapshot.revision, snapshot.capturedAt), binding.source, goalChartAvailable(catalogSong || undefined, item.level)), songId: item.songId, difficultyType: difficulty.difficultyType, starLevel: difficulty.starLevel, title: item.title, isUnplayed: item.isUnplayed, targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null, reason: usedFallback ? "general-fallback" as const : "target-dimension" as const, currentBestScore: song ? scoreValue(song) || null : null, currentBestRank: song ? numberValue(song.best_score_rank) || null : null };
-    }).filter(Boolean) as GrowthPlanItem[];
+    const todayPlan = buildTodayPlan(snapshot, catalog, computed, binding.source, playerState);
+    const { items, usedFallback } = todayPlan;
     const planDurationMs = performance.now() - planStartedAt;
     const dailyProgress = await dailyProgressPromise;
     await measurementPromise;
@@ -164,11 +189,9 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
       dataMode: mode,
       recommendationFallback: usedFallback
     });
-    const activeGoal = await readActiveGoal(productStore(), userId, binding.id);
-    if (activeGoal) activeGoal.unavailable = !goalChartAvailable(catalog.find(s => Number(s.id) === activeGoal.songId), activeGoal.difficultyType);
-    const recentCompletedGoal = activeGoal ? null : await readRecentCompletedGoal(productStore(),userId,Number(binding.id));
+    const { activeGoal, recentCompletedGoal } = await overviewGoals(userId, binding.id, catalog);
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
-    return { recentCompletedGoal, profileId: String(binding.id), scoreRevision: snapshot.revision, sourceGeneratedAt: snapshot.capturedAt, activeGoal, playerState, todayPlan: { targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null, items, usedFallback }, dailyProgress, dataStatus: { mode, timezone: TIMEZONE } };
+    return { recentCompletedGoal, profileId: String(binding.id), scoreRevision: snapshot.revision, sourceGeneratedAt: snapshot.capturedAt, activeGoal, playerState, todayPlan, dailyProgress, dataStatus: { mode, timezone: TIMEZONE } };
   });
 
 };

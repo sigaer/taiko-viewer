@@ -27,24 +27,59 @@ export function deriveProgressForRange(current: UserdataSong[], history: GrowthS
   return deriveProgressForCalendarDays(current, history, daysBetween(fromDay, toDay), title, currentRevision);
 }
 
-/** Replays the same canonical transitions as the range API without materializing intervening calendar days. */
+// History is reduced once to per-day chart touches and proven changes.
+// A PB on a different day can suppress a play-day crown/rank only when
+// that PB day is in the requested range. Keep this dependency until read.
+type Change = [GrowthEventFact['type'], number, number, string, string?];
+type Touch = { event: GrowthDailyEvent; changes: Change[] };
+export type ProgressLedger = {
+  state: Map<string, UserdataSong>;
+  observed: Map<string, string>;
+  bestScores: Map<string, number>;
+  everSeen: Set<string>;
+  unconfirmed: Set<string>;
+  blocked: Map<string, Set<string>>;
+  unknownDays: Set<string>;
+  days: Map<string, Map<string, Touch>>;
+  previousIdentity: string;
+  known: boolean;
+  full: boolean;
+  hasHistory: boolean;
+  through: number | null;
+};
+
+export function emptyLedger(): ProgressLedger {
+  return {
+    state: new Map(), observed: new Map(), bestScores: new Map(), everSeen: new Set(),
+    unconfirmed: new Set(), blocked: new Map(), unknownDays: new Set(), days: new Map(),
+    previousIdentity: '', known: false, full: false, hasHistory: false, through: null
+  };
+}
+
+function applyChange(chart: GrowthDailyEvent, [type, a, b, instant, unless]: Change, requested: Set<string>) {
+  if (unless && requested.has(unless)) return;
+  const old = chart.facts.find(f => f.type === type);
+  if (old) {
+    old.after = type === 'ng-reduced' ? Math.min(old.after!, b) : Math.max(old.after!, b);
+    old.delta = old.after! - old.before!;
+  } else chart.facts.push({ type, before: a, after: b, delta: b - a });
+  chart.importance = Math.max(chart.importance, importance[type]);
+  if (instant) chart.factOccurredAt![type] = instant;
+}
+
 export function deriveProgressForCalendarDays(current: UserdataSong[], history: GrowthSnapshot[], requestedDays: string[], title: (s: UserdataSong) => string, currentRevision = ''): GrowthDailyProgress[] {
+  const ledger = emptyLedger();
+  extendLedger(ledger, history, title, new Set(requestedDays));
+  return readLedger(ledger, current, requestedDays, title, currentRevision);
+}
+
+export function extendLedger(ledger: ProgressLedger, history: GrowthSnapshot[], title: (s: UserdataSong) => string, filter?: Set<string>) {
   const calendarDayFor = memoizeGrowthString(growthCalendarDay);
   const epochFor = memoizeGrowthString(epoch);
   const instantFor = memoizeGrowthString(normalizedInstant);
-  const calendarDays = [...new Set(requestedDays.filter(Boolean))].sort();
-  const requested = new Set(calendarDays);
-  const charts = new Map<string, GrowthDailyEvent>();
-  const chartsByDay = new Map<string, GrowthDailyEvent[]>();
-  const bestScores = new Map<string, number>();
-  let state = new Map<string, UserdataSong>();
-  let observed = new Map<string, string>();
-  const everSeen = new Set<string>();
-  const unconfirmed = new Set<string>();
-  const unconfirmedInstants = new Map<string, Set<string>>();
-  const unknownDays = new Set<string>();
-  let previousIdentity = '';
-  const inRange = (day: string) => requested.has(day);
+  const { bestScores, everSeen, unconfirmed, blocked: unconfirmedInstants, unknownDays } = ledger;
+  let { state, observed, previousIdentity } = ledger;
+  const inRange = (day: string) => !!day && (!filter || filter.has(day));
   const visit = (after: UserdataSong, before: UserdataSong | undefined, evidence: GrowthDailyEvent['evidence'], observedBefore: string | undefined, snapshot: GrowthSnapshot, songKey: string, snapshotInstant: string) => {
     const scoreDay = calendarDayFor(after.highscore_datetime);
     const playDay = calendarDayFor(after.update_datetime);
@@ -53,32 +88,24 @@ export function deriveProgressForCalendarDays(current: UserdataSong[], history: 
     const includePlay = inRange(playDay) && !blocked?.has(instantFor(after.update_datetime));
     if (!includeScore && !includePlay) return;
     const getChart = (day: string) => {
-      const mapKey = `${day}:${songKey}`;
-      const existing = charts.get(mapKey);
-      const chart = existing || { songId: after.song_no, level: after.level, title: title(after), evidence, occurredAt: String(after.update_datetime || after.highscore_datetime || ''), importance: 0, facts: [], evidenceRevision: snapshot.revision || snapshot.timestamp || undefined, observedAt: snapshotInstant || null, factOccurredAt: {} };
+      let byKey = ledger.days.get(day);
+      if (!byKey) ledger.days.set(day, byKey = new Map());
+      let touch = byKey.get(songKey);
+      if (!touch) {
+        touch = { event: chartEvent(after, title(after), evidence), changes: [] };
+        byKey.set(songKey, touch);
+      }
+      const chart = touch.event;
       chart.evidence = evidence;
       chart.evidenceRevision = snapshot.revision || snapshot.timestamp || chart.evidenceRevision;
       chart.observedAt = snapshotInstant || chart.observedAt;
-      if (!existing) {
-        charts.set(mapKey, chart);
-        const dayCharts = chartsByDay.get(day);
-        if (dayCharts) dayCharts.push(chart);
-        else chartsByDay.set(day, [chart]);
-      }
-      return chart;
+      return touch;
     };
     if (includeScore) getChart(scoreDay);
     if (includePlay && (!includeScore || playDay !== scoreDay)) getChart(playDay);
-    const add = (day: string, type: GrowthEventFact['type'], a: number | null, b: number | null, occurredAt: unknown, decreased = false) => {
+    const add = (day: string, type: GrowthEventFact['type'], a: number | null, b: number | null, occurredAt: unknown, decreased = false, unless?: string) => {
       if (a === null || b === null || (decreased ? b >= a : b <= a)) return;
-      const chart = getChart(day);
-      const old = chart.facts.find(f => f.type === type);
-      if (old) { old.after = decreased ? Math.min(old.after!, b) : Math.max(old.after!, b); old.delta = old.after! - old.before!; }
-      else chart.facts.push({ type, before: a, after: b, delta: b - a });
-      chart.importance = Math.max(chart.importance, importance[type]);
-      chart.evidence = evidence;
-      const instant = instantFor(occurredAt);
-      if (instant) chart.factOccurredAt![type] = instant;
+      getChart(day).changes.push([type, a, b, instantFor(occurredAt), unless]);
     };
     if (before) {
       let bestScoreCrown = false;
@@ -119,8 +146,8 @@ export function deriveProgressForCalendarDays(current: UserdataSong[], history: 
         && Number.isInteger(nextPlays) && nextPlays - previousPlays === 1;
       if (playTime && (singleNewPlay || calendarDayFor(before.update_datetime) === playDay || (calendarDayFor(observedBefore) === playDay && epochFor(observedBefore) < epochFor(after.update_datetime)))) {
         const a = crown(before), b = crown(after);
-        if (a !== null && b !== null && b > a && !bestScoreCrown) add(playDay, b === 2 ? 'df' : b === 1 ? 'fc' : 'clear-upgrade', a, b, after.update_datetime);
-        if (rankUp && !bestScoreRank) add(playDay, 'rank-upgrade', aRank, bRank, after.update_datetime);
+        if (a !== null && b !== null && b > a) add(playDay, b === 2 ? 'df' : b === 1 ? 'fc' : 'clear-upgrade', a, b, after.update_datetime, false, bestScoreCrown ? scoreDay : undefined);
+        if (rankUp) add(playDay, 'rank-upgrade', aRank, bRank, after.update_datetime, false, bestScoreRank ? scoreDay : undefined);
       }
     } else if (snapshotInstant && num(after.stage_cnt) === 1 && includePlay
       && instantFor(after.highscore_datetime) === instantFor(after.update_datetime)
@@ -140,7 +167,12 @@ export function deriveProgressForCalendarDays(current: UserdataSong[], history: 
   };
   const orderedHistory = history.every(snapshot => Number.isFinite(epochFor(snapshot.timestamp)))
     ? [...history].sort((a,b) => epochFor(a.timestamp) - epochFor(b.timestamp)) : history;
+  if (ledger.hasHistory && history.length && (ledger.through === null || history.some(s => !Number.isFinite(epochFor(s.timestamp)) || epochFor(s.timestamp) < ledger.through!))) return false;
   for (const snapshot of orderedHistory) {
+    ledger.through = (!ledger.hasHistory || ledger.through !== null) && Number.isFinite(epochFor(snapshot.timestamp)) ? epochFor(snapshot.timestamp) : null;
+    ledger.hasHistory = true;
+    ledger.full ||= snapshot.full;
+    ledger.known ||= snapshot.songs.some(row => !!(row.update_datetime || row.highscore_datetime));
     const snapshotInstant = instantFor(snapshot.timestamp);
     const identity = snapshot.identity || snapshot.source || '';
     const identityChanged = Boolean(previousIdentity && identity && previousIdentity !== identity);
@@ -196,16 +228,50 @@ export function deriveProgressForCalendarDays(current: UserdataSong[], history: 
     state = next;
     observed = nextObserved;
   }
-  // Current data proves attendance only; it is not an additional historical transition.
-  const currentSnapshot: GrowthSnapshot = { full: true, timestamp: '', songs: current, revision: currentRevision };
-  for (const song of current) if (!unconfirmed.has(key(song))) visit(song, undefined, 'full-snapshot', undefined, currentSnapshot, key(song), '');
-  const dataMode = history.some(s => s.full) ? 'FULL_HISTORY' : current.length || history.length ? 'SNAPSHOT_LIMITED' : 'INSUFFICIENT';
-  const known = current.some(s => s.update_datetime || s.highscore_datetime) || history.some(s => s.songs.some(row => row.update_datetime || row.highscore_datetime));
+  Object.assign(ledger, { state, observed, previousIdentity });
+  return true;
+}
+
+function chartEvent(after: UserdataSong, title: string, evidence: GrowthDailyEvent['evidence']): GrowthDailyEvent {
+  return { songId: after.song_no, level: after.level, title, evidence, occurredAt: String(after.update_datetime || after.highscore_datetime || ''), importance: 0, facts: [], observedAt: null, factOccurredAt: {} };
+}
+
+export function readLedger(ledger: ProgressLedger, current: UserdataSong[], requestedDays: string[], title: (s: UserdataSong) => string, currentRevision = ''): GrowthDailyProgress[] {
+  const calendarDays = [...new Set(requestedDays.filter(Boolean))].sort();
+  const requested = new Set(calendarDays);
+  const { unknownDays } = ledger;
+  const chartsByDay = new Map<string, Map<string, GrowthDailyEvent>>();
+  for (const day of calendarDays) {
+    const charts = new Map<string, GrowthDailyEvent>();
+    chartsByDay.set(day, charts);
+    for (const [songKey, touch] of ledger.days.get(day) || []) {
+      const chart = { ...touch.event, facts: [], factOccurredAt: {} } as GrowthDailyEvent;
+      for (const change of touch.changes) applyChange(chart, change, requested);
+      charts.set(songKey, chart);
+    }
+  }
+  // Current scores add attendance but never advance the persisted history.
+  const dayFor = memoizeGrowthString(growthCalendarDay);
+  for (const song of current) {
+    const songKey = key(song);
+    if (ledger.unconfirmed.has(songKey)) continue;
+    const blocked = ledger.blocked.get(songKey);
+    for (const value of [song.highscore_datetime, song.update_datetime]) {
+      const charts = chartsByDay.get(dayFor(value));
+      if (!charts || blocked?.has(normalizedInstant(value))) continue;
+      const chart = charts.get(songKey) || chartEvent(song, title(song), 'full-snapshot');
+      chart.evidence = 'full-snapshot';
+      chart.evidenceRevision = currentRevision || chart.evidenceRevision;
+      charts.set(songKey, chart);
+    }
+  }
+  const dataMode = ledger.full ? 'FULL_HISTORY' : current.length || ledger.hasHistory ? 'SNAPSHOT_LIMITED' : 'INSUFFICIENT';
+  const known = ledger.known || current.some(s => s.update_datetime || s.highscore_datetime);
   return calendarDays.map(calendarDay => {
-    const events = (chartsByDay.get(calendarDay) || []).map(chart => {
+    const events = [...chartsByDay.get(calendarDay)!.values()].map(chart => {
       if (!chart.facts.length) {
         chart.facts.push({ type: 'played', before: null, after: null, delta: null });
-        const instant = instantFor(chart.occurredAt);
+        const instant = normalizedInstant(chart.occurredAt);
         if (instant) chart.factOccurredAt!.played = instant;
       }
       chart.facts.sort((a, b) => importance[b.type] - importance[a.type] || a.type.localeCompare(b.type));
@@ -217,6 +283,10 @@ export function deriveProgressForCalendarDays(current: UserdataSong[], history: 
 
 export function deriveDailyProgress(current: UserdataSong[], history: GrowthSnapshot[], calendarDay: string, title: (s: UserdataSong) => string): GrowthDailyProgress {
   const derived = deriveProgressForRange(current, history, calendarDay, calendarDay, title)[0];
+  return dailyHighlights(derived);
+}
+
+export function dailyHighlights(derived: GrowthDailyProgress): GrowthDailyProgress {
   const events = derived.events.map(source => {
     const chart: GrowthDailyEvent = { ...source, facts: source.facts.map(fact => ({ ...fact })) };
     if (!chart.facts.length) chart.facts.push({ type: 'played', before: null, after: null, delta: null });

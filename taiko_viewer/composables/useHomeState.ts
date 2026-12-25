@@ -17,6 +17,8 @@ type HomeResolverSnapshot = {
   currentBinding: HomeBinding | null;
   hasScores: boolean | null;
   playerState: HomeStateResolution["playerState"];
+  overview?: HomeStateResolution["overview"];
+  recent?: HomeStateResolution["recent"];
   error: HomeResolverErrorInfo | null;
 };
 
@@ -42,6 +44,7 @@ export const useHomeState = () => {
   const revision = computed(() => JSON.stringify([accountUser.value?.id || null, bindingGeneration.value, homeGeneration.value, accountAuthError.value]));
   const identityRevision = () => JSON.stringify([accountUser.value?.id || null, bindingGeneration.value, accountAuthError.value]);
   const app = useNuxtApp();
+  const hydrate = import.meta.server || app.isHydrating;
   if (!requests.has(app)) requests.set(app, { generation: 0, attempt: 0, revision: revision.value, identityRevision: identityRevision(), pending: null });
   const runtime = requests.get(app)!;
   let disposed = false;
@@ -79,6 +82,8 @@ export const useHomeState = () => {
       currentBinding: resolution.currentBinding,
       hasScores: resolution.hasScores,
       playerState: resolution.playerState,
+      overview: resolution.overview,
+      recent: resolution.recent,
       error: null
     };
   };
@@ -152,6 +157,8 @@ export const useHomeState = () => {
     authenticated: computed(() => snapshot.value.authenticated),
     currentBinding: computed(() => snapshot.value.currentBinding),
     playerState: computed(() => snapshot.value.playerState),
+    initialOverview: computed(() => hydrate ? snapshot.value.overview : undefined),
+    initialRecent: computed(() => hydrate ? snapshot.value.recent : undefined),
     hasScores: computed(() => snapshot.value.hasScores),
     error: computed(() => snapshot.value.error),
     revision,

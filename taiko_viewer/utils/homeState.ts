@@ -1,4 +1,4 @@
-import type { PlayerGrowthState } from "~/types/player-growth";
+import type { PlayerGrowthState, PlayerGrowthOverview, RecentGrowthResponse } from "~/types/player-growth";
 
 export type HomeState =
   | "guest"
@@ -31,6 +31,8 @@ export type HomeScoresPayload = {
   profileId: string;
   hasScores: boolean;
   playerState: PlayerGrowthState | null;
+  overview?: PlayerGrowthOverview;
+  recent?: RecentGrowthResponse;
 };
 
 export type HomeStateResolution = {
@@ -39,6 +41,8 @@ export type HomeStateResolution = {
   currentBinding: HomeBinding | null;
   hasScores: boolean;
   playerState: PlayerGrowthState | null;
+  overview?: PlayerGrowthOverview;
+  recent?: RecentGrowthResponse;
 };
 
 export type HomeResolverErrorInfo = {
@@ -132,7 +136,9 @@ export const resolveHomeState = async (requests: HomeStateRequests): Promise<Hom
     authenticated: true,
     currentBinding,
     hasScores,
-    playerState: hasScores ? scores.playerState : null
+    playerState: hasScores ? scores.playerState : null,
+    ...(hasScores && scores.overview?.profileId === scores.profileId && { overview: scores.overview }),
+    ...(hasScores && scores.recent?.profileId === scores.profileId && { recent: scores.recent })
   };
 };
 
