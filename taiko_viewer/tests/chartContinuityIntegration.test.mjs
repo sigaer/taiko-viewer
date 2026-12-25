@@ -39,7 +39,7 @@ for(const cause of ['manual','counter-regression']) test(`affected chart require
     assert.ok(facts.some(f=>f.songId===2&&f.type==='score-pb'&&f.temporal.attributedDay==='2026-01-03'));
     const resumed=facts.find(f=>f.songId===1&&f.type==='score-pb'&&f.temporal.attributedDay==='2026-01-04');
     assert.equal(resumed.before,900300);assert.equal(resumed.after,900400);
-    assert.equal(resumed.evidence.provenance.factPolicyRevision,'observation-chart-continuity-v6');
+    assert.equal(resumed.evidence.provenance.factPolicyRevision,'observation-chart-continuity-v7');
   });
 });
 for(const change of [{writer_source:'hiroba'},{source_account:'other-synthetic'},{merge_topology:['other-synthetic']}]) test(`authoritative identity change remains global: ${JSON.stringify(change)}`,async()=>{
@@ -196,5 +196,20 @@ test('an authoritative source switch through deltas still requires a full baseli
     assert.equal(e.snapshots[3].excludedReason,'discontinuity-baseline');
     assert.equal(facts.some(f=>['2026-01-02','2026-01-03','2026-01-04'].includes(f.temporal.attributedDay)),false);
     assert.ok(facts.some(f=>f.type==='score-pb'&&f.temporal.attributedDay==='2026-01-05'));
+  });
+});
+
+test('a sync of only new charts contributes event days for Recent and crowns for Weekly', async () => {
+  const score = { ...row(12, 3), stage_cnt: 2, clear_cnt: 2, full_combo_cnt: 1, dondaful_combo_cnt: 0,
+    best_score_rank: 7, good_cnt: 99, ok_cnt: 1, ng_cnt: 0, combo_cnt: 100 };
+  await replay([
+    { songs: [] },
+    { full: false, songs: [], meta: { ts: '2026-01-03 09:15:00' } },
+    { full: false, songs: [score] }
+  ], (evidence, days, facts) => {
+    const latest = evidence.observations.at(-1);
+    assert.deepEqual(latest.eventDays, ['2026-01-03']);
+    assert.equal(days[2].uniqueCharts, 1);
+    assert.deepEqual(facts.filter(f => f.evidence.sourceRevision === latest.revision).map(f => f.type).sort(), ['fc', 'rank-upgrade']);
   });
 });

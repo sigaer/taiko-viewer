@@ -224,7 +224,9 @@ export async function readGrowthScoreEvidence(taikoId: string, resume?: {
               pendingChartBaselines.set(songKey, "counter-regression");
             }
           }
-          if (previous && changed) {
+          // A sync may consist entirely of newly played charts. Include their
+          // days so Recent can select the same proven crowns as Weekly.
+          if (changed && (previous || (previousIdentity && !excludedReason && !manual))) {
             const playDay = calendarDayFor(song.update_datetime), scoreDay = calendarDayFor(song.highscore_datetime);
             if (playDay) eventDaySet.add(playDay);
             if (scoreDay) eventDaySet.add(scoreDay);

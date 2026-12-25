@@ -42,6 +42,7 @@ export type ProgressLedger = {
   unknownDays: Set<string>;
   days: Map<string, Map<string, Touch>>;
   previousIdentity: string;
+  coveredAt: string;
   known: boolean;
   full: boolean;
   hasHistory: boolean;
@@ -52,7 +53,7 @@ export function emptyLedger(): ProgressLedger {
   return {
     state: new Map(), observed: new Map(), bestScores: new Map(), everSeen: new Set(),
     unconfirmed: new Set(), blocked: new Map(), unknownDays: new Set(), days: new Map(),
-    previousIdentity: '', known: false, full: false, hasHistory: false, through: null
+    previousIdentity: '', coveredAt: '', known: false, full: false, hasHistory: false, through: null
   };
 }
 
@@ -65,6 +66,38 @@ function applyChange(chart: GrowthDailyEvent, [type, a, b, instant, unless]: Cha
   } else chart.facts.push({ type, before: a, after: b, delta: b - a });
   chart.importance = Math.max(chart.importance, importance[type]);
   if (instant) chart.factOccurredAt![type] = instant;
+}
+
+// A full observation followed by trusted deltas establishes which charts
+// were absent at the previous sync. Even an empty delta advances that time.
+function firstChartProgress(song: UserdataSong, coveredAt: string, observedAt: string, play: string, score: string) {
+  const plays = num(song.stage_cnt);
+  if (!observedAt || !play || play > observedAt || !plays || !Number.isSafeInteger(plays)) return;
+  if (coveredAt && play <= coveredAt) return;
+  const single = plays === 1 && score === play;
+  if (!coveredAt && !single) return;
+  if (score && (score <= coveredAt || score > play)) return;
+
+  // When every play falls on one Shanghai day, the cumulative crown is
+  // conclusive even if a different attempt produced the best score.
+  const sameDay = coveredAt && growthCalendarDay(coveredAt) === growthCalendarDay(play);
+  const earned = crown(song);
+  const rank = num(song.best_score_rank);
+  const rankAt = score || (sameDay ? play : '');
+  let crownAt = '';
+  if (earned !== null && earned >= 0) {
+    const count = num(earned === 2 ? song.dondaful_combo_cnt : earned === 1 ? song.full_combo_cnt : song.clear_cnt);
+    if (count && Number.isSafeInteger(count) && count <= plays) {
+      if (sameDay) crownAt = play;
+      else if (score && count === 1) {
+        // Across midnight, only a dated result proving the crown can place it.
+        const total = judgments(song), combo = num(song.combo_cnt);
+        const complete = total !== null && total > 0 && num(song.ng_cnt) === 0 && (combo === null || combo === total);
+        if (earned === 0 ? single : complete && (earned !== 2 || num(song.ok_cnt) === 0)) crownAt = score;
+      }
+    }
+  }
+  return { earned, crownAt, rank, rankAt };
 }
 
 export function deriveProgressForCalendarDays(current: UserdataSong[], history: GrowthSnapshot[], requestedDays: string[], title: (s: UserdataSong) => string, currentRevision = ''): GrowthDailyProgress[] {
@@ -107,7 +140,8 @@ export function extendLedger(ledger: ProgressLedger, history: GrowthSnapshot[], 
       if (a === null || b === null || (decreased ? b >= a : b <= a)) return;
       getChart(day).changes.push([type, a, b, instantFor(occurredAt), unless]);
     };
-    if (before) {
+    const unplayed = before && num(before.stage_cnt) === 0 && crown(before) === -1 && !num(before.high_score);
+    if (before && !unplayed) {
       let bestScoreCrown = false;
       let bestScoreRank = false;
       const aRank = num(before.best_score_rank), bRank = num(after.best_score_rank);
@@ -144,25 +178,26 @@ export function extendLedger(ledger: ProgressLedger, history: GrowthSnapshot[], 
       const previousPlays = num(before.stage_cnt), nextPlays = num(after.stage_cnt);
       const singleNewPlay = previousPlays !== null && nextPlays !== null && Number.isInteger(previousPlays)
         && Number.isInteger(nextPlays) && nextPlays - previousPlays === 1;
-      if (playTime && (singleNewPlay || calendarDayFor(before.update_datetime) === playDay || (calendarDayFor(observedBefore) === playDay && epochFor(observedBefore) < epochFor(after.update_datetime)))) {
+      const syncedBeforePlay = ledger.coveredAt && calendarDayFor(ledger.coveredAt) === playDay
+        && ledger.coveredAt < instantFor(after.update_datetime) && instantFor(after.update_datetime) <= snapshotInstant;
+      if (playTime && (singleNewPlay || syncedBeforePlay || calendarDayFor(before.update_datetime) === playDay
+        || (calendarDayFor(observedBefore) === playDay && epochFor(observedBefore) < epochFor(after.update_datetime)))) {
         const a = crown(before), b = crown(after);
         if (a !== null && b !== null && b > a) add(playDay, b === 2 ? 'df' : b === 1 ? 'fc' : 'clear-upgrade', a, b, after.update_datetime, false, bestScoreCrown ? scoreDay : undefined);
         if (rankUp) add(playDay, 'rank-upgrade', aRank, bRank, after.update_datetime, false, bestScoreRank ? scoreDay : undefined);
       }
-    } else if (snapshotInstant && num(after.stage_cnt) === 1 && includePlay
-      && instantFor(after.highscore_datetime) === instantFor(after.update_datetime)
-      && epochFor(after.update_datetime) <= epochFor(snapshot.timestamp)) {
-      // One authoritative play proves its first crown without an invented
-      // previous score or a second synchronization just to create a baseline.
-      const firstCrown = crown(after), total = judgments(after);
-      const combo = num(after.combo_cnt);
-      const completeCombo = total !== null && total > 0 && num(after.ng_cnt) === 0 && (combo === null || combo === total);
-      if (firstCrown !== null && firstCrown >= 0 && (firstCrown === 0 || completeCombo)
-        && (firstCrown !== 2 || num(after.ok_cnt) === 0)) {
-        add(playDay, firstCrown === 2 ? 'df' : firstCrown === 1 ? 'fc' : 'clear-upgrade', -1, firstCrown, after.update_datetime);
+    } else {
+      const play = instantFor(after.update_datetime), score = instantFor(after.highscore_datetime);
+      const baseline = ledger.coveredAt || (unplayed ? instantFor(observedBefore) : '');
+      const first = firstChartProgress(after, baseline, snapshotInstant, play, score);
+      if (!first) return;
+      const { earned, crownAt, rank, rankAt } = first;
+      if (crownAt && earned !== null && (crownAt === play ? includePlay : includeScore)) {
+        add(crownAt === play ? playDay : scoreDay, earned === 2 ? 'df' : earned === 1 ? 'fc' : 'clear-upgrade', -1, earned, crownAt);
       }
-      const rank = num(after.best_score_rank);
-      if (rank !== null && Number.isInteger(rank) && rank >= 2 && rank <= 8) add(playDay, 'rank-upgrade', 1, rank, after.update_datetime);
+      if (rankAt && rank !== null && Number.isInteger(rank) && rank >= 2 && rank <= 8 && (rankAt === play ? includePlay : includeScore)) {
+        add(rankAt === play ? playDay : scoreDay, 'rank-upgrade', 1, rank, rankAt);
+      }
     }
   };
   const orderedHistory = history.every(snapshot => Number.isFinite(epochFor(snapshot.timestamp)))
@@ -225,6 +260,8 @@ export function extendLedger(ledger: ProgressLedger, history: GrowthSnapshot[], 
       unconfirmed.add(songKey);
     }
     if (snapshot.full) for (const songKey of state.keys()) if (!next.has(songKey)) unconfirmed.add(songKey);
+    const trusted = !discontinuity && (!snapshot.source || snapshot.source === 'wahlap' || snapshot.source === 'hiroba');
+    ledger.coveredAt = trusted && (snapshot.full || ledger.coveredAt) ? snapshotInstant : '';
     state = next;
     observed = nextObserved;
   }

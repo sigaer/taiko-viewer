@@ -1,7 +1,7 @@
 import { hasLegacyScoreEvidence } from '@sakura-taiko/contract';
 import { dailyHighlights, readLedger } from '~/utils/dailyProgress';
 import { buildPlayerGrowthState, growthCalendarDay } from '~/utils/playerGrowth';
-import { projectScoreFacts } from '~/utils/growthHistory';
+import { GROWTH_FACT_POLICY_REVISION, projectScoreFacts } from '~/utils/growthHistory';
 import type { PlayerGrowthOverview } from '~/types/player-growth';
 import { homeCheckpoint, saveHome, type HomeKey } from '../../infrastructure/da2/home-projection';
 import { recentCursor } from '../../infrastructure/da2/growth-recent';
@@ -21,7 +21,7 @@ import { advanceHistory, encodeCheckpoint } from './checkpoint';
 export type Binding = NonNullable<Awaited<ReturnType<typeof getCurrentBindingRow>>>;
 export async function homeVersion() {
   const { modelRevision, catalogRevision } = await growthModel();
-  const model = JSON.stringify([1, GROWTH_ALGORITHM_VERSION, GROWTH_RECENT_ALGORITHM_VERSION, modelRevision, catalogRevision]);
+  const model = JSON.stringify([1, GROWTH_FACT_POLICY_REVISION, GROWTH_ALGORITHM_VERSION, GROWTH_RECENT_ALGORITHM_VERSION, modelRevision, catalogRevision]);
   return { model, modelRevision, day: growthCalendarDay(new Date()) };
 }
 export type BuildKey = HomeKey & { modelRevision: string; stamp: string };
