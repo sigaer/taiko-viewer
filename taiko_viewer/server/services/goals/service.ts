@@ -2,6 +2,7 @@ import { chartLocked } from './store.ts';
 import { createError } from 'h3';
 import { getCurrentBindingRow } from '../../internal/account/shared';
 import { productStore } from '../../utils/account-db';
+import { readOverview, projectionFailure } from '../home-projection/service';
 import { getPlayerGrowthOverview } from '../account/growth';
 import { getSongCatalog } from '../content/songs';
 import { goalBaseline, goalOptions, goalTarget, goalChartAvailable } from '../../../utils/playerGoal';
@@ -37,7 +38,7 @@ export async function writePlayerGoal(userId: number, body: Record<string, unkno
       return {activeGoal,profileId:String(binding.id)};
     }
     if (body.source !== undefined || body.recommendationToken !== undefined) throw createError({statusCode:400,statusMessage:'invalid-goal-source'});
-    const overview = await getPlayerGrowthOverview(userId);
+    const overview = await readOverview(userId).catch(projectionFailure) ?? await getPlayerGrowthOverview(userId);
     if (overview.profileId !== body.profileId) throw new GoalConflict('profile-changed');
     const index = overview.todayPlan.items.findIndex(item => item.songId === body.songId && item.difficultyType === body.difficultyType);
 

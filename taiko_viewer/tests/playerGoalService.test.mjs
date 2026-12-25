@@ -10,6 +10,7 @@ test('server authority: source, options, stale state, identity, and immutable ba
  await assert.rejects(write(1,{...input,songId:999}),e=>e.statusCode===409);
  await assert.rejects(write(1,{...input,goalType:'accuracy'}),e=>e.statusCode===400);
  await assert.rejects(write(1,{...input,scoreRevision:'old'}),e=>e.statusCode===409);
+ state.projected=true;
  for(const type of ['score-pb','ng-reduced','clear','fc','df','rank-upgrade']){
  const r=await write(1,{...input,goalType:type});assert.equal(r.activeGoal.goalType,type);assert.equal(r.activeGoal.source,'today-plan');assert.equal(r.activeGoal.sourceBasis,'accuracy_power');assert.equal(r.activeGoal.sourceRank,1);assert.equal(r.activeGoal.baseline.highScore,900000);assert.equal(r.activeGoal.baselineVersion,1);
  await write(1,{profileId:'1',expectedActiveGoalId:r.activeGoal.id},true);

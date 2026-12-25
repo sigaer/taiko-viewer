@@ -16,15 +16,25 @@ import { chartBaselineRevisions, selectRecentObservationWindow } from '../growth
 import { RECENT_SCORE_TYPES } from '../growth-recent/service';
 import { GROWTH_ALGORITHM_VERSION } from '../growth-history/constants';
 import { GROWTH_RECENT_ALGORITHM_VERSION } from '../growth-recent/store';
-import { advanceHistory, encodeCheckpoint } from './checkpoint';
+import { advanceHistory, encodeCheckpoint, reportState, type ReportState } from './checkpoint';
 
 export type Binding = NonNullable<Awaited<ReturnType<typeof getCurrentBindingRow>>>;
 export async function homeVersion() {
   const { modelRevision, catalogRevision } = await growthModel();
-  const model = JSON.stringify([1, GROWTH_FACT_POLICY_REVISION, GROWTH_ALGORITHM_VERSION, GROWTH_RECENT_ALGORITHM_VERSION, modelRevision, catalogRevision]);
+  const model = JSON.stringify([2, GROWTH_FACT_POLICY_REVISION, GROWTH_ALGORITHM_VERSION, GROWTH_RECENT_ALGORITHM_VERSION, modelRevision, catalogRevision]);
   return { model, modelRevision, day: growthCalendarDay(new Date()) };
 }
 export type BuildKey = HomeKey & { modelRevision: string; stamp: string };
+
+export function projectRecent(user: number, binding: Binding, state: ReportState, cursor: Awaited<ReturnType<typeof recentCursor>>) {
+  const window = selectRecentObservationWindow(binding.source === 'manual' ? [] : state.observations, cursor, chartBaselineRevisions(state));
+  const revisions = new Set(window.selected.flatMap(o => o.contentRevision ? [o.revision, o.contentRevision] : [o.revision]));
+  const days = window.selected.flatMap(o => o.eventDays);
+  const facts = days.length ? projectScoreFacts(user, binding.id, readLedger(state.ledger, state.attendance, days, song => song.song_name!))
+      .filter(f => RECENT_SCORE_TYPES.has(f.type) && !!f.evidence.sourceRevision && revisions.has(f.evidence.sourceRevision)) : [];
+  return { current: window.current, recovered: window.recovered, required: window.acknowledgeRequired,
+    token: cursor?.token ?? null, algorithm: cursor?.algorithmVersion ?? null, revisions: [...revisions], facts };
+}
 
 async function build(key: BuildKey, binding: Binding) {
   const started = performance.now();
@@ -51,17 +61,12 @@ async function build(key: BuildKey, binding: Binding) {
       dailyProgress: dailyHighlights(readLedger(state.ledger, songs, [day], title)[0]!),
       dataStatus: { mode, timezone: 'Asia/Shanghai' }
     } satisfies PlayerGrowthOverview;
-    const window = selectRecentObservationWindow(binding.source === 'manual' ? [] : state.observations, cursor, chartBaselineRevisions(state));
-    const revisions = new Set(window.selected.flatMap(o => o.contentRevision ? [o.revision, o.contentRevision] : [o.revision]));
-    const days = window.selected.flatMap(o => o.eventDays);
-    const facts = days.length ? projectScoreFacts(user, binding.id, readLedger(state.ledger, songs, days, title))
-      .filter(f => RECENT_SCORE_TYPES.has(f.type) && !!f.evidence.sourceRevision && revisions.has(f.evidence.sourceRevision)) : [];
+    const report = reportState(state, songs, title);
     const summary = {
       hasScores: songs.some(hasLegacyScoreEvidence), overview, dimensions,
-      recent: { current: window.current, recovered: window.recovered, required: window.acknowledgeRequired,
-        token: cursor?.token ?? null, algorithm: cursor?.algorithmVersion ?? null, revisions: [...revisions], facts }
+      recent: projectRecent(user, binding, report, cursor)
     };
-    const checkpoint = await encodeCheckpoint(state);
+    const checkpoint = await encodeCheckpoint(report);
     const final = await homeVersion();
     if (final.model !== key.model || final.day !== day || !await saveHome(key, stamp, summary, checkpoint)) return null;
     console.info('[home] built', { filesRead, total: state.snapshots.length, bytes: checkpoint.length, ms: Math.round(performance.now()-started) });

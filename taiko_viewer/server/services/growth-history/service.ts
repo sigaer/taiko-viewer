@@ -8,7 +8,8 @@ import { productStore } from "~/server/utils/account-db";
 import { getCurrentBindingRow } from "~/server/internal/account/shared";
 import { readGoalSnapshot } from "~/server/services/goals/snapshot";
 import { getSongCatalog } from "~/server/services/content/songs";
-import { deriveProgressForRange } from "~/utils/dailyProgress";
+import type { GrowthReport, readReport } from "../home-projection/service";
+import { daysBetween, readLedger, deriveProgressForRange } from "~/utils/dailyProgress";
 import { projectScoreFacts, sortGrowthFacts } from "~/utils/growthHistory";
 import { growthCalendarDay } from "~/utils/playerGrowth";
 import { canonicalGrowthProjection } from "~/utils/canonicalGrowth.ts";
@@ -19,7 +20,8 @@ import { readDailyAbilityArchive, mergeWeeklyAbilityMeasurements } from "./daily
 import { GROWTH_HISTORY_TIMEZONE } from "./constants";
 import { GROWTH_HISTORY_MAX_DAYS, type GrowthHistoryRange } from "./range";
 
-const scoreCoverage = (manual: boolean, fromDay: string, evidence: Awaited<ReturnType<typeof loadGrowthScoreEvidence>>): GrowthCoverageState => {
+type CoverageEvidence = Pick<GrowthReport["state"], "snapshots" | "fromDay" | "toDay" | "truncated"> & { invalidFiles: number };
+const scoreCoverage = (manual: boolean, fromDay: string, evidence: CoverageEvidence): GrowthCoverageState => {
   if (manual || !evidence.snapshots.length) return "unknown";
   if (evidence.truncated) return "truncated";
   const baseline = evidence.snapshots.some(snapshot => {
@@ -29,7 +31,28 @@ const scoreCoverage = (manual: boolean, fromDay: string, evidence: Awaited<Retur
   return baseline && evidence.invalidFiles === 0 ? "complete" : "partial";
 };
 
-export async function getGrowthHistory(userId: number, range: GrowthHistoryRange, options: { includeMeasurements?: boolean; includeDailyAbilityArchive?: boolean; loadScoreEvidence?: typeof loadGrowthScoreEvidence } = {}): Promise<GrowthHistoryResponse> {
+type HistoryOptions = {
+  includeMeasurements?: boolean;
+  includeDailyAbilityArchive?: boolean;
+  loadScoreEvidence?: typeof loadGrowthScoreEvidence;
+  projection?: GrowthReport | null;
+  readProjection?: typeof readReport;
+};
+
+async function scoreDays(source: string, range: GrowthHistoryRange, load: typeof loadGrowthScoreEvidence, report?: GrowthReport | null) {
+  if (report) {
+    const { ledger, attendance, snapshots, truncated, fromDay, toDay } = report.state;
+    const days = readLedger(ledger, attendance, daysBetween(range.from, range.to), song => song.song_name!, report.overview.scoreRevision);
+    return { days, evidence: { snapshots, truncated, fromDay, toDay, filesRead: 0, invalidFiles: 0 } };
+  }
+  const [evidence, current, catalog] = await Promise.all([load(source), readGoalSnapshot(source), getSongCatalog()]);
+  const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
+  const days = deriveProgressForRange(current.current.songs || [], evidence.snapshots, range.from, range.to,
+    song => titles.get(Number(song.song_no)) || song.song_name || `#${song.song_no}`, current.revision);
+  return { days, evidence };
+}
+
+export async function getGrowthHistory(userId: number, range: GrowthHistoryRange, options: HistoryOptions = {}): Promise<GrowthHistoryResponse> {
   const startedAt = performance.now();
   const binding = await getCurrentBindingRow(userId);
   if (!binding) throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
@@ -40,26 +63,27 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
     // A bound source that has never synced has no score object: both the history
     // version and the current read would throw ENOENT. Answer like Overview does.
     if (!manual && !await getDomainScoreReader().currentExists(binding.taiko_id)) throw createError({ statusCode: 404, statusMessage: "未找到本地成绩数据，请先在「多端同步」更新数据" });
+    const projection = options.readProjection ? await options.readProjection(userId, binding, "history") : options.projection;
+    if (projection) {
+      if (projection.user !== userId) throw createError({ statusCode: 409, statusMessage: "profile-changed" });
+      assertBindingIdentity(expected, projection.binding);
+    }
     const db = productStore();
     const measurementPromise = options.includeMeasurements === false
       ? Promise.resolve([])
       : Promise.all([
         readGrowthMeasurements(db, userId, Number(binding.id), range.fromUtc, range.toExclusiveUtc),
         options.includeDailyAbilityArchive
-          ? readDailyAbilityArchive(getDomainScoreReader(), binding.taiko_id, userId, Number(binding.id), range.from, range.to).catch(error => {
-            throw error;
-          })
+          ? readDailyAbilityArchive(getDomainScoreReader(), binding.taiko_id, userId, Number(binding.id), range.from, range.to)
           : Promise.resolve([])
       ]).then(([stored, archive]) => options.includeDailyAbilityArchive
         ? mergeWeeklyAbilityMeasurements(stored, archive, growthCalendarDay(new Date())) : stored);
     const goalPromise = loadGoalFacts(db, userId, Number(binding.id), range.fromUtc, range.toExclusiveUtc);
-    const evidencePromise = manual ? Promise.resolve({ snapshots: [], totalFiles: 0, filesRead: 0, invalidFiles: 0, truncated: false, fromDay: null, toDay: null }) : (options.loadScoreEvidence || loadGrowthScoreEvidence)(binding.taiko_id);
-    const currentPromise = manual ? Promise.resolve(null) : readGoalSnapshot(binding.taiko_id).catch(error => { throw error; });
-    const catalogPromise = manual ? Promise.resolve([]) : getSongCatalog();
-    const [measurements, goalFacts, evidence, current, catalog] = await Promise.all([measurementPromise, goalPromise, evidencePromise, currentPromise, catalogPromise]);
-    const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
     const replayStartedAt = performance.now();
-    const days = current ? deriveProgressForRange(current.current.songs || [], evidence.snapshots, range.from, range.to, song => titles.get(Number(song.song_no)) || song.song_name || `#${song.song_no}`, current.revision) : [];
+    const scores = manual
+      ? { days: [], evidence: { snapshots: [], filesRead: 0, invalidFiles: 0, truncated: false, fromDay: null, toDay: null } }
+      : scoreDays(binding.taiko_id, range, options.loadScoreEvidence || loadGrowthScoreEvidence, projection);
+    const [measurements, goalFacts, { days, evidence }] = await Promise.all([measurementPromise, goalPromise, scores]);
     const scoreFacts = manual ? [] : projectScoreFacts(userId, Number(binding.id), days);
     const { facts } = canonicalGrowthProjection(String(userId), String(binding.id), sortGrowthFacts([...scoreFacts, ...goalFacts]));
     const coverage = {
@@ -71,11 +95,11 @@ export async function getGrowthHistory(userId: number, range: GrowthHistoryRange
       measurementState: measurements.length ? "partial" as const : "unknown" as const
     };
     console.info("[growth-history] replay", {
-      ...(({})),
+      via: manual ? "manual" : projection ? "projection" : "replay",
       rangeDays: range.days,
       durationMs: Math.round(performance.now() - replayStartedAt),
       totalDurationMs: Math.round(performance.now() - startedAt),
-      snapshotsRead: evidence.snapshots.length,
+      snapshotsRead: projection ? 0 : evidence.snapshots.length,
       filesRead: evidence.filesRead,
       factsEmitted: facts.length,
       measurementsReturned: measurements.length,

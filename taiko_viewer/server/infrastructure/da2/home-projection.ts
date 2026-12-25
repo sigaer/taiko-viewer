@@ -3,14 +3,15 @@ import { withPlayer } from './player.ts';
 
 export type HomeKey = { user: number; binding: number; model: string; day: string };
 
-export function homeRow<T>({ user, binding, model, day }: HomeKey) {
+export function homeRow<T>({ user, binding, model, day }: HomeKey, includeCheckpoint = false) {
   return transaction('product', async (sql, run) => {
     const [row] = await sql`WITH head AS MATERIALIZED (
       SELECT score.viewer_home_stamp(${run},${user},${binding}) AS stamp)
-      SELECT h.stamp,p.summary FROM head h LEFT JOIN product.web_home_projection p
+      SELECT h.stamp,p.summary,CASE WHEN ${includeCheckpoint} THEN p.checkpoint END AS checkpoint
+      FROM head h LEFT JOIN product.web_home_projection p
       ON p.run_id=${run} AND p.binding_id=${binding} AND p.user_id=${user}
         AND p.stamp=h.stamp AND p.model=${model} AND p.day=${day}`;
-    return { stamp: row.stamp as string | null, summary: row.summary as T | null };
+    return { stamp: row.stamp as string | null, summary: row.summary as T | null, checkpoint: row.checkpoint as Buffer | null };
   });
 }
 

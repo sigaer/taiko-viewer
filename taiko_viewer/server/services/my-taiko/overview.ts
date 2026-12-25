@@ -13,6 +13,7 @@ import {currentScoreScope} from '../taiko-domain/publication';
 import {readGoalSnapshot} from '../goals/snapshot';
 import {readActiveGoal} from '../goals/store';
 import {goalChartAvailable} from '../../../utils/playerGoal';
+import {readReport} from '../home-projection/service';
 import {getGrowthHistory} from '../growth-history/service';
 import {createGrowthScoreEvidenceRequest} from '../growth-history/evidence';
 import {resolveGrowthHistoryRange} from '../growth-history/range';
@@ -79,7 +80,7 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
      if(score.clear===true)summary.cleared++;if(score.clear===null)summary.clearUnknown++;
     }
     const growth=await getGrowthHistory(user.id,resolveGrowthHistoryRange({days:90}),{
-     includeMeasurements:false,loadScoreEvidence:createGrowthScoreEvidenceRequest(binding.taiko_id)
+     includeMeasurements:false,projection:await readReport(user.id,binding,'check'),loadScoreEvidence:createGrowthScoreEvidenceRequest(binding.taiko_id)
     });
     const activeGoal=await readActiveGoal(productStore(),user.id,Number(binding.id));
     if((await catalog()).revision!==sourceCatalog.revision||hash(await getSongCatalog())!==hash(legacy))throw fail(409,'catalog-changed');

@@ -6,43 +6,59 @@ import { currentPoint } from '../../infrastructure/da2/measurements';
 import { assertBindingIdentity } from '../../internal/account/binding-identity';
 import { getCurrentBindingRow } from '../../internal/account/shared';
 import { GROWTH_ALGORITHM_VERSION, GROWTH_MEASUREMENT_VERSION } from '../growth-history/constants';
+import { matchesPublication } from '../growth-history/evidence';
 import { loadGoalFacts } from '../growth-history/goals';
 import { mergeRecentFacts, RECENT_FACT_LIMIT } from '../growth-recent/service';
 import { GROWTH_RECENT_ALGORITHM_VERSION } from '../growth-recent/store';
 import { overviewGoals, recordMeasurement } from '../account/growth';
-import { withDomainScoreRead } from '../taiko-domain/publication';
+import { scorePublication, withDomainScoreRead } from '../taiko-domain/publication';
 import { readGoalSnapshot } from '../goals/snapshot';
-import { buildOnce, homeVersion, type Binding, type BuildKey, type Projection } from './build';
+import { restore } from './checkpoint';
+import { buildOnce, homeVersion, projectRecent, type Binding, type BuildKey, type Projection } from './build';
 
 export function projectionFailure(error: unknown) {
   console.warn('[home] projection unavailable', error instanceof Error ? error.name : 'unknown');
   return null;
 }
 
-export async function projectedHome(user: number, mode: 'summary' | 'read' | 'worker' | 'check') {
+export async function projectedHome(user: number, mode: 'summary' | 'read' | 'worker' | 'check', includeCheckpoint = false) {
   const [binding, version] = await Promise.all([getCurrentBindingRow(user), homeVersion()]);
   if (!binding) return null;
   const key = { user, binding: binding.id, ...version };
-  const { stamp, summary } = await homeRow<Projection>(key);
+  const { stamp, summary, checkpoint } = await homeRow<Projection>(key, includeCheckpoint);
   if (!stamp) return null;
-  if (summary) return { binding, key: { ...key, stamp }, summary };
+  if (summary) return { binding, key: { ...key, stamp }, summary, checkpoint };
   if (mode === 'check') return null;
   const pending = buildOnce({ ...key, stamp }, binding);
   // Never hold the document for the first import of an account.
   if (mode === 'summary') { void pending.catch(projectionFailure); return null; }
   const result = await pending;
-  return result && { binding, key: { ...key, stamp }, summary: result };
+  if (!result) return null;
+  if (!includeCheckpoint) return { binding, key: { ...key, stamp }, summary: result, checkpoint: null };
+  // Recheck the publication after joining a concurrent builder. Never pair
+  // the previous summary with the bytes from a newer publication.
+  const saved = await homeRow<Projection>(key, true);
+  return saved.stamp === stamp && saved.summary
+    ? { binding, key: { ...key, stamp }, summary: saved.summary, checkpoint: saved.checkpoint } : null;
 }
 
 type Home = NonNullable<Awaited<ReturnType<typeof projectedHome>>>;
 
-async function recentFacts({ key: { user, binding }, binding: profile, summary: { recent } }: Home): Promise<RecentGrowthResponse | undefined> {
+async function recentFacts({ key, binding: profile, summary }: Home): Promise<RecentGrowthResponse | undefined> {
+  const { user, binding } = key;
+  let { recent } = summary;
   const cursor = profile.source === 'manual' ? null : await recentCursor(user, binding);
   const { current } = recent;
   const caughtUp = current && cursor?.token === current.token && cursor.algorithmVersion === GROWTH_RECENT_ALGORITHM_VERSION;
   // An acknowledgement normally advances straight to the saved boundary.
   // If a different tab acknowledged an intermediate sync, recompute its window.
-  if (current && !caughtUp && ((cursor?.token ?? null) !== recent.token || (cursor?.algorithmVersion ?? null) !== recent.algorithm)) return;
+  if (current && !caughtUp && ((cursor?.token ?? null) !== recent.token || (cursor?.algorithmVersion ?? null) !== recent.algorithm)) {
+    const row = await homeRow<Projection>(key, true);
+    if (row.stamp !== key.stamp || !row.checkpoint) return;
+    const state = await restore(row.checkpoint);
+    if (!state) return;
+    recent = projectRecent(user, profile, state, cursor);
+  }
   const required = !!current && !caughtUp && recent.required;
   const facts = required ? mergeRecentFacts(user, binding, recent.facts,
     await loadGoalFacts(productStore(), user, binding, '1970-01-01T00:00:00.000Z', '2100-01-01T00:00:00.000Z'),
@@ -64,11 +80,27 @@ async function onVisit(key: BuildKey, binding: Binding, summary: Projection) {
   if (await currentPoint(user, binding.id, scoreRevision, modelRevision, GROWTH_MEASUREMENT_VERSION, GROWTH_ALGORITHM_VERSION)) return;
   await withDomainScoreRead(binding.taiko_id, async () => {
     assertBindingIdentity(binding, await getCurrentBindingRow(user));
-    const snapshot = await readGoalSnapshot(binding.taiko_id);
+    const current = scorePublication(binding.taiko_id)?.files.current;
+    const snapshot = current ? { revision: current.sha256, capturedAt: new Date().toISOString() } : await readGoalSnapshot(binding.taiko_id);
     if (snapshot.revision === scoreRevision && (await homeVersion()).model === key.model)
       await recordMeasurement(user, binding, snapshot, playerState, summary.dimensions);
   });
 }
+
+// Invoked inside the report's score lease. Read-only consumers such as
+// My Taiko may use existing history but must never trigger a write.
+export async function readReport(user: number, binding: Binding, mode: 'visit' | 'history' | 'check') {
+  if (binding.source === 'manual' || !scorePublication(binding.taiko_id)) return null;
+  const home = await projectedHome(user, mode === 'check' ? 'check' : 'read', true).catch(projectionFailure);
+  if (!home?.checkpoint) return null;
+  assertBindingIdentity(binding, home.binding);
+  const state = await restore(home.checkpoint);
+  if (!state || !matchesPublication(binding.taiko_id, home.summary.overview.scoreRevision, state.cursor, state.truncated)) return null;
+  if (mode === 'visit') await onVisit(home.key, home.binding, home.summary).catch(projectionFailure);
+  return { user, binding: home.binding, overview: home.summary.overview, state };
+}
+
+export type GrowthReport = NonNullable<Awaited<ReturnType<typeof readReport>>>;
 
 export async function readOverview(user: number) {
   const home = await projectedHome(user, 'read');

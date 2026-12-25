@@ -22,9 +22,11 @@ test("Weekly service reads Overview and History through one score lease and one 
   const source = await readFile(new URL("../server/services/growth-weekly/service.ts", import.meta.url), "utf8");
   assert.equal((source.match(/withDomainScoreRead\(/g) || []).length, 1);
   assert.equal((source.match(/createGrowthScoreEvidenceRequest\(/g) || []).length, 1);
+  assert.match(source, /await readReport\(userId, binding, "visit"\)/);
+  assert.match(source, /projection\?\.overview \?\? await getPlayerGrowthOverview/);
   // Both reads must receive the request-local loader, otherwise History replays the files again.
   assert.match(source, /getPlayerGrowthOverview\(userId, \{ loadScoreEvidence \}\)/);
-  assert.match(source, /getGrowthHistory\(userId, window, \{ includeDailyAbilityArchive: true, loadScoreEvidence \}\)/);
+  assert.match(source, /getGrowthHistory\(userId, window, \{ includeDailyAbilityArchive: true, loadScoreEvidence, projection \}\)/);
   // Sources without a publication manifest keep the plain loader.
   assert.match(source, /scorePublication\(binding\.taiko_id\)\s*\? createGrowthScoreEvidenceRequest\(binding\.taiko_id\)\s*: loadGrowthScoreEvidence/);
   // Overview still runs first: it records today's measurement before History reads the week.

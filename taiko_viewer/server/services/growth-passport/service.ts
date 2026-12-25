@@ -6,6 +6,7 @@ import { performance } from "node:perf_hooks";
 import { createError } from "h3";
 import { productStore } from "../../utils/account-db.ts";
 import { getCurrentBindingRow } from "../../internal/account/shared.ts";
+import { readReport } from "../home-projection/service.ts";
 import { getPlayerGrowthOverview } from "../account/growth.ts";
 import { getGrowthHistory } from "../growth-history/service.ts";
 import { createGrowthScoreEvidenceRequest, loadGrowthScoreEvidence } from "../growth-history/evidence.ts";
@@ -28,7 +29,8 @@ export async function getSkillPassport(userId: number, range: SkillPassportRange
       : loadGrowthScoreEvidence;
 
     const overviewStartedAt = performance.now();
-    const overview = await getPlayerGrowthOverview(userId, { loadScoreEvidence }).catch(error => {
+    const projection = options.shareScoreEvidence === false ? null : await readReport(userId, initialBinding, "visit");
+    const overview = projection?.overview ?? await getPlayerGrowthOverview(userId, { loadScoreEvidence }).catch(error => {
       if (error instanceof PublicationUnavailableError) throw error;
       console.info("[growth-passport] current Growth unavailable", { error: error instanceof Error ? error.message : String(error) });
       return null;
@@ -50,7 +52,7 @@ export async function getSkillPassport(userId: number, range: SkillPassportRange
       return result;
     });
     const historyStartedAt = performance.now();
-    const historyPromise = getGrowthHistory(userId, passportHistoryRange(range), { includeMeasurements: false, loadScoreEvidence }).then(result => {
+    const historyPromise = getGrowthHistory(userId, passportHistoryRange(range), { includeMeasurements: false, loadScoreEvidence, projection }).then(result => {
       recentHistoryMs = performance.now() - historyStartedAt;
       return result;
     });
@@ -77,6 +79,7 @@ export async function getSkillPassport(userId: number, range: SkillPassportRange
       dailySamplingMs: Math.round(composeTiming.dailySamplingMs),
       segmentBuildMs: Math.round(composeTiming.segmentBuildMs),
       milestoneComposeMs: Math.round(composeTiming.milestoneComposeMs),
+      via: projection ? "projection" : "replay",
       overviewDurationMs: Math.round(overviewDurationMs),
       totalDurationMs: Math.round(performance.now() - startedAt),
       measurementRows: measurements.length,

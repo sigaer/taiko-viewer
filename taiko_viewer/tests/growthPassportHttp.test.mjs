@@ -19,6 +19,8 @@ test("Passport service uses persisted measurements, one canonical History call a
   assert.equal((service.match(/readDailyGrowthMeasurements\(/g) || []).length, 1);
   assert.doesNotMatch(service, /runGrowthPythonJson|web_skill_passport|CREATE TABLE|ALTER TABLE/);
   assert.match(service, /profile-changed/);
+  assert.match(service, /await readReport\(userId, initialBinding, "visit"\)/);
+  assert.match(service, /includeMeasurements: false, loadScoreEvidence, projection/);
 });
 
 test("Passport page is localized, separated single-series charts, accessible and connected to Weekly/Home/My", async () => {

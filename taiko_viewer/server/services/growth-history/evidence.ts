@@ -106,6 +106,23 @@ export type EvidenceCursor = {
   needsAuthoritativeBaseline: boolean;
 };
 
+function historyWindow(files: string[]) {
+  const allNames = files.filter(name => name.startsWith("data_") && name.endsWith(".json"));
+  allNames.sort((left, right) => fileOrder(left).localeCompare(fileOrder(right)));
+  return { allNames, window: allNames.slice(-GROWTH_HISTORY_FILE_LIMIT) };
+}
+
+// A score lease may have opened just before a new publication reached SQL.
+// Verify both the current bytes and the ordered history, including repairs.
+export function matchesPublication(source: string, revision: string, cursor: EvidenceCursor, truncated: boolean) {
+  const files = scorePublication(source)?.files;
+  if (!files || files.current?.sha256 !== revision) return false;
+  const names = Object.keys(files).filter(key => key.startsWith("history/")).map(key => key.slice(8));
+  const { allNames, window } = historyWindow(names);
+  return (allNames.length > window.length) === truncated && window.length === cursor.versions.length &&
+    window.every((name, i) => cursor.versions[i] === name + ":" + files["history/" + name].sha256);
+}
+
 export async function readGrowthScoreEvidence(taikoId: string, resume?: {
   previous?: EvidenceCursor;
   save: (next: EvidenceCursor, appended: boolean) => void;
@@ -113,10 +130,7 @@ export async function readGrowthScoreEvidence(taikoId: string, resume?: {
   return withDomainScoreRead(taikoId, async () => {
     const calendarDayFor = memoizeGrowthString(growthCalendarDay);
     const reader = getDomainScoreReader();
-    const allNames = (await reader.listHistory(taikoId).catch(error => {
-      throw error;
-    })).filter(name => name.startsWith("data_") && name.endsWith(".json")).sort((left, right) => fileOrder(left).localeCompare(fileOrder(right)));
-    const window = allNames.slice(-GROWTH_HISTORY_FILE_LIMIT);
+    const { allNames, window } = historyWindow(await reader.listHistory(taikoId));
     const files = resume && scorePublication(taikoId)?.files;
     const versions = files ? window.map(name => name + ':' + files['history/' + name].sha256) : [];
     const previous = files && resume?.previous;
@@ -323,9 +337,7 @@ async function historyVersion(taikoId: string): Promise<string | null> {
   try {
     const reader = getDomainScoreReader();
     const directoryBefore = await reader.historyDirectoryVersion(taikoId);
-    const allNames = (await reader.listHistory(taikoId)).filter(name => name.startsWith("data_") && name.endsWith(".json"));
-    allNames.sort((left, right) => fileOrder(left).localeCompare(fileOrder(right)));
-    const names = allNames.slice(-GROWTH_HISTORY_FILE_LIMIT);
+    const { allNames, window: names } = historyWindow(await reader.listHistory(taikoId));
     const versions: string[] = new Array(names.length);
     let cursor = 0;
     // Fixed pool, at most eight stat operations in flight, at most 2,000 files.

@@ -16,7 +16,7 @@ const judgments = (s: UserdataSong) => legacyJudgmentTotal(s, "viewer-daily-v1")
 const importance: Record<GrowthEventFact['type'], number> = { df: 100, fc: 90, 'clear-upgrade': 80, 'rank-upgrade': 70, 'score-pb': 60, 'ng-reduced': 50, 'combo-improved': 40, played: 0 };
 
 const dayEpoch = (day: string) => Date.parse(`${day}T00:00:00Z`);
-const daysBetween = (fromDay: string, toDay: string) => {
+export const daysBetween = (fromDay: string, toDay: string) => {
   const days: string[] = [];
   for (let cursor = dayEpoch(fromDay), end = dayEpoch(toDay); Number.isFinite(cursor) && cursor <= end; cursor += 86_400_000) days.push(new Date(cursor).toISOString().slice(0, 10));
   return days;

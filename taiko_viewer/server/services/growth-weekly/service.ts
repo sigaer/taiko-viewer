@@ -1,8 +1,10 @@
 import { performance } from "node:perf_hooks";
 import { createError } from "h3";
 import type { WeeklyGrowthResponse } from "../../../types/player-growth.ts";
+import { assertBindingIdentity } from "../../internal/account/binding-identity";
 import { getCurrentBindingRow } from "../../internal/account/shared.ts";
 import { withDomainScoreRead, scorePublication } from "../taiko-domain/publication.ts";
+import { readReport } from "../home-projection/service.ts";
 import { getPlayerGrowthOverview } from "../account/growth.ts";
 import { getGrowthHistory } from "../growth-history/service.ts";
 import { createGrowthScoreEvidenceRequest, loadGrowthScoreEvidence } from "../growth-history/evidence.ts";
@@ -14,23 +16,24 @@ export async function getWeeklyGrowthRecap(userId: number, window: WeeklyGrowthW
   const startedAt = performance.now();
   const binding = await getCurrentBindingRow(userId);
   if (!binding) throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
-  // Overview and History used to open one score lease each and replay the
-  // whole history twice. One lease gives both the same publication, so the
-  // replay loaded for Overview is revalidated and reused by History.
+  // Keep one publication for the projected report and the raw fallback alike.
   return withDomainScoreRead(binding.taiko_id, async () => {
+    assertBindingIdentity(binding, await getCurrentBindingRow(userId));
     // A source without a publication manifest has no history files to share
     // and no directory version to validate against.
     const loadScoreEvidence = scorePublication(binding.taiko_id)
       ? createGrowthScoreEvidenceRequest(binding.taiko_id)
       : loadGrowthScoreEvidence;
     const overviewStartedAt = performance.now();
-    const overview = await getPlayerGrowthOverview(userId, { loadScoreEvidence }).catch(error => {
+    const projection = await readReport(userId, binding, "visit");
+    const overview = projection?.overview ?? await getPlayerGrowthOverview(userId, { loadScoreEvidence }).catch(error => {
       console.error("[growth-weekly] current Growth unavailable", { error: error instanceof Error ? error.message : String(error) });
       return null;
     });
     const overviewDurationMs = performance.now() - overviewStartedAt;
     const historyStartedAt = performance.now();
-    const history = await getGrowthHistory(userId, window, { includeDailyAbilityArchive: true, loadScoreEvidence });
+    const history = await getGrowthHistory(userId, window, { includeDailyAbilityArchive: true, loadScoreEvidence, projection });
+    assertBindingIdentity(binding, await getCurrentBindingRow(userId));
     const historyDurationMs = performance.now() - historyStartedAt;
     const composeStartedAt = performance.now();
     const currentNextAction = overview ? {
@@ -40,6 +43,7 @@ export async function getWeeklyGrowthRecap(userId: number, window: WeeklyGrowthW
     const recap = buildWeeklyGrowthRecap(history, { from: window.from, to: window.to, isCompleteWeek: window.isCompleteWeek }, currentNextAction);
     console.info("[growth-weekly] compose", {
       weekDays: window.days,
+      via: projection ? "projection" : "replay",
       overviewDurationMs: Math.round(overviewDurationMs),
       historyDurationMs: Math.round(historyDurationMs),
       composeDurationMs: Math.round(performance.now() - composeStartedAt),
