@@ -51,7 +51,7 @@ export async function applications(query: { id?: number; userId?: number; status
 
 export function supportList(user: number) {
   return transaction('community', async (sql, run) => {
-    const rows = await sql`SELECT t.id,t.title,t.category,t.content,t.contact,t.status,t.mail_status,
+    const rows = await sql`SELECT t.id,t.ticket_no,t.title,t.category,t.content,t.contact,t.status,t.mail_status,
       t.created_at AT TIME ZONE 'Asia/Shanghai' AS created_at,t.updated_at AT TIME ZONE 'Asia/Shanghai' AS updated_at,
       count(m.ticket_id)::int AS messages,
       count(*) FILTER(WHERE m.author_role='staff' AND (t.user_last_read_at IS NULL OR m.created_at>t.user_last_read_at))>0 AS unread
@@ -61,6 +61,7 @@ export function supportList(user: number) {
       GROUP BY t.run_id,t.id ORDER BY t.created_at DESC,t.id DESC LIMIT 50`;
     return rows.map((r) => ({
       id: numericId(r.id),
+      ticket_no: numericId(r.ticket_no),
       user_id: user,
       title: r.title,
       category: r.category,

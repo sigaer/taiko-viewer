@@ -3,7 +3,8 @@ import { test, after } from 'node:test';
 import {randomUUID} from 'node:crypto';
 import { closePostgres } from '../server/infrastructure/da2/connection.ts';
 import { changeRelationship } from '../server/infrastructure/da2/relationships.ts';
-import {createTicket,postMessage,detail,review} from '../server/infrastructure/da2/tickets.ts';
+import {supportList} from '../server/infrastructure/da2/account-reads.ts';
+import {createTicket,postMessage,detail,review,resolveTicketId} from '../server/infrastructure/da2/tickets.ts';
 
 after(closePostgres);
 const isolated = process.env.DA2_TEST_DB === 'da2_final_test' && process.env.TAIKO_DA2_MODE === undefined;
@@ -14,11 +15,21 @@ test('support ownership, retry, staff response and closure', {skip: !isolated}, 
   assert.equal(created,true);
   assert.deepEqual(await createTicket(11,data,key),{id,created:false});
   await assert.rejects(detail(id,12,false),{statusCode:404});
-  assert.ok((await review('open')).some(r=>r.id===id));
+  const {ticket_no: number} = (await review('open')).find(r=>r.id===id);
+  assert.equal(await resolveTicketId(number,11,false),id);
+  assert.equal(await resolveTicketId(id,12,true),id);
+  await assert.rejects(resolveTicketId(number,12,false),{statusCode:404});
+  await assert.rejects(resolveTicketId(id,12,false),{statusCode:404});
+  assert.equal((await supportList(11)).find(r=>r.id===id).ticket_no,number);
   await postMessage(11,id,false,'second',false,randomUUID());
   await postMessage(12,id,true,'reply',true,randomUUID());
   const result=await detail(id,11,false);
   assert.equal(result.row.status,'closed');
+  assert.equal(result.row.ticket_no,number);
+  // Messages use the community sequence, never the public ticket counter.
+  const next = await Promise.all([11,12].map(user=>createTicket(user,data,randomUUID())));
+  const numbers = (await review('open')).filter(r=>next.some(t=>t.id===r.id)).map(r=>r.ticket_no);
+  assert.deepEqual(numbers.sort((a,b)=>a-b),[number+1,number+2]);
   assert.equal(result.messages.length,2);
   assert.equal(result.messages[1].username,'usr12');
   await assert.rejects(postMessage(11,id,false,'late',false,randomUUID()),{statusCode:400});

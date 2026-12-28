@@ -27,6 +27,7 @@ import {
 
 export type SupportTicketRow = {
   id: number;
+  ticket_no: number;
   user_id: number;
   title: string;
   category: SupportTicketCategory;
@@ -155,7 +156,7 @@ const toSupportTicket = (
   row: SupportTicketRow,
   extras: { hasUnread?: boolean; messageCount?: number } = {}
 ): SupportTicket => ({
-  id: row.id,
+  id: row.ticket_no,
   title: row.title,
   category: row.category,
   content: row.content,
@@ -368,10 +369,7 @@ export const listSupportTickets = async (event: H3Event): Promise<SupportTicketL
 export const getSupportTicketDetail = async (event: H3Event, ticketIdInput: unknown): Promise<SupportTicketDetail> => {
 
   const user = await requireAccountUser(event);
-  const ticketId = Number(ticketIdInput);
-  if (!Number.isFinite(ticketId) || ticketId <= 0) {
-    throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
-  }
+  const ticketId = await tickets.resolveTicketId(ticketIdInput, user.id, false);
 
   return pgDetail(ticketId, user.id, false);
 };
@@ -383,17 +381,14 @@ export const addSupportTicketMessage = async (
 ): Promise<SupportUserMessageResponse> => {
 
   const user = await requireAccountUser(event);
-  const ticketId = Number(ticketIdInput);
-  if (!Number.isFinite(ticketId) || ticketId <= 0) {
-    throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
-  }
+  const ticketId = await tickets.resolveTicketId(ticketIdInput, user.id, false);
 
   const content=normalizeMessageInput(payload);
   const {messageId,created}=await tickets.postMessage(user.id,ticketId,false,content,false,payload.requestId);
   const ticket=await pgDetail(ticketId,user.id,false,false);
   const message=ticket.messages.find(m=>m.id===messageId);
   const mailDelivered=created ? await deliver(messageId,user.id,ticketId,()=>sendSupportFollowUpNotification({
-    ticketId,title:ticket.title,content,user:{id:user.id,username:user.username,email:user.email},
+    ticketId:ticket.id,title:ticket.title,content,user:{id:user.id,username:user.username,email:user.email},
     createdAt:new Date().toISOString()
   })) : message?.mailStatus==='sent';
   if (message && created) message.mailStatus=mailDelivered?'sent':'failed';
@@ -410,7 +405,7 @@ export const createSupportTicket = async (
   const {id,created}=await tickets.createTicket(user.id,normalized,payload.requestId);
   const {row}=await tickets.detail(id,user.id,false,false);
   const mailDelivered=created ? await deliver(id,user.id,null,()=>sendSupportTicketNotification({
-    ticketId:id,...normalized,createdAt:toIso(row.created_at),
+    ticketId:row.ticket_no,...normalized,createdAt:toIso(row.created_at),
     user:{id:user.id,username:user.username,email:user.email}
   })) : row.mail_status==='sent';
   if (created) row.mail_status=mailDelivered?'sent':'failed';
@@ -438,10 +433,7 @@ export const getSupportReviewTicketDetail = async (
 ): Promise<SupportTicketDetail> => {
 
   const operator = await requireSiteOperator(event);
-  const ticketId = Number(ticketIdInput);
-  if (!Number.isFinite(ticketId) || ticketId <= 0) {
-    throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
-  }
+  const ticketId = await tickets.resolveTicketId(ticketIdInput, operator.id, true);
 
   return pgDetail(ticketId, operator.id, true);
 };
@@ -453,17 +445,14 @@ export const replySupportTicketAsStaff = async (
 ): Promise<SupportStaffReplyResponse> => {
 
   const staff = await requireSiteOperator(event);
-  const ticketId = Number(ticketIdInput);
-  if (!Number.isFinite(ticketId) || ticketId <= 0) {
-    throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
-  }
+  const ticketId = await tickets.resolveTicketId(ticketIdInput, staff.id, true);
 
   const content=normalizeMessageInput(payload),closed=Boolean(payload.close);
   const {messageId,created}=await tickets.postMessage(staff.id,ticketId,true,content,closed,payload.requestId);
   const ticket=await pgDetail(ticketId,staff.id,true);
   const message=ticket.messages.find(m=>m.id===messageId);
   const mailDelivered=created ? await deliver(messageId,staff.id,ticketId,()=>sendSupportReplyToUser({
-    ticketId,title:ticket.title,content,username:ticket.user!.username,email:ticket.user!.email,closed
+    ticketId:ticket.id,title:ticket.title,content,username:ticket.user!.username,email:ticket.user!.email,closed
   })) : message?.mailStatus==='sent';
   if (message && created) message.mailStatus=mailDelivered?'sent':'failed';
   return {ok:true,ticket,mailDelivered};
@@ -475,10 +464,7 @@ export const closeSupportTicketAsStaff = async (
 ): Promise<{ ok: true; ticket: SupportTicketDetail }> => {
 
   const operator = await requireSiteOperator(event);
-  const ticketId = Number(ticketIdInput);
-  if (!Number.isFinite(ticketId) || ticketId <= 0) {
-    throw createError({ statusCode: 400, statusMessage: "工单编号无效" });
-  }
+  const ticketId = await tickets.resolveTicketId(ticketIdInput, operator.id, true);
 
   await tickets.postMessage(operator.id,ticketId,true,'',true,undefined);
   return {ok:true,ticket:await pgDetail(ticketId,operator.id,true)};

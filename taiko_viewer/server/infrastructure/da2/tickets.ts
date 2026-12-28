@@ -6,6 +6,22 @@ import type {SupportTicketRow, SupportTicketMessageRow} from '../../utils/suppor
 type Input = Pick<SupportTicketRow, 'title'|'category'|'content'|'contact'>;
 const missing = () => createError({statusCode:404,statusMessage:'工单不存在'});
 
+// Public numbers and pre-migration links can only overlap for the same
+// ticket (enforced by the ticket_no constraint). Keep all writes on the PK.
+export async function resolveTicketId(input: unknown, user: number, staff: boolean) {
+  const ref = Number(input);
+  if (!Number.isSafeInteger(ref) || ref <= 0) {
+    throw createError({statusCode: 400, statusMessage: '工单编号无效'});
+  }
+  return transaction('community', async (sql, run) => {
+    const [row] = await sql`SELECT id FROM community.web_support_tickets
+      WHERE run_id=${run} AND (ticket_no=${ref} OR id=${ref})
+        AND (${staff} OR user_id=${numericId(user)})`;
+    if (!row) throw missing();
+    return numericId(row.id);
+  });
+}
+
 // No transport is started by the database transaction. A pending ticket never implies delivery.
 export async function createTicket(user:number, payload:Input, request:unknown) {
   let created = false;
@@ -55,7 +71,7 @@ export function recordDelivery(id:number,user:number,ticketId:number|null,sent:b
 }
 
 function ticket(row:Record<string,any>):SupportTicketRow {
-  return {...row,id:numericId(row.id),user_id:numericId(row.user_id)} as SupportTicketRow;
+  return {...row,id:numericId(row.id),ticket_no:numericId(row.ticket_no),user_id:numericId(row.user_id)} as SupportTicketRow;
 }
 
 async function accounts(ids:number[]){

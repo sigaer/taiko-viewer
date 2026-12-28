@@ -77,7 +77,7 @@ const loadTicketDetail = async (ticketId: number) => {
   loadingDetail.value = true;
   try {
     ticketDetail.value = await apiFetch<SupportTicketDetail>(`/api/account/support/review/${ticketId}`);
-    selectedTicketId.value = ticketId;
+    selectedTicketId.value = ticketDetail.value.id;
     replyContent.value = "";
     await refresh();
   } catch (error: any) {
