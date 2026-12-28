@@ -107,11 +107,12 @@ test('qualified visits store HMAC keys, retain attribution and mark over-cap dev
   const inserts = () => calls.filter(([sql]) => sql.includes('INSERT INTO admin.web_daily_visitors'));
   await recordViewerVisit(deviceId, '198.51.100.7', 'session', 'source');
   assert.deepEqual(inserts()[0][1], ['run', activityDayKey(), visitKey('s','device',deviceId),
-    visitKey('s','ip','198.51.100.7'), '42', 0]);
+    visitKey('s','ip','198.51.100.7'), '42', 0, 2]);
+  assert.match(inserts()[0][0], /WHEN excluded.user_id IS NOT NULL AND v.is_suspect=\?\s+THEN 0 ELSE v.is_suspect END/);
   assert.match(inserts()[0][0], /ON CONFLICT.*user_id=coalesce\(excluded.user_id,v.user_id\)/);
   existing = 21;
   await recordViewerVisit(deviceId, '198.51.100.7', '', 'source');
-  assert.deepEqual(inserts()[1][1].slice(-2), [null,1]);
+  assert.deepEqual(inserts()[1][1].slice(-3), [null,1,2]);
   await recordViewerVisit(deviceId, '2a03:2880:f800:1:face:b00c:0:25de', '', 'source');
   assert.equal(inserts()[2][1][3],visitKey('s','ip','2a03:2880:f800:0001::/64'));
   assert.equal(calls.filter(([sql]) => sql.includes('DELETE FROM admin.web_daily_visitors')).length,1);

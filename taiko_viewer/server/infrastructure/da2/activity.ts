@@ -1,3 +1,4 @@
+import {CROSS_NETWORK_SUSPECT} from './visit-classification.ts';
 import {transaction} from './connection.ts';
 import {identity} from './identity.ts';
 import {activityDayKey, shiftDayKey} from '../../services/user-activity/daily-activity.ts';
@@ -79,7 +80,9 @@ export async function recordViewerVisit(device:string,ip:string,token:string,sou
     await sql`INSERT INTO admin.web_daily_visitors AS v
         (run_id,partition_key,day,visitor_key,ip_key,user_id,is_suspect,first_seen_at)
       VALUES(${run},'runtime',${day},${visitor},${network},${account},${shouldMarkVisitorSuspect(others.n)?1:0},localtimestamp)
-      ON CONFLICT(run_id,day,visitor_key) DO UPDATE SET user_id=coalesce(excluded.user_id,v.user_id)`;
+      ON CONFLICT(run_id,day,visitor_key) DO UPDATE SET user_id=coalesce(excluded.user_id,v.user_id),
+        is_suspect=CASE WHEN excluded.user_id IS NOT NULL AND v.is_suspect=${CROSS_NETWORK_SUSPECT}
+          THEN 0 ELSE v.is_suspect END`;
     if (purge) await sql`DELETE FROM admin.web_daily_visitors
       WHERE run_id=${run} AND day<${shiftDayKey(day,-DAILY_VISITORS_RETENTION_DAYS)}`;
   });

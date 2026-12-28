@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { pageRoutePattern } from '../server/utils/admin/traffic-rules';
+import { pageRoutePattern } from '../server/utils/admin/traffic-rules.ts';
 
 export function viewerPageRoutes(root: string, prefix = ''): string[] {
   return readdirSync(join(root, prefix), { withFileTypes: true }).flatMap(entry => {

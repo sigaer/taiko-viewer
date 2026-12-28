@@ -1,3 +1,5 @@
+import { crossNetworkDetector, type PageWindow } from '../../services/user-activity/cross-network.ts';
+import { classifyVisits } from '../../infrastructure/da2/visit-classification.ts';
 import { randomBytes } from 'node:crypto';
 import {transaction} from '../../infrastructure/da2/connection.ts';
 import {readTrafficState,ingestTraffic,readMinute,saveMinute,checkpoint,minutePage} from '../../infrastructure/da2/traffic.ts';
@@ -5,7 +7,7 @@ import { readLogBatch, type LogCursor } from './traffic-log.ts';
 import { addRequest, emptyMinute, parseAccessLine, summarizeMinute, TRAFFIC_SOURCE, DAY, MINUTE, REASONS, type TrafficMinute, type Reason } from './traffic-rules.ts';
 import { dashboardDayKey } from './dashboard-time.ts';
 
-type State = { salt: string; cursor?: LogCursor; checkedAt?: string; lastLogAt?: string; firstLogAt?: string; backlog?: number; gapAt?: string; malformed?: number };
+type State = { visitWindow?: PageWindow; salt: string; cursor?: LogCursor; checkedAt?: string; lastLogAt?: string; firstLogAt?: string; backlog?: number; gapAt?: string; malformed?: number };
 const sqlTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 const minuteStart = (ms: number) => Math.floor(ms / MINUTE) * MINUTE;
 export function createTrafficStore(logPath: string, routePatterns: string[]) {
@@ -15,6 +17,7 @@ export function createTrafficStore(logPath: string, routePatterns: string[]) {
     return ingestTraffic(async(sql,run)=>{
       const state: State = (await readTrafficState(sql,run)) ?? {salt:randomBytes(32).toString('hex')};
       const batch = await readLogBatch(logPath, state.cursor);
+      const detector = crossNetworkDetector(state.salt, routes, batch.gap ? undefined : state.visitWindow);
       const buckets = new Map<number, TrafficMinute>();
       const cutoff = minuteStart(now - 30 * DAY);
       for (const line of batch.text.split('\n')) {
@@ -25,6 +28,7 @@ export function createTrafficStore(logPath: string, routePatterns: string[]) {
         if (!state.firstLogAt || iso < state.firstLogAt) state.firstLogAt = iso;
         if (!state.lastLogAt || iso > state.lastLogAt) state.lastLogAt = iso;
         if (request.time < cutoff) continue;
+        detector.add(request);
         const minute = minuteStart(request.time);
         let bucket = buckets.get(minute);
         if (!bucket) {
@@ -36,6 +40,8 @@ export function createTrafficStore(logPath: string, routePatterns: string[]) {
       for (const [time, bucket] of buckets) {
         await saveMinute(sql,run,sqlTime(time),bucket);
       }
+      await classifyVisits(sql, run, detector.hits, true);
+      state.visitWindow = detector.checkpoint();
       state.cursor = batch.cursor;
       state.checkedAt = new Date(now).toISOString();
       state.backlog = batch.backlog;

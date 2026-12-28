@@ -14,19 +14,19 @@ export const REASONS = {
 export type Reason = keyof typeof REASONS;
 type Visitor = { ip: string; pv: number; home: number; paths: Record<string, number>; requests: number; errors: number; probes: number };
 export type TrafficMinute = { raw: number; reasons: Partial<Record<Reason, number>>; visitors: Record<string, Visitor> };
-export type AccessRequest = { ip: string; time: number; method: string; path: string; status: number; ua: string };
+export type AccessRequest = { ip: string; time: number; method: string; path: string; status: number; ua: string; target: string; protocol: string; referer: string };
 export const emptyMinute = (): TrafficMinute => ({ raw: 0, reasons: {}, visitors: {} });
 export const trafficHash = (salt: string, value: string) => createHmac('sha256', salt).update(value).digest('hex').slice(0, 32);
 
 export function parseAccessLine(line: string): AccessRequest | null {
-  const m = line.match(/^(\S+) \S+ \S+ \[([^\]]+)\] "([A-Z]+) (\S+) [^"]+" (\d{3}) \S+ "[^"]*" "([^"]*)"/);
+  const m = line.match(/^(\S+) \S+ \S+ \[([^\]]+)\] "([A-Z]+) (\S+) ([^"]+)" (\d{3}) \S+ "([^"]*)" "([^"]*)"/);
   if (!m) return null;
   const time = parseNginxLogTime(m[2]);
   if (!time) return null;
   let path: string;
   try { path = decodeURIComponent(new URL(m[4], 'https://viewer.sakura-bot.cn').pathname); }
   catch { path = m[4].split('?')[0]; }
-  return { ip: m[1], time: time.getTime(), method: m[3], path, status: Number(m[5]), ua: m[6] };
+  return { ip: m[1], time: time.getTime(), method: m[3], path, target: m[4], protocol: m[5], status: Number(m[6]), referer: m[7], ua: m[8] };
 }
 
 // Compiled from the shipped Nuxt page files at build time. A new page is included
