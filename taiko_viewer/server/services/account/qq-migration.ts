@@ -9,10 +9,11 @@ export async function runQqMigration(event:H3Event,action:'issue'|'migrate',inpu
   if(!input||typeof input!=='object'||Array.isArray(input))throw principalFailure(400,'QQ 迁移请求无效。');
   const body=input as Record<string,unknown>,principal=body.identityKey;
   if(typeof principal!=='string'||!/^(?:onebot_v11:[0-9]{1,128}|qq_official:[A-Za-z0-9_-]{1,128})$/.test(principal))throw principalFailure(400,'身份标识无效。');
-  const qq=body.qq,code=body.code??'';
+  const { qq, code = '' } = body;
   if(action==='issue'&&!/^onebot_v11:[1-9][0-9]{4,14}$/.test(principal))throw principalFailure(403,'请使用原 QQ 私聊旧 bot 申请迁移验证码。');
   if(action==='migrate'&&(typeof qq!=='string'||!/^[1-9][0-9]{4,14}$/.test(qq)||typeof code!=='string'||(code!==''&&!/^[a-f0-9]{32}$/.test(code))
-    ||(principal!=='onebot_v11:'+qq&&!code)))throw principalFailure(400,'请输入原 QQ 号及迁移验证码。');
+    ||(principal.startsWith('onebot_v11:') && principal!=='onebot_v11:'+qq && !code)))
+    throw principalFailure(400,'请核对原 QQ 号。');
   return principalProxy(event,'qq',{action,principal,qq,code});
  }catch(error){throw safePrincipalError(error);}
 }
