@@ -49,7 +49,6 @@ const goalChange = computed(() => {
   const format = (value: number) => result.goalType === 'rank-upgrade' ? formatScoreRank(value, locale.value) : value.toLocaleString(locale.value === 'ja' ? 'ja-JP' : 'zh-CN');
   return `${t(`home.growth.factLabels.${result.goalType}`)} ${format(result.before)} → ${format(result.after)}`;
 });
-const importingKinoko = ref(false);
 const importingKinokoHistory = ref(false);
 const kinokoApiKey = ref("");
 const scoreTokenBusy = ref(false);
@@ -68,8 +67,8 @@ const scoreTokenError = ref("");
 const cooldown = ref(0);
 let cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
-const SYNC_COPY_KEYS = ["title", "serviceUnavailable", "reverifyBinding", "manualSaved", "currentBinding", "currentTitle", "ready", "remaining", "needBinding", "targets", "noTargets", "start", "coolingDown", "lastSync", "noHistory", "syncTime", "overallStatus", "compressedSize", "compressedRate", "success", "failed", "decompressed", "songs", "selectTarget", "syncDone", "syncSuccess", "syncPartial", "syncFailed", "kinokoTitle", "kinokoDesc", "kinokoKey", "kinokoKeyPlaceholder", "kinokoTarget", "kinokoStart", "kinokoHistoryStart", "kinokoHistoryHint", "kinokoNeedKey", "kinokoDone", "kinokoHistoryDone", "scoreTokenTitle", "scoreTokenDesc", "scoreTokenReady", "scoreTokenEmpty", "scoreTokenUnavailable", "scoreTokenManual", "scoreTokenMask", "scoreTokenLastUsed", "scoreTokenNeverUsed", "scoreTokenCreated", "scoreTokenIssue", "scoreTokenRotate", "scoreTokenRevoke", "scoreTokenIssued", "scoreTokenRevoked", "scoreTokenReveal", "scoreTokenCopied", "scoreTokenCopy", "scoreTokenDocs", "scoreTokenConfirmTitle", "scoreTokenConfirm", "confirm", "cancel"] as const;
-const SYNC_COPY_PLACEHOLDERS = { seconds: "{seconds}", success: "{success}", total: "{total}", failed: "{failed}", target: "{target}", added: "{added}", updated: "{updated}", unchanged: "{unchanged}", imported: "{imported}", skipped: "{skipped}", files: "{files}" };
+const SYNC_COPY_KEYS = ["title", "serviceUnavailable", "reverifyBinding", "manualSaved", "currentBinding", "currentTitle", "ready", "remaining", "needBinding", "targets", "noTargets", "start", "coolingDown", "lastSync", "noHistory", "syncTime", "overallStatus", "compressedSize", "compressedRate", "success", "failed", "decompressed", "songs", "selectTarget", "syncDone", "syncSuccess", "syncPartial", "syncFailed", "kinokoTitle", "kinokoDesc", "kinokoKey", "kinokoKeyPlaceholder", "kinokoTarget", "kinokoHistoryStart", "kinokoHistoryHint", "kinokoNeedKey", "kinokoHistoryDone", "scoreTokenTitle", "scoreTokenDesc", "scoreTokenReady", "scoreTokenEmpty", "scoreTokenUnavailable", "scoreTokenManual", "scoreTokenMask", "scoreTokenLastUsed", "scoreTokenNeverUsed", "scoreTokenCreated", "scoreTokenIssue", "scoreTokenRotate", "scoreTokenRevoke", "scoreTokenIssued", "scoreTokenRevoked", "scoreTokenReveal", "scoreTokenCopied", "scoreTokenCopy", "scoreTokenDocs", "scoreTokenConfirmTitle", "scoreTokenConfirm", "confirm", "cancel"] as const;
+const SYNC_COPY_PLACEHOLDERS = { seconds: "{seconds}", success: "{success}", total: "{total}", failed: "{failed}", target: "{target}", imported: "{imported}", skipped: "{skipped}", files: "{files}" };
 const copy = computed(() => (void locale.value, Object.fromEntries(
   SYNC_COPY_KEYS.map((key) => [key, t(`rework.account.sync.${key}`, SYNC_COPY_PLACEHOLDERS)])
 ) as Record<(typeof SYNC_COPY_KEYS)[number], string>));
@@ -83,7 +82,7 @@ const { data, pending, error: readError, refresh } = useForumResource<SyncOvervi
 const actionScope = useAccountPageScope(() => {
   if (scoreTokenDialogOwner) { scoreTokenDialogOwner = null; ElMessageBox.close(); }
   completion.value = null; goalEvaluation.value = null; evaluatingGoal.value = false;
-  selectedTargetIds.value = []; submitting.value = false; importingKinoko.value = false;
+  selectedTargetIds.value = []; submitting.value = false;
   importingKinokoHistory.value = false; kinokoApiKey.value = ""; scoreTokenBusy.value = false;
   issuedScoreToken.value = ""; startCooldown(0);
   syncNotice.value = null; importNotice.value = null; scoreTokenError.value = "";
@@ -118,7 +117,7 @@ const completedStatus = computed(() => {
     ["success", "partial"].includes(log.status) ? log.status : null;
 });
 const showNextSteps = computed(() => Boolean(accountUser.value && completedStatus.value) &&
-  !pending.value && !readError.value && !submitting.value && !importingKinoko.value && !importingKinokoHistory.value);
+  !pending.value && !readError.value && !submitting.value && !importingKinokoHistory.value);
 const compressionRatio = computed(() => {
   const log = overview.value?.lastSync;
   if (!log?.originalBytes) return "";
@@ -243,60 +242,10 @@ const submitSync = async () => {
   }
 };
 
-const importFromKinoko = async () => {
-  const ticket = actionScope.capture();
-  if (!actionScope.current(ticket)) return;
-  if (importingKinoko.value || importingKinokoHistory.value || pending.value) return;
-  if (!kinokoApiKey.value.trim()) {
-    ElMessage.warning(copy.value.kinokoNeedKey);
-    importNotice.value = { level: "warning", message: copy.value.kinokoNeedKey, field: "key" };
-    kinokoForm.value?.focus();
-    return;
-  }
-  importNotice.value = null;
-  goalEvaluation.value = null;
-  importingKinoko.value = true;
-  completion.value = { status: "failed" };
-  try {
-    const response = await apiFetch<{
-      partial?: boolean; message?: string;
-      summary: { added: number; updated: number; unchanged: number; total: number };
-    }>("/api/account/sync/kinoko-import", {
-      method: "POST",
-      body: {
-        profileId: String(overview.value?.currentBinding?.id || ""),
-        apiKey: kinokoApiKey.value.trim()
-      }
-    });
-    if (!actionScope.current(ticket)) return;
-    kinokoApiKey.value = "";
-    completion.value = { status: response.partial ? "partial" : "success" };
-    if (response.partial) ElMessage.warning(response.message);
-    else ElMessage.success(
-      copy.value.kinokoDone
-        .replace("{added}", String(response.summary.added))
-        .replace("{updated}", String(response.summary.updated))
-        .replace("{unchanged}", String(response.summary.unchanged))
-    );
-    importNotice.value = response.partial
-      ? { level: "warning", message: String(response.message || "") }
-      : { level: "success", message: copy.value.kinokoDone.replace("{added}", String(response.summary.added)).replace("{updated}", String(response.summary.updated)).replace("{unchanged}", String(response.summary.unchanged)) };
-    await refresh().catch(() => {});
-  } catch (error: any) {
-    if (!actionScope.current(ticket)) return;
-    completion.value = { status: "failed" };
-    ElMessage.error(error?.data?.statusMessage || error?.message || copy.value.syncFailed);
-    importNotice.value = { level: "error", message: error?.data?.statusMessage || error?.message || copy.value.syncFailed };
-    await refresh().catch(() => {});
-  } finally {
-    if (actionScope.current(ticket)) importingKinoko.value = false;
-  }
-};
-
 const importHistoryFromKinoko = async () => {
   const ticket = actionScope.capture();
   if (!actionScope.current(ticket)) return;
-  if (importingKinoko.value || importingKinokoHistory.value || pending.value) return;
+  if (importingKinokoHistory.value || pending.value || cooldown.value > 0 || !overview.value?.currentBinding) return;
   if (!kinokoApiKey.value.trim()) {
     ElMessage.warning(copy.value.kinokoNeedKey);
     importNotice.value = { level: "warning", message: copy.value.kinokoNeedKey, field: "key" };
@@ -404,7 +353,7 @@ const copyIssuedScoreToken = async () => {
 <template>
   <div class="sync-page rw-stack">
     <ReworkPageHeader :title="t('account.sync')" />
-    <ReworkSyncIndicatorSource :overview="overview" :busy="submitting || importingKinoko || importingKinokoHistory" />
+    <ReworkSyncIndicatorSource :overview="overview" :busy="submitting || importingKinokoHistory" />
     <ReworkSyncGoalResult
       v-if="goalEvaluation || route.query.from === 'goal'"
       :evaluation="goalEvaluation"
@@ -459,12 +408,10 @@ const copyIssuedScoreToken = async () => {
         v-model:api-key="kinokoApiKey"
         :cooldown="cooldown"
         :pending="pending"
-        :importing="importingKinoko"
         :importing-history="importingKinokoHistory"
         :has-binding="Boolean(overview.currentBinding)"
         :target="overview.currentBinding ? overview.currentBinding.displayName || overview.currentBinding.taikoId : ''"
         :notice="importNotice"
-        @import="importFromKinoko"
         @import-history="importHistoryFromKinoko"
       />
     </template>

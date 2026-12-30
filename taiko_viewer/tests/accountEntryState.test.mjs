@@ -86,10 +86,10 @@ test('sync next actions require refreshed current-binding data and successful/pa
 test('failed or missing sync response cannot reuse earlier successful navigation; imports use their own completion',async()=>{
  const log={id:1,taikoId:'A',status:'success',results:[{ok:true}]};let response={log};let fail=false;
  const data={currentBinding:{id:1,taikoId:'A'},hasUserdata:true,lastSync:log,targets:[],cooldownRemainingSeconds:0};
- const h=await accountPage('pages/account/sync.vue',['showNextSteps','completedStatus','submitSync','selectedTargetIds','importFromKinoko','kinokoApiKey'],async()=>{if(fail)throw Error('failed');return response;},{user:{id:1},data});
+ const h=await accountPage('pages/account/sync.vue',['showNextSteps','completedStatus','submitSync','selectedTargetIds','importHistoryFromKinoko','kinokoApiKey'],async()=>{if(fail)throw Error('failed');return response;},{user:{id:1},data});
  h.selectedTargetIds.value=['one'];
  for(const next of [{log:{...log,status:'failed'}},{log:null},{log:{...log,id:2}}]){response=next;await h.submitSync();assert.equal(h.showNextSteps.value,false);}
  fail=true;await h.submitSync();assert.equal(h.showNextSteps.value,false);fail=false;
- h.resource.data.value={...data,lastSync:null};h.kinokoApiKey.value='synthetic';response={partial:true,message:'partial import',summary:{added:1,updated:0,unchanged:0}};
- await h.importFromKinoko();assert.equal(h.showNextSteps.value,true);assert.equal(h.completedStatus.value,'partial');
+ h.resource.data.value={...data,lastSync:null};h.kinokoApiKey.value='synthetic';response={partial:true,message:'partial import',summary:{history:{importedRecords:1,skippedRecords:0,snapshotFiles:1}}};
+ await h.importHistoryFromKinoko();assert.equal(h.showNextSteps.value,true);assert.equal(h.completedStatus.value,'partial');
 });

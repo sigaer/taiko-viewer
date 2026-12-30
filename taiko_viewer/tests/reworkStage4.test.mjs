@@ -157,7 +157,7 @@ test("settings: the site's cookie theme (no system option), the shell's language
 // ---------- Slice E2: sync, developer, support ----------
 const E2_ORIGINAL = JSON.parse(await read("tests/fixtures/e2-copy-original.json"));
 const E2_DROPPED = {
-  sync: ["intro", "targetsDesc", "lastSyncDesc", "cooldownStatus"],
+  sync: ["intro", "targetsDesc", "lastSyncDesc", "cooldownStatus", "kinokoStart", "kinokoDone"],
   developer: ["stateDesc", "historyDesc"],
   developerReview: ["pendingDesc", "historyDesc"],
   support: ["formDesc", "historyDesc", "loading"],
@@ -192,9 +192,13 @@ test("E2 copy: preserve zh / ja text with the current two sync sources", () => {
     const sync = lang === "zh" ? {
       serviceUnavailable: "当前平台的同步服务暂时不可用，请稍后重试。",
       needBinding: "请先绑定鼓众 ID 或 Hiroba 账号。",
+      kinokoDesc: "菌菌控制台的默认账号 ID 必须与当前绑定账号一致。API 密钥不会保存。",
+      kinokoHistoryHint: "完整历史包含当前最佳成绩和历史记录。重复迁移会自动跳过已有记录。",
     } : {
       serviceUnavailable: "現在このサービスと同期できません。しばらくしてからお試しください。",
       needBinding: "先に鼓衆広場またはドンだーひろばのアカウントを連携してください。",
+      kinokoDesc: "菌菌コンソールの既定プレイヤーの ID は、現在の連携先と一致する必要があります。API キーは保存されません。",
+      kinokoHistoryHint: "現在のベストスコアと過去の成績をまとめて移行します。移行済みの記録は自動的にスキップされます。",
     };
     for (const [ns, table] of [["sync", { ...o.sync[lang].copy, ...sync }], ["developer", o.developer[lang].copy], ["grants", o.grants[lang].copy], ["developerReview", o.developerReview[lang].copy], ["support", o.support[lang].copy], ["supportReview", o.supportReview[lang].copy]]) {
       for (const [key, text] of Object.entries(table)) {
@@ -214,7 +218,6 @@ test("E2 copy: preserve zh / ja text with the current two sync sources", () => {
   assert.equal(zh.rework.account.sync.scoreTokenReveal, "明文只在本次生成后展示。刷新页面或再次生成后，无法找回当前明文。");
   assert.equal(zh.rework.account.sync.scoreTokenConfirm, "所有正在使用此 token 的网页和工具会立即失去访问权限。");
   assert.equal(ja.rework.account.sync.scoreTokenConfirm, "この token を使用中のすべてのサイトやツールから直ちにアクセスできなくなります。");
-  assert.equal(zh.rework.account.sync.kinokoDesc, "使用 API 密钥从默认账号迁移当前最佳成绩或完整成绩历史，只允许写入 ID 相同的当前绑定账号。密钥不会保存。");
   assert.equal(zh.rework.account.scoreTokenDocs.safety, "token 等同于成绩读取密码。不要发到群聊、截图、前端源码或公开仓库。Viewer 和 bot 管理的是同一个 token，在任意一端重新生成都会让旧 token 失效。");
   assert.equal(zh.rework.account.scoreTokenDocs.error401, "token 无效、已轮换或已撤销");
 });
@@ -287,11 +290,10 @@ test("E2 sync: pin each upload to its profile, retry only the receipt and confir
     'const body = {\n      profileId: String(overview.value?.currentBinding?.id || ""),\n      requestId: crypto.randomUUID(),\n      targetIds: [...selectedTargetIds.value]',
     '"/api/account/sync", { method: "POST", body, retry: 0 }',
     '"/api/account/sync", {\n        method: "POST", body: { ...body, receiptOnly: true }, retry: 0',
-    '"/api/account/sync/kinoko-import", {\n      method: "POST",\n      body: {\n        profileId: String(overview.value?.currentBinding?.id || ""),\n        apiKey: kinokoApiKey.value.trim()\n      }',
     '"/api/account/sync/kinoko-history-import", {\n      method: "POST",\n      body: {\n        profileId: String(overview.value?.currentBinding?.id || ""),\n        apiKey: kinokoApiKey.value.trim()\n      }',
     '"/api/account/score-token", {\n      method: "POST",\n      body: { action, profileId: String(overview.value?.currentBinding?.id || "") }',
     "if (submitting.value || pending.value || evaluatingGoal.value) return;",
-    "if (importingKinoko.value || importingKinokoHistory.value || pending.value) return;",
+    "if (importingKinokoHistory.value || pending.value || cooldown.value > 0 || !overview.value?.currentBinding) return;",
     "if (scoreTokenBusy.value || scoreTokenDialogOwner || pending.value) return;",
     'issuedScoreToken.value = action === "issue" ? String(response.token || "") : "";',
     "await navigator.clipboard.writeText(issuedScoreToken.value);",
@@ -313,8 +315,10 @@ test("E2 sync: pin each upload to its profile, retry only the receipt and confir
   const kinoko = await read("components/rework/sync/Kinoko.vue");
   assert.match(kinoko, /:type="show \? 'text' : 'password'"/);
   assert.match(kinoko, /autocomplete="off"/);
-  assert.match(kinoko, /:disabled="!hasBinding \|\| cooldown > 0 \|\| importingHistory \|\| importing"/);
-  assert.match(kinoko, /:disabled="!hasBinding \|\| cooldown > 0 \|\| importing \|\| importingHistory"/);
+  assert.doesNotMatch(page, /kinoko-import|importFromKinoko/);
+  assert.match(kinoko, /@submit.prevent="emit\('importHistory'\)"/);
+  assert.equal(kinoko.match(/type="submit"/g)?.length, 1);
+  assert.match(kinoko, /:disabled="!hasBinding \|\| cooldown > 0 \|\| importingHistory"/);
   const overview = await read("components/rework/sync/Overview.vue");
   assert.match(overview, /<fieldset class="rs-over__targets" :disabled="pending \|\| submitting">/);
   assert.match(overview, /:disabled="startDisabled \|\| submitting"/);

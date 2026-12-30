@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// ReworkSyncKinoko — "从菌菌控制台迁移" of /account/sync: the API key (a password field with a show toggle, never
-// autofilled or stored by the page), the target binding, and the two imports. The form submits the current-score
-// import (Enter in the key field does the same, as before); the full-history import is the second button. Disabled
-// conditions are the page's original ones; `notice` is the result line of the page's last import.
 import type { PropType } from "vue";
 
 type Notice = { level: "success" | "warning" | "error"; message: string; field?: "key" } | null;
@@ -10,13 +6,12 @@ const props = defineProps({
   apiKey: { type: String, required: true },
   cooldown: { type: Number, required: true },
   pending: { type: Boolean, default: false },
-  importing: { type: Boolean, default: false },
   importingHistory: { type: Boolean, default: false },
   hasBinding: { type: Boolean, default: false },
   target: { type: String, default: "" },
   notice: { type: Object as PropType<Notice>, default: null }
 });
-const emit = defineEmits<{ "update:apiKey": [value: string]; import: []; importHistory: [] }>();
+const emit = defineEmits<{ "update:apiKey": [value: string]; importHistory: [] }>();
 const { t } = useI18n();
 const k = (key: string, values?: Record<string, unknown>) => t(`rework.account.sync.${key}`, values || {});
 const show = ref(false);
@@ -30,7 +25,7 @@ defineExpose({ focus: () => input.value?.focus() });
     <h2 id="sync-kinoko-title" class="rs-kinoko__title">{{ k("kinokoTitle") }}</h2>
     <p class="rs-kinoko__desc">{{ k("kinokoDesc") }}</p>
     <p v-if="hasBinding" class="rs-kinoko__target">{{ k("kinokoTarget", { target }) }}</p>
-    <form class="rs-kinoko__form kinoko-form" novalidate @submit.prevent="emit('import')">
+    <form class="rs-kinoko__form kinoko-form" novalidate @submit.prevent="emit('importHistory')">
       <div class="rw-field">
         <label class="rw-field__label" for="sync-kinoko-key">{{ k("kinokoKey") }}</label>
         <div class="rw-pw">
@@ -40,7 +35,7 @@ defineExpose({ focus: () => input.value?.focus() });
             class="rw-input rw-input--block"
             :type="show ? 'text' : 'password'"
             :value="apiKey"
-            :disabled="pending || importing || importingHistory"
+            :disabled="pending || importingHistory"
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
@@ -56,22 +51,11 @@ defineExpose({ focus: () => input.value?.focus() });
       <div class="rs-kinoko__actions kinoko-actions">
         <button
           type="submit"
-          class="rw-btn"
-          :class="{ 'is-busy': importing }"
-          :disabled="!hasBinding || cooldown > 0 || importingHistory || importing"
-          :aria-busy="importing || undefined"
-          data-kinoko-import
-        >
-          {{ cooldown > 0 ? k("coolingDown", { seconds: cooldown }) : k("kinokoStart") }}
-        </button>
-        <button
-          type="button"
-          class="rw-btn"
+          class="rw-btn rw-btn--primary"
           :class="{ 'is-busy': importingHistory }"
-          :disabled="!hasBinding || cooldown > 0 || importing || importingHistory"
+          :disabled="!hasBinding || cooldown > 0 || importingHistory"
           :aria-busy="importingHistory || undefined"
           data-kinoko-history
-          @click="emit('importHistory')"
         >
           {{ cooldown > 0 ? k("coolingDown", { seconds: cooldown }) : k("kinokoHistoryStart") }}
         </button>

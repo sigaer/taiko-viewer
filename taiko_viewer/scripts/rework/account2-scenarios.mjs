@@ -398,7 +398,7 @@ export async function runAccount2Scenarios({ browser, base, out, web = webRoot, 
         await page.locator(".rw-gate[data-need=binding]").waitFor();
         assert.equal(await page.locator(".rw-gate a").getAttribute("href"), "/account/profile");
         assert.equal(await page.locator("[data-sync-start]").count(), 0);
-        assert.equal(await page.locator("[data-kinoko-import]").isDisabled(), true, "imports need a binding");
+        assert.equal(await page.locator("[data-kinoko-history]").isDisabled(), true, "imports need a binding");
         assert.equal(await page.locator("[data-token-issue]").isDisabled(), true, "the token needs a binding");
       } else {
         await page.locator(".rs-over").waitFor();
@@ -421,7 +421,7 @@ export async function runAccount2Scenarios({ browser, base, out, web = webRoot, 
         if (e.why) assert.ok((await page.locator("[data-sync-why]").innerText()).length > 0);
         if (variant === "cooldown") {
           assert.equal((await page.locator("[data-sync-start]").innerText()).trim(), S("coolingDown", { seconds: 95 }));
-          assert.equal(await page.locator("[data-kinoko-import]").isDisabled(), true);
+          assert.equal(await page.locator("[data-kinoko-history]").isDisabled(), true);
           await page.waitForFunction(() => /9[0-4]/.test(document.querySelector("[data-sync-start]").textContent), null, { timeout: 5000 });
         }
         if (variant === "failed") {
@@ -632,24 +632,26 @@ export async function runAccount2Scenarios({ browser, base, out, web = webRoot, 
     state.sync = "ready";
     await enterSignedIn(page, base, "zh", "/account/sync", state);
     await page.locator(".rs-kinoko").waitFor();
+    assert.equal(await page.locator("[data-kinoko-import]").count(), 0);
+    assert.equal(await page.locator(".rs-kinoko button[type=submit]").count(), 1);
     assert.equal(await page.getAttribute("#sync-kinoko-key", "type"), "password");
     assert.equal(await page.getAttribute("#sync-kinoko-key", "autocomplete"), "off");
     step("empty key: the error under the field, focus there, no request");
-    await page.click("[data-kinoko-import]");
+    await page.click("[data-kinoko-history]");
     await page.locator("#sync-kinoko-key-error[role=alert]", { hasText: S("kinokoNeedKey") }).waitFor();
     assert.equal(await page.getAttribute("#sync-kinoko-key", "aria-invalid"), "true");
     assert.equal(await page.evaluate(() => document.activeElement?.id), "sync-kinoko-key");
     assert.equal(countCalls(calls, "kinoko") + countCalls(calls, "kinokoHistory"), 0);
-    step("show toggle; Enter submits the current-score import");
+    step("show toggle; Enter submits full history");
     await page.fill("#sync-kinoko-key", ` ${SYNTHETIC_KINOKO_KEY} `);
     await page.click(".rs-kinoko .rw-pw button");
     assert.equal(await page.getAttribute("#sync-kinoko-key", "type"), "text");
-    const partial = () => ({ json: { partial: true, message: "部分记录未导入（合成）", summary: { added: 1, updated: 0, unchanged: 0, total: 1 } } });
+    const partial = () => ({ json: { partial: true, message: "部分记录未导入（合成）", summary: { history: { importedRecords: 1, skippedRecords: 0, snapshotFiles: 1 } } } });
     partial.once = true;
-    state.respond.kinoko = partial;
+    state.respond.kinokoHistory = partial;
     await page.press("#sync-kinoko-key", "Enter");
     await page.locator("[data-kinoko-notice].rw-alert--warn", { hasText: "部分记录未导入（合成）" }).waitFor();
-    assert.deepEqual(lastCall(calls, "kinoko").body, { apiKey: SYNTHETIC_KINOKO_KEY });
+    assert.deepEqual(lastCall(calls, "kinokoHistory").body, { profileId: "1", apiKey: SYNTHETIC_KINOKO_KEY });
     assert.equal(await page.inputValue("#sync-kinoko-key"), "", "key cleared after an accepted import");
     await page.locator(".sync-next").waitFor();
     step("full history import");
@@ -659,18 +661,20 @@ export async function runAccount2Scenarios({ browser, base, out, web = webRoot, 
     state.respond.kinokoHistory = history;
     await page.click("[data-kinoko-history]");
     await page.locator("[data-kinoko-notice].rw-alert--ok", { hasText: S("kinokoHistoryDone", { imported: 5, skipped: 2, files: 3 }) }).waitFor();
-    assert.deepEqual(lastCall(calls, "kinokoHistory").body, { apiKey: SYNTHETIC_KINOKO_KEY });
+    assert.deepEqual(lastCall(calls, "kinokoHistory").body, { profileId: "1", apiKey: SYNTHETIC_KINOKO_KEY });
+    assert.equal(countCalls(calls, "kinokoHistory"), 2);
+    assert.equal(countCalls(calls, "kinoko"), 0);
     step("server refusal (cooldown) and pending state");
     await page.fill("#sync-kinoko-key", SYNTHETIC_KINOKO_KEY);
-    state.hold.add("kinoko");
-    state.fail.kinoko = { status: 429, message: "同步冷却中，请在 120 秒后重试" };
-    await page.click("[data-kinoko-import]");
-    await page.waitForFunction(() => document.querySelector("[data-kinoko-import]").disabled && document.querySelector("[data-kinoko-history]").disabled && document.querySelector("#sync-kinoko-key").disabled);
+    state.hold.add("kinokoHistory");
+    state.fail.kinokoHistory = { status: 429, message: "同步冷却中，请在 120 秒后重试" };
+    await page.click("[data-kinoko-history]");
+    await page.waitForFunction(() => document.querySelector("[data-kinoko-history]").disabled && document.querySelector("#sync-kinoko-key").disabled);
     assert.equal((await syncControl(page)).state, "running");
-    await release("kinoko");
+    await release("kinokoHistory");
     await page.locator("[data-kinoko-notice][role=alert]", { hasText: "同步冷却中" }).waitFor();
     assert.equal(await page.inputValue("#sync-kinoko-key"), SYNTHETIC_KINOKO_KEY, "a refused key stays for a retry");
-    delete state.fail.kinoko;
+    delete state.fail.kinokoHistory;
     assert.deepEqual(await secretLeaks(page, SYNTHETIC_KINOKO_KEY), []);
     assert.ok(await noOverflow(page));
     await shot(page, "sync-kinoko-intercepted-zh-390-light");
