@@ -13,7 +13,7 @@ import { getPublicationPython } from '../../server/infrastructure/taiko-publicat
 export async function withFileBridge(options, task) {
   const { identity, mode } = options;
   const { userdataDir: root, repoRoot } = globalThis.__accountScorePublicationFixture.config;
-  assert.equal(identity, 'synthetic');
+  assert.equal(identity, globalThis.__accountScorePublicationFixture.config.identity || 'synthetic');
   const child = spawn(getPublicationPython(), [
     '-I', '-m', 'taiko_store.bridge', '--root', root, '--identity', identity, '--mode', mode
   ], { cwd: repoRoot, stdio: ['pipe', 'pipe', 'inherit'], timeout: 60_000 });

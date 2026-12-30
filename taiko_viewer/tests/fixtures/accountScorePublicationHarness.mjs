@@ -11,13 +11,14 @@ const viewer = fileURLToPath(new URL('../../', import.meta.url));
 const repoRoot = process.env.TAIKO_PUBLICATION_TEST_REPO_ROOT || '/home/sigaer/git/Sakura_bot/taiko';
 const identity = 'synthetic';
 const key = '__accountScorePublicationFixture';
-export async function accountPublicationFixture(task) {
+export async function accountPublicationFixture(task, options = {}) {
+  const identity = options.identity || 'synthetic';
   const root = await mkdtemp(qaTempPrefix('account-score-publication-'));
   const priorConfig = globalThis.useRuntimeConfig;
   const priorFetch = globalThis.fetch;
-  const state = { binding: { id: 1, user_id: 1, taiko_id: identity, source: 'wahlap' }, locks: new Set(), lockReads: 0, failLockReadAt: 0,
+  const state = { binding: { id: 1, user_id: 1, taiko_id: identity, source: options.source || 'wahlap' }, locks: new Set(), lockReads: 0, failLockReadAt: 0,
     inserts: 0, failInsertAt: 0, clock: '2026-10-11T09:00:00.123',
-    config: { userdataDir: root, repoRoot },
+    config: { userdataDir: root, repoRoot, identity },
     catalog: [1, 2, 3].map(id => ({ id, song_name: `Synthetic ${id}`, level_4: 10 })) };
   globalThis[key] = state;
   globalThis.useRuntimeConfig = () => state.config;

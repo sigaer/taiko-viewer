@@ -254,6 +254,9 @@ export default defineNuxtConfig({
       "/practice-player/**": {
         headers: { "cache-control": "no-cache" }
       },
+      "/userscripts/**": {
+        headers: { "cache-control": "no-cache" }
+      },
       "/": { prerender: false },
       "/ja": { prerender: false },
       "/ja/**": { prerender: false },

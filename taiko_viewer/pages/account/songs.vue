@@ -358,6 +358,8 @@ const deleteScore = async (row: SongRow) => {
     :key="`import:${identity}:${currentBinding.id}`"
     v-model="importVisible"
     :binding-id="currentBinding.id"
+    :taiko-id="currentBinding.taikoId"
+    :binding-source="currentBinding.source"
     @imported="handleImported"
     @closed="importMounted = false"
   />

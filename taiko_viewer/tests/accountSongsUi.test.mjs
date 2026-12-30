@@ -7,6 +7,9 @@ import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 import {component,mount} from './fixtures/batch2ComponentHarness.mjs';
 const settle=async()=>{for(let i=0;i<12;i++)await nextTick();};
+const hirobaFile=()=>({format:'sakura-hiroba-scores',version:1,taikoNo:'123456789012',complete:true,
+ exportedAt:new Date().toISOString(),scope:{genres:[1,2,3,4,5,6,7,8],levels:[4,5]},expectedCharts:1,
+ songs:[{song_no:1,level:4,high_score:900000}]});
 async function fixture(fn){
  const keys=['useNuxtApp','useState','useI18n','useLocalePath','useViewerApiFetch','useViewerSeo','definePageMeta','useAsyncData','useAccountRequestGuard','__batch2Messages','useAccountDataRefresh'];const before=new Map(keys.map(k=>[k,globalThis[k]]));
  const states=new Map([['account-user',ref({id:1})],['account-binding-generation',ref(0)]]),pending=[],messages=[],emits=[],readCalls=[],readRequests=[],held=new Set();
@@ -30,6 +33,26 @@ async function fixture(fn){
  try{await fn({mount:async(path,props)=>{app=await mount(await component(path),props);return app.model;},close:()=>{app?.close();app=null;},states,pending,messages,emits,row,onFirstProfile:fn=>{firstProfileHook=fn;},readCalls,readRequests,held,deactivate:()=>app.deactivate(),activate:()=>app.activate(),confirm:()=>confirmResolve(),binding:b=>{current=b;},fail:value=>{failRead=value;},catalogFail:value=>{failCatalog=value;}});}
  finally{app?.close();for(const [key,value] of before){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
 }
+test('Hiroba import preview rejects another card and posts against the displayed binding',async()=>fixture(async({mount,pending,messages})=>{
+ const props=reactive({modelValue:true,bindingId:1,taikoId:'123456789012',bindingSource:'hiroba'});
+ const m=await mount('components/account/AccountScoreImportDialog.vue',props);
+ m.text=JSON.stringify(hirobaFile());await settle();assert.equal(m.parsed.count,1);assert.equal(m.parsed.browser.taikoNo,props.taikoId);
+ props.taikoId='999999999999';await settle();assert.match(m.parsed.error,/不一致/);await m.submit();assert.equal(pending.length,0);
+ props.taikoId='123456789012';await settle();const op=m.submit();assert.equal(pending[0].options.headers['x-viewer-binding-id'],'1');
+ pending.shift().resolve({created:0,updated:0,unchanged:0,locked:1});await op;assert.match(messages.at(-1)[1],/保留锁定 1/);
+}));
+
+test('Hiroba file size failure and stale FileReader callbacks are handled before submission',async()=>fixture(async({mount,states})=>{
+ const original=globalThis.FileReader,readers=[];
+ globalThis.FileReader=class {constructor(){readers.push(this)}readAsText(){}};
+ try{
+  const m=await mount('components/account/AccountScoreImportDialog.vue',{modelValue:true,bindingId:1,taikoId:'123456789012',bindingSource:'hiroba'});
+  m.readFile({target:{files:[{size:11*1024*1024}],value:'file.json'}});await settle();assert.match(m.parsed.error,/10 MiB/);assert.equal(readers.length,0);
+  m.readFile({target:{files:[{size:100}],value:'file.json'}});
+  states.get('account-binding-generation').value++;await settle();readers[0].result=JSON.stringify(hirobaFile());readers[0].onload();await settle();
+  assert.equal(m.text,'');
+ }finally{globalThis.FileReader=original;}
+}));
 test('actual scores page preserves rows, handles lock failure/success and suppresses stale identity completion',async()=>fixture(async({mount,pending,messages,states})=>{
  const m=await mount('pages/account/songs.vue');assert.equal(m.rows.length,1);assert.equal(m.resultReady,true);
  let op=m.toggleLock(m.rows[0],true);await m.changeBinding(2);assert.equal(pending.length,1,'binding switch waits for the active lock operation');assert.equal(pending[0].path,'/api/account/songs/lock');pending.shift().reject({data:{statusMessage:'Synthetic lock failure'}});await op;assert.equal(m.rows[0].isLocked,false);assert.equal(messages.at(-1)[1],'Synthetic lock failure');

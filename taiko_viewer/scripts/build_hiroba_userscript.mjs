@@ -1,0 +1,26 @@
+import { build } from 'esbuild';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const header = `// ==UserScript==
+// @name         Sakura Taiko Hiroba 成绩导出
+// @namespace    https://viewer.sakura-bot.cn/
+// @version      1.0.0
+// @description  在已登录的 Hiroba 页面导出当前卡片成绩为 JSON
+// @match        https://donderhiroba.jp/*
+// @downloadURL  https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
+// @updateURL    https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
+// @grant        none
+// @noframes
+// @run-at       document-idle
+// ==/UserScript==`;
+const result = await build({ absWorkingDir: root, entryPoints: ['lib/hiroba-export/entry.mjs'], bundle: true,
+  format: 'iife', target: ['chrome100', 'firefox100'], write: false, banner: { js: header } });
+const path = new URL('../public/userscripts/hiroba-export.user.js', import.meta.url);
+const content = result.outputFiles[0].text;
+if (process.argv.includes('--check')) {
+  if (await readFile(path, 'utf8') !== content) throw Error('Userscript needs regeneration');
+} else {
+  await mkdir(new URL('../public/userscripts/', import.meta.url), { recursive: true });
+  await writeFile(path, content);
+}

@@ -25,6 +25,7 @@ async function lockEditedCharts(id: string, charts: number[][]) {
 }
 import { combineImport, editScore, scoreIdentity, scoreValues } from "../../internal/account/score-edit.ts";
 import { setSongLock } from "../../infrastructure/da2/song-locks.ts";
+import { browserImport, browserScore, mergeBrowserScore } from '../../internal/account/hiroba-browser-import.ts';
 import { createError } from "h3";
 import { hasLegacyScoreEvidence } from "@sakura-taiko/contract";
 import {
@@ -235,24 +236,33 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
   const binding = await scoreBinding(userId, expectedBinding);
   if (!binding) throw createError({ statusCode: 400, statusMessage: "请先绑定鼓众 ID" });
 
+  const browser = browserImport(payload, binding);
   const root = payload && typeof payload === "object" ? payload as Record<string, any> : {};
   const data = root.data && typeof root.data === "object" ? root.data : root;
-  const rawItems = Array.isArray(data.scoreInfo) ? data.scoreInfo : Array.isArray(data.songs) ? data.songs : Array.isArray(payload) ? payload : [];
-  if (!rawItems.length) throw createError({ statusCode: 400, statusMessage: "未找到 scoreInfo 成绩记录" });
+  const rawItems = browser ? browser.songs : Array.isArray(data.scoreInfo) ? data.scoreInfo : Array.isArray(data.songs) ? data.songs : Array.isArray(payload) ? payload : [];
+  if (!rawItems.length && !browser) throw createError({ statusCode: 400, statusMessage: "未找到 scoreInfo 成绩记录" });
   if (rawItems.length > 20000) throw createError({ statusCode: 413, statusMessage: "成绩记录过多，单次最多导入 20000 条" });
 
   const catalog = await getImportCatalog();
   const normalized = new Map<string, { songNo: number; level: number; values: Partial<UserdataSong>; title: string; titleJp: string }>();
   let skipped = 0;
   for (const item of rawItems) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      if (browser) throw createError({ statusCode: 400, statusMessage: '导出文件包含无效成绩记录' });
+      skipped++; continue;
+    }
     const id = Number(item?.song_no ?? item?.songNo);
     const songNo = Number(catalog.map.get(id)?.id ?? id);
     const level = Number(item?.level);
+    if (browser && (!Number.isSafeInteger(item.song_no) || !Number.isInteger(item.level)
+        || !browser.scope.levels.includes(level))) throw createError({ statusCode: 400, statusMessage: '导出谱面与采集范围不一致' });
     if (!Number.isSafeInteger(songNo) || songNo <= 0 || !Number.isInteger(level) || level < 1 || level > 5) {
       skipped++;
       continue;
     }
-    const values = scoreValues(item, true);
+    if (browser && !catalog.map.has(songNo)) { skipped++; continue; }
+    if (browser) assertCatalogChartExists(catalog.map.get(songNo), level);
+    const values = browser ? browserScore(item) : scoreValues(item, true);
     if (!Object.keys(values).length) {
       skipped++;
       continue;
@@ -260,16 +270,19 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
     const key = String(songNo) + ":" + level;
     const previous = normalized.get(key);
     normalized.set(key, {
-      songNo, level, values: previous ? combineImport(previous.values, values) : values,
+      songNo, level, values: previous ? (browser ? mergeBrowserScore(previous.values, values, formatLocalTimestamp(new Date(browser.exportedAt))) : combineImport(previous.values, values)) : values,
       title: String(item.song_name || item.song_detail?.song_name || previous?.title || "").trim(),
       titleJp: String(item.song_name_jp || item.song_detail?.song_name_jp || previous?.titleJp || "").trim()
     });
   }
-  if (!normalized.size) throw createError({ statusCode: 400, statusMessage: "没有可导入的有效成绩记录" });
+  if (!normalized.size && !browser) throw createError({ statusCode: 400, statusMessage: "没有可导入的有效成绩记录" });
 
   return editScores(binding, credential, async () => {
     assertBindingIdentity(binding, await getCurrentBindingRow(userId));
     const userdata = await readForEntry(binding);
+    if (browser && String(userdata.profile?.userid || binding.taiko_id) !== browser.taikoNo)
+      throw createError({ statusCode: 409, statusMessage: '当前成绩档案的太鼓番不一致，请刷新后重试' });
+    const lockedKeys = browser ? await getLockMap(userId, binding.taiko_id) : new Set<string>();
     const songs = (userdata.songs ||= []);
     const byChart = new Map(songs.map(song => [String(song.song_no) + ":" + song.level, song]));
     const stamp = formatLocalTimestamp();
@@ -277,11 +290,23 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
     const changed: number[][] = [];
     let created = 0;
     let updated = 0;
+    let locked = 0;
     for (const [key, entry] of normalized) {
       const { songNo, level, values } = entry;
       const existing = byChart.get(key);
+      if (browser && (lockedKeys.has(key) || existing?._manual_override === true)) { locked++; continue; }
       const song: UserdataSong = existing || { song_no: songNo, level };
-      if (!editScore(song, values, stamp, {
+      if (browser) {
+        const merged = mergeBrowserScore(song, values, formatLocalTimestamp(new Date(browser.exportedAt)));
+        if (JSON.stringify(merged) === JSON.stringify(song)) continue;
+        // Run the existing chart/judgment checks on a copy before accepting it.
+        const check = { song_no: songNo, level } as UserdataSong;
+        editScore(check, merged, stamp, { created: true, notes: catalog.notes(songNo, level) });
+        Object.assign(song, merged);
+        for (const field of ['good_cnt', 'ok_cnt', 'ng_cnt', 'pound_cnt', 'combo_cnt', 'option_flg', 'tone_flg', 'highscore_mode'] as const)
+          if (!(field in merged)) delete song[field];
+        song.update_datetime = stamp;
+      } else if (!editScore(song, values, stamp, {
         created: !existing, override: !manual, imported: true, notes: catalog.notes(songNo, level)
       })) continue;
       if (existing) {
@@ -297,12 +322,12 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
       changed.push([songNo, level]);
     }
     if (changed.length) {
-      if (manual) rebuildUserdataAchievement(userdata);
-      else await lockEditedCharts(binding.taiko_id, changed);
-      await writeUserdataWithHistory(binding.taiko_id, userdata, "web-score-import");
+      if (manual || browser) rebuildUserdataAchievement(userdata);
+      if (!manual && !browser) await lockEditedCharts(binding.taiko_id, changed);
+      await writeUserdataWithHistory(binding.taiko_id, userdata, browser ? 'web-hiroba-import' : "web-score-import");
     }
     return { ok: true, total: normalized.size, created, updated, skipped,
-      unchanged: normalized.size - changed.length, duplicates: rawItems.length - skipped - normalized.size,
+      unchanged: normalized.size - changed.length - locked, locked, duplicates: rawItems.length - skipped - normalized.size,
       taikoId: binding.taiko_id };
   });
 };
