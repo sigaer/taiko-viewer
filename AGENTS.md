@@ -17,6 +17,7 @@ Latest user instruction overrides historical execution/testing/deployment restri
 - This path is a standalone Git repository.
 - Work inside `/home/sigaer/taiko/taiko-forum` does not need `/home/sigaer/git/Sakura_bot/taiko` status checks, sync, commits, or pushes.
 - Use /home/sigaer/taiko/taiko-forum/scripts/deploy_forum_web.sh to build and commit viewer
+- 默认使用正常提交信息，不附加 `[skip deploy]`；只有用户明确要求跳过自动部署时才使用该标记。该要求不改变标准部署入口。
 
 ## Web
 
