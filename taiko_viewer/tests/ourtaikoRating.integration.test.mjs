@@ -207,10 +207,15 @@ test('OurTaiko partner and account APIs with isolated PostgreSQL and synthetic s
       const expected=calculateRandomRating([record,{...record,song_no:101,good_cnt:85}],new Map(),db).fullOriginal;
       const synced=await query(200,'OK');
       assert.deepEqual(synced,{id,rating:Number(expected.rating.toFixed(4)),model:'v2',sampleCount:1,source:'sync',scoresUpdatedAt:stamp});
+      // Bindings migrated from QQ have no verified title; both synced sources still answer.
       await sql`UPDATE identity.web_taiko_bindings SET verified_title=NULL WHERE id=1`;
-      await query(409,'PLAYER_NOT_BOUND');
-      await sql`UPDATE identity.web_taiko_bindings SET source='hiroba',verified_title='test' WHERE id=1`;
       assert.deepEqual(await query(200,'OK'),synced);
+      await sql`UPDATE identity.web_taiko_bindings SET source='hiroba' WHERE id=1`;
+      assert.deepEqual(await query(200,'OK'),synced);
+      await sql`UPDATE identity.web_taiko_bindings SET source='wahlap',taiko_id='legacy nickname' WHERE id=1`;
+      await query(409,'PLAYER_NOT_BOUND');
+      await sql`UPDATE identity.web_taiko_bindings SET source='hiroba',taiko_id=${sync} WHERE id=1`;
+      await clearQuota();
       await sql`UPDATE identity.web_taiko_bindings SET is_current=1-is_current`;
       const hand=await query(200,'OK');
       assert.equal(hand.source,'manual');

@@ -41,13 +41,14 @@ export function ratingAccess(provider: LinkProvider, proof: ServiceProof, subjec
     const link = await findLink(sql, run, provider, { subject });
     if (!link?.linked) throw new RatingError("NOT_FOUND");
     if (!link.enabled) throw new RatingError("CONSENT_REQUIRED");
-    // Use only a verified, current binding. Never substitute another owned player.
+    // Use only the current binding, judged as the profile page does. Bindings migrated from a QQ account have no
+    // verified_title and are accepted here; developer grants still require it. Never substitute another owned player.
     const rows = await sql`SELECT b.id::text, b.source, b.taiko_id
       FROM identity.web_taiko_bindings b
       WHERE b.run_id=${run} AND b.user_id=${link.owner} AND b.is_current=1
         AND NOT EXISTS (SELECT FROM identity.web_taiko_binding_revocations r
           WHERE r.run_id=b.run_id AND r.binding_id=b.id)
-        AND ((b.source IN ('wahlap','hiroba') AND b.verified_title IS NOT NULL
+        AND ((b.source IN ('wahlap','hiroba')
           AND b.manual_account_id IS NULL AND b.taiko_id ~ '^[0-9]{1,25}$'
           AND NOT EXISTS (SELECT FROM identity.taiko_manual_accounts m WHERE m.run_id=b.run_id AND m.taiko_id=b.taiko_id))
         OR (b.source='manual' AND b.manual_account_id=b.taiko_id AND EXISTS
