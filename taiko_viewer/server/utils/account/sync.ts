@@ -1,3 +1,4 @@
+import { enrichAuthorizedCurrentTitle } from '../../services/account/profile-source.ts';
 import { recoverHirobaLog } from '../../infrastructure/da2/sync.ts';
 import { tokenAction, withWriteOwner } from '../../infrastructure/da2/account-channel.ts';
 import { readSessionTokenFromEvent, type BindingRow } from '../../internal/account/shared.ts';
@@ -37,17 +38,18 @@ export const getAccountSyncOverview = async (event: H3Event) => {
   const verified = binding && !requiresBindingReverification(binding);
   if (verified && binding?.source === 'hiroba')
     await recoverHirobaLog(user.id, binding.taiko_id, readSessionTokenFromEvent(event));
-  const [log, cooldown, targets, hasUserdata, access] = await Promise.all([
+  const [log, cooldown, targets, hasUserdata, access, currentBinding] = await Promise.all([
     binding ? getLastSyncLogRow(user.id, binding.taiko_id) : null,
     getSyncCooldownState(user.id),
     loadSyncTargets(),
     binding && verified ? userdataFileExists(binding.taiko_id) : false,
     binding && verified && canManageExternalScoreToken(binding)
-      ? tokenAction(binding, readSessionTokenFromEvent(event), 'status') : null
+      ? tokenAction(binding, readSessionTokenFromEvent(event), 'status') : null,
+    binding && verified ? enrichAuthorizedCurrentTitle(sanitizeBinding(binding)) : binding ? sanitizeBinding(binding) : null
   ]);
   if (binding) assertBindingIdentity(binding, await getCurrentBindingRow(user.id));
   return {
-    currentBinding: binding ? sanitizeBinding(binding) : null, hasUserdata,
+    currentBinding, hasUserdata,
     canSyncFromWahlap: Boolean(access?.available), scoreTokenAvailable: Boolean(access),
     scoreToken: access?.status ?? null, targets: toPublicSyncTargets(targets),
     cooldownRemainingSeconds: cooldown.remainingSeconds, cooldownUntil: cooldown.availableAt,

@@ -13,7 +13,10 @@ export function profile(html) {
     || area?.querySelector('.detail')?.textContent.match(/\b([0-9]{10,14})\b/);
   if (!match) throw Error('请先在 Hiroba 登录并选择自己的卡片');
   const names = area.querySelectorAll(':scope > div');
-  return { taikoNo: match[1], nickname: names[1]?.querySelector('div')?.textContent.trim() || '' };
+  return { taikoNo: match[1], title: names[0]?.textContent.trim() || '',
+    hasPlate: !!area.querySelector('img[src*="imgsrc_titleplate.php"]'),
+    hasDan: !!area.querySelector('img[src*="imgsrc_danlabel.php"]'),
+    nickname: names[1]?.querySelector('div')?.textContent.trim() || '' };
 }
 
 function crownToken(src) {
@@ -99,6 +102,6 @@ export function detail(html, task, taikoNo) {
 }
 
 export function exportFile(user, levels, songs, exportedAt = new Date().toISOString()) {
-  return { format: 'sakura-hiroba-scores', version: 1, taikoNo: user.taikoNo, nickname: user.nickname,
+  return { format: 'sakura-hiroba-scores', version: 1, taikoNo: user.taikoNo, nickname: user.nickname, title: user.title, art: user.art,
     exportedAt, complete: true, scope: { genres: [1, 2, 3, 4, 5, 6, 7, 8], levels }, expectedCharts: songs.length, songs };
 }

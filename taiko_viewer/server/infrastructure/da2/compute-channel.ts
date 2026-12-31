@@ -2,10 +2,12 @@ import {createConnection} from 'node:net';
 import {acceptanceTarget} from './acceptance.ts';
 
 // The service manager hands a single request to a dedicated read-only worker.
-export function computeChannel(kind:'current'|'merged'|'developer'|'my-don-titles'|'recommendation-tool'|'recommendation'|'growth'|'progress'|'portfolio'|'chart',args:string[]){
+export function computeChannel(kind:'current'|'merged'|'developer'|'my-don-titles'|'recommendation-tool'|'recommendation'|'growth'|'progress'|'portfolio'|'chart',args:string[],myDon?:Buffer){
+  if (myDon && (kind !== 'chart' || args[1] !== 'my-don' || !/^\d{10,14}$/.test(args[0] || '') || myDon.length > 192*1024))
+    throw Error('Invalid My Don attachment');
   const {database,pin,run}=acceptanceTarget();
   if(database!=='taiko_da2'||!pin||process.env.TAIKO_DA2_INTERNAL_RUN!==run) throw Error('Unavailable compute worker');
-  const data=JSON.stringify({run,pin,kind,args})+'\n';
+  const data=JSON.stringify({run,pin,kind,args,myDonBytes:myDon?.length})+'\n';
   if(Buffer.byteLength(data)>8192) throw Error('Invalid request');
   return new Promise<Buffer>((resolve,reject)=>{
     // A projection is an ordinary score read. Rendering and model evaluation
@@ -14,7 +16,7 @@ export function computeChannel(kind:'current'|'merged'|'developer'|'my-don-title
     const chunks:Buffer[]=[];
     let size=0;
     socket.setTimeout(120000,()=>socket.destroy(Object.assign(Error('Worker timeout'), {code:'ETIMEDOUT'})));
-    socket.once('connect',()=>socket.end(data));
+    socket.once('connect',()=>socket.end(myDon ? Buffer.concat([Buffer.from(data),myDon]) : data));
     socket.on('data',(chunk:Buffer)=>{
       size+=chunk.length;
       if(size>30*1024**2+4) return socket.destroy(Error('Response too large'));

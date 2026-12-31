@@ -2,13 +2,14 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
 import { hirobaBrowserProfile } from './fixtures/hirobaBrowserProfiles.mjs';
+import sharp from 'sharp';
 import { build } from 'esbuild';
 import { parse, compileScript } from '@vue/compiler-sfc';
 import { accountPublicationFixture } from './fixtures/accountScorePublicationHarness.mjs';
 
 const id='123456789012', other='999999999999';
 const browserProfile = hirobaBrowserProfile(process.env.HIROBA_BROWSER_PROFILE || 'android-chromium');
-const user=n=>`<!doctype html><html><body><div id="mydon_area"><div>称号</div><div><div>合成玩家</div></div><div class="detail"><p>太鼓番：${n}</p></div></div></body></html>`;
+const user=n=>`<!doctype html><html><body><div id="mydon_area"><img src="imgsrc_titleplate.php"><img src="imgsrc_danlabel.php?taiko_no=${n}"><div>称号</div><div><div>合成玩家</div></div><div class="detail"><p>太鼓番：${n}</p></div></div></body></html>`;
 const list=genre=>`<!doctype html><html><body><div class="contentBox"><div class="songName">合成歌曲</div><div class="buttonList">${genre===1
   ? '<a href="/score_detail.php?song_no=1&level=4&genre=1"><img class="crown oni" src="/crown_button_gold_640.png"></a>'
   : '<img class="crown" src="/crown_button_none_640.png">'}</div></div></body></html>`;
@@ -46,6 +47,8 @@ async function fixture(fn, receiver) {
   if(receiver && url.origin==='https://viewer.sakura-bot.cn')return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:receiverHtml});
   if(url.origin!=='https://donderhiroba.jp')return route.abort();
   if(slow)await new Promise(resolve=>setTimeout(resolve,1000));
+  if(['/imgsrc_titleplate.php','/imgsrc_danlabel.php'].includes(url.pathname))
+    return route.fulfill({status:200,contentType:'image/png',body:await sharp({create:{width:290,height:48,channels:4,background:'#557799'}}).png().toBuffer()});
   let body;
   if(url.pathname==='/mypage_top.php')body=user(switchCard && ++profileCalls>1 ? other : id);
   else if(url.pathname==='/score_list.php')body=list(Number(url.searchParams.get('genre')));
@@ -66,6 +69,8 @@ test('real userscript exports JSON on mobile and the actual importer accepts it 
  await panel.locator('[data-download]:enabled').waitFor({timeout:20000});
  const downloadPromise=page.waitForEvent('download');await panel.locator('[data-download]').click();
  const download=await downloadPromise, data=JSON.parse(await readFile(await download.path(),'utf8'));
+ assert.equal(data.nickname,'合成玩家');assert.equal(data.title,'称号');
+ assert.ok(data.art.plate && data.art.dan);
  assert.equal(data.taikoNo,id);assert.equal(data.complete,true);assert.equal(data.expectedCharts,1);
  assert.equal(data.songs[0].high_score,987654);assert.equal(data.songs[0].good_cnt,900);
  assert.equal(JSON.stringify(data).includes('synthetic-private-cookie'),false);
@@ -76,7 +81,9 @@ test('real userscript exports JSON on mobile and the actual importer accepts it 
  await accountPublicationFixture(async(service,state)=>{
   const result=await service.importAccountSongs(1,data,'','1');
   assert.equal(result.updated,1);assert.equal(state.locks.size,0);
-  assert.equal((await service.readUserdata(id)).songs[0].high_score,987654);
+  const stored=await service.readUserdata(id);
+  assert.equal(stored.songs[0].high_score,987654);
+  assert.ok(stored.profile.gameCostume.hirobaPlate && stored.profile.gameCostume.hirobaDan);
  },{identity:id,source:'hiroba'});
 }));
 

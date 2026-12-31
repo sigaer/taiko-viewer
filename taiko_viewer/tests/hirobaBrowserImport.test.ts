@@ -69,3 +69,27 @@ test('zero records preserve current scores, unknown songs are counted and not sy
   const result=await service.importAccountSongs(1,envelope([row(999999)]));
   assert.equal(result.skipped,1); assert.equal((await service.readUserdata(id)).songs.length,2);
 },options));
+
+test('profile-only imports retain scores, reject stale art, and never import ownership fields', async () => fixture(async (service:any) => {
+  const sharp = (await import('sharp')).default;
+  const art = (await sharp({create:{width:290,height:48,channels:4,background:'#405060'}}).png().toBuffer()).toString('base64');
+  const first = {...envelope(), nickname:'玩家', title:'称号', art:{plate:art,dan:art}, profile:{userid:'wrong'}, verifiedTitle:'wrong'};
+  const original = await service.readUserdata(id);
+  await service.importAccountSongs(1,first);
+  const result = await service.readUserdata(id);
+  assert.deepEqual(result.songs,original.songs);
+  assert.deepEqual(result.achievement,original.achievement);
+  assert.equal(result.profile.userid,id);
+  assert.equal(result.profile.verifiedTitle,undefined);
+  assert.equal(result.profile.gameCostume.mydon_name,'玩家');
+  assert.equal(result.profile.gameCostume.title,'称号');
+  assert.ok(result.profile.gameCostume.hirobaDan && result.profile.gameCostume.hirobaPlate);
+  await service.importAccountSongs(1,{...first,exportedAt:'2026-10-10T20:10:00Z',title:'旧称号'});
+  assert.deepEqual((await service.readUserdata(id)).profile,result.profile);
+  await service.importAccountSongs(1,{...envelope(),exportedAt:'2026-10-11T01:00:01Z',title:'新称号',art:{plate:'invalid',dan:null}});
+  const current=(await service.readUserdata(id)).profile.gameCostume;
+  assert.equal(current.title,'新称号');
+  assert.equal(current.mydon_name,'玩家');
+  assert.equal(current.hirobaPlate,undefined);
+  assert.equal(current.hirobaDan,undefined);
+},options));

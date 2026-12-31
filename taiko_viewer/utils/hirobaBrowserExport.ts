@@ -2,6 +2,7 @@ export const HIROBA_EXPORT_FORMAT = 'sakura-hiroba-scores';
 export const HIROBA_EXPORT_MAX_BYTES = 10 * 1024 * 1024;
 export type HirobaBrowserExport = {
   format: string; version: 1; taikoNo: string; exportedAt: string; complete: true;
+  nickname?: string; title?: string; art?: {plate?: string; dan?: string | null};
   scope: { genres: number[]; levels: number[] }; expectedCharts: number;
   songs: Record<string, unknown>[];
 };

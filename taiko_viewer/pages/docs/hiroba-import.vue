@@ -10,7 +10,7 @@ onMounted(() => {
   platform.value = /iPhone|iPad|iPod/i.test(ua) ? 'iphone' : /Android/i.test(ua) ? 'android' : 'desktop';
 });
 const copy = computed(() => locale.value === 'ja' ? {
-  title: 'Hiroba 成績のインポート', lead: 'Hiroba の成績を読み込み、Viewer に直接送信できます。', device: '使用する端末',
+  title: 'Hiroba 成績のインポート', lead: 'Hiroba の成績、名前、称号、段位プレートを読み込み、Viewer に直接送信できます。', device: '使用する端末',
   browser: 'ブラウザーを準備', install: 'スクリプトをインストール', login: '両方のサイトにログイン', send: '読み込んで送信',
   android: 'Android 版 Firefox に Tampermonkey 拡張機能を追加します。',
   iphone: 'Userscripts をインストールし、Safari の拡張機能設定で有効にします。Hiroba へのアクセスを許可してください。',
@@ -29,7 +29,7 @@ const copy = computed(() => locale.value === 'ja' ? {
     ['太鼓番が一致しない・送信できない', 'Viewer の現在の Hiroba アカウントを確認します。送信が使えない場合は「下载 JSON」で保存し、Viewer の「成績をインポート」からファイルを選択できます。']
   ], firefox: 'Firefox 公式手順', userscripts: 'Userscripts 公式手順'
 } : {
-  title: 'Hiroba 成绩导入', lead: '在 Hiroba 读取成绩，一键发送到 Viewer。', device: '你的设备',
+  title: 'Hiroba 成绩导入', lead: '读取成绩、昵称、称号和段位牌，一键发送到 Viewer。', device: '你的设备',
   browser: '准备浏览器', install: '安装脚本', login: '登录两个网站', send: '读取并发送',
   android: '在安卓 Firefox 的扩展管理中添加 Tampermonkey。',
   iphone: '安装 Userscripts，在 Safari 的扩展管理中启用，并允许它访问 Hiroba。',

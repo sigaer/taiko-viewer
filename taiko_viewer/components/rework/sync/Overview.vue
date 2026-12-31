@@ -62,7 +62,7 @@ const noticeRole = computed(() => (props.notice?.level === "error" ? "alert" : "
           <span v-if="binding?.displayName && binding.displayName !== binding.taikoId" class="rs-over__id num">{{ binding.taikoId }}</span>
         </h2>
         <p class="rs-over__meta">
-          <span>{{ k("currentTitle") }} <b>{{ binding?.verifiedTitle || "—" }}</b></span>
+          <span>{{ k("currentTitle") }} <b>{{ binding?.currentTitle || binding?.verifiedTitle || "—" }}</b></span>
         </p>
       </div>
       <span v-if="statusTag" class="rw-tag rs-over__state" :class="`rw-tag--${statusTag.tone}`" data-sync-readiness>{{ statusTag.text }}</span>

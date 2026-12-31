@@ -7,6 +7,7 @@ export type BindingSummary = {
   id: number;
   taikoId: string;
   isCurrent: boolean;
+  currentTitle?: string | null;
   verifiedTitle: string | null;
   verifiedTitleplateId: number | null;
   createdAt: string;

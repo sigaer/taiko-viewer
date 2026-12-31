@@ -1,3 +1,4 @@
+import { readProfileArt } from './profile-art.mjs';
 import { profile, list, detail, exportFile } from './parser.mjs';
 import { sendHirobaToViewer } from '../../utils/hirobaBrowserTransfer';
 
@@ -17,7 +18,7 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
     <label>范围<select aria-label="导出范围"><option value="oni">鬼／里鬼</option><option value="all">全部难度</option></select></label>
     <div class="actions"><button class="primary" data-start>读取成绩</button><button data-cancel disabled>取消</button><button class="primary" data-send disabled>发送并导入</button><button data-download disabled>下载 JSON</button></div>
     <progress value="0" max="1" aria-label="成绩读取进度"></progress><p role="status" aria-live="polite">登录并选择卡片后，点击读取成绩。</p>
-    <p class="note">读取时请保持当前卡片不变。密码和登录凭据不会导出。</p>
+    <p class="note">同时读取昵称、称号和段位牌。请保持当前卡片不变。密码和登录凭据不会导出。</p>
     <p><a href="https://viewer.sakura-bot.cn/account/songs" target="_blank" rel="noopener noreferrer">前往 Viewer 导入成绩</a></p>
     <p><a href="https://viewer.sakura-bot.cn/docs/hiroba-import" target="_blank" rel="noopener noreferrer">手机安装与使用教程</a></p>
   </section>`;
@@ -58,6 +59,7 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
     try {
       status.textContent = '正在读取当前卡片…';
       const user = profile(await read('/mypage_top.php'));
+      user.art = await readProfileArt(user, controller.signal);
       const tasks = new Map();
       for (let genre = 1; genre <= 8; genre++) {
         status.textContent = `太鼓番 ${user.taikoNo} · 歌曲分类 ${genre}/8`;

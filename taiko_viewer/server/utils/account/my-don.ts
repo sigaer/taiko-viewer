@@ -1,3 +1,4 @@
+import { hirobaDress } from "../../services/account/hiroba-dress.ts";
 import { createError } from "h3";
 import { getCurrentBindingRow, userdataFileExists } from "../../internal/account/shared";
 import { assertBindingIdentity } from "../../internal/account/binding-identity.ts";
@@ -179,9 +180,11 @@ export const getMyDonImageBuffer = (userId: number, expected?: unknown) => withP
     throw createError({statusCode: 409, statusMessage: "profile-changed"});
   const {layout, titles} = await readShowcase(binding);
   const selected = dedupeTitleNames(titles).slice(0, MAX_MY_DON_SHOWCASE_TITLES);
-  const image = await computeChannel("chart", [
+  const args = [
     binding.taiko_id, "my-don", normalizeShowcaseLayout(layout), ...selected
-  ]);
+  ];
+  const dress = binding.source === "hiroba" ? await hirobaDress(binding.taiko_id) : undefined;
+  const image = dress ? await computeChannel("chart", args, dress) : await computeChannel("chart", args);
   if (!image.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) {
     throw createError({statusCode:502, statusMessage:"Invalid My Don PNG"});
   }

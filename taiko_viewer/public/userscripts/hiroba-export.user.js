@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sakura Taiko Hiroba 成绩导出
 // @namespace    https://viewer.sakura-bot.cn/
-// @version      1.1.1
+// @version      1.2.0
 // @description  读取当前 Hiroba 卡片成绩，一键发送到 Viewer 导入或下载 JSON
 // @match        https://donderhiroba.jp/*
 // @downloadURL  https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
@@ -13,6 +13,43 @@
 // ==/UserScript==
 "use strict";
 (() => {
+  // lib/hiroba-export/profile-art.mjs
+  async function readArt(path, signal) {
+    const timeout = new AbortController();
+    const cancel = () => timeout.abort();
+    signal.addEventListener("abort", cancel, { once: true });
+    const timer = setTimeout(cancel, 5e3);
+    try {
+      const response = await fetch(path, { credentials: "same-origin", redirect: "error", signal: timeout.signal });
+      if (!response.ok || !/^image\/(png|jpeg|gif|webp)\b/i.test(response.headers.get("content-type") || "")) return;
+      const blob = await response.blob();
+      if (blob.size > 256 * 1024) return;
+      const image = await createImageBitmap(blob);
+      try {
+        if (image.width < 16 || image.height < 8 || image.width > 1024 || image.height > 320) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+        const png = canvas.toDataURL("image/png").split(",")[1];
+        if (png && png.length <= 262144) return png;
+      } finally {
+        image.close();
+      }
+    } catch {
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+    }
+  }
+  async function readProfileArt(user, signal) {
+    const [plate, dan] = await Promise.all([
+      user.hasPlate && readArt("/imgsrc_titleplate.php", signal),
+      user.hasDan && readArt("/imgsrc_danlabel.php?taiko_no=" + user.taikoNo, signal)
+    ]);
+    return { ...plate && { plate }, ...dan && { dan }, ...!user.hasDan && user.hasPlate && { dan: null } };
+  }
+
   // lib/hiroba-export/parser.mjs
   var origin = "https://donderhiroba.jp";
   var difficulties = [["oni_ura", 5], ["oni", 4], ["hard", 3], ["normal", 2], ["easy", 1]];
@@ -25,7 +62,13 @@
     const match = area?.textContent.match(/太鼓番\s*[：:]\s*([0-9]{10,14})/) || area?.querySelector(".detail")?.textContent.match(/\b([0-9]{10,14})\b/);
     if (!match) throw Error("\u8BF7\u5148\u5728 Hiroba \u767B\u5F55\u5E76\u9009\u62E9\u81EA\u5DF1\u7684\u5361\u7247");
     const names = area.querySelectorAll(":scope > div");
-    return { taikoNo: match[1], nickname: names[1]?.querySelector("div")?.textContent.trim() || "" };
+    return {
+      taikoNo: match[1],
+      title: names[0]?.textContent.trim() || "",
+      hasPlate: !!area.querySelector('img[src*="imgsrc_titleplate.php"]'),
+      hasDan: !!area.querySelector('img[src*="imgsrc_danlabel.php"]'),
+      nickname: names[1]?.querySelector("div")?.textContent.trim() || ""
+    };
   }
   function crownToken(src) {
     const filename = new URL(String(src || ""), origin).pathname.split("/").pop().toLowerCase();
@@ -129,6 +172,8 @@
       version: 1,
       taikoNo: user.taikoNo,
       nickname: user.nickname,
+      title: user.title,
+      art: user.art,
       exportedAt,
       complete: true,
       scope: { genres: [1, 2, 3, 4, 5, 6, 7, 8], levels },
@@ -220,7 +265,7 @@
     <label>\u8303\u56F4<select aria-label="\u5BFC\u51FA\u8303\u56F4"><option value="oni">\u9B3C\uFF0F\u91CC\u9B3C</option><option value="all">\u5168\u90E8\u96BE\u5EA6</option></select></label>
     <div class="actions"><button class="primary" data-start>\u8BFB\u53D6\u6210\u7EE9</button><button data-cancel disabled>\u53D6\u6D88</button><button class="primary" data-send disabled>\u53D1\u9001\u5E76\u5BFC\u5165</button><button data-download disabled>\u4E0B\u8F7D JSON</button></div>
     <progress value="0" max="1" aria-label="\u6210\u7EE9\u8BFB\u53D6\u8FDB\u5EA6"></progress><p role="status" aria-live="polite">\u767B\u5F55\u5E76\u9009\u62E9\u5361\u7247\u540E\uFF0C\u70B9\u51FB\u8BFB\u53D6\u6210\u7EE9\u3002</p>
-    <p class="note">\u8BFB\u53D6\u65F6\u8BF7\u4FDD\u6301\u5F53\u524D\u5361\u7247\u4E0D\u53D8\u3002\u5BC6\u7801\u548C\u767B\u5F55\u51ED\u636E\u4E0D\u4F1A\u5BFC\u51FA\u3002</p>
+    <p class="note">\u540C\u65F6\u8BFB\u53D6\u6635\u79F0\u3001\u79F0\u53F7\u548C\u6BB5\u4F4D\u724C\u3002\u8BF7\u4FDD\u6301\u5F53\u524D\u5361\u7247\u4E0D\u53D8\u3002\u5BC6\u7801\u548C\u767B\u5F55\u51ED\u636E\u4E0D\u4F1A\u5BFC\u51FA\u3002</p>
     <p><a href="https://viewer.sakura-bot.cn/account/songs" target="_blank" rel="noopener noreferrer">\u524D\u5F80 Viewer \u5BFC\u5165\u6210\u7EE9</a></p>
     <p><a href="https://viewer.sakura-bot.cn/docs/hiroba-import" target="_blank" rel="noopener noreferrer">\u624B\u673A\u5B89\u88C5\u4E0E\u4F7F\u7528\u6559\u7A0B</a></p>
   </section>`;
@@ -270,6 +315,7 @@
       try {
         status.textContent = "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u5361\u7247\u2026";
         const user = profile(await read("/mypage_top.php"));
+        user.art = await readProfileArt(user, controller.signal);
         const tasks = /* @__PURE__ */ new Map();
         for (let genre = 1; genre <= 8; genre++) {
           status.textContent = `\u592A\u9F13\u756A ${user.taikoNo} \xB7 \u6B4C\u66F2\u5206\u7C7B ${genre}/8`;

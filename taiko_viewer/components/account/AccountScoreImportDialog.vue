@@ -63,8 +63,13 @@ const readFile = (event: Event) => {
   (event.target as HTMLInputElement).value = "";
 };
 
+const canSubmit = computed(() => {
+  const { value, error, count, browser } = parsed.value;
+  return Boolean(value && !error && (count || (browser?.expectedCharts === 0 && (browser.title || browser.nickname))));
+});
+
 const submit = async () => {
-  if (!parsed.value.value || parsed.value.error || !parsed.value.count || importing.value) return;
+  if (!canSubmit.value || importing.value) return;
   const request = requestGuard.capture();
   importing.value = true;
   try {
@@ -116,7 +121,7 @@ const submit = async () => {
     </div>
     <template #footer>
       <el-button @click="visible = false">{{ copy.cancel }}</el-button>
-      <el-button type="primary" :loading="importing" :disabled="!parsed.count || Boolean(parsed.error)" @click="submit">{{ copy.submit }}</el-button>
+      <el-button type="primary" :loading="importing" :disabled="!canSubmit" @click="submit">{{ copy.submit }}</el-button>
     </template>
   </el-dialog>
 </template>

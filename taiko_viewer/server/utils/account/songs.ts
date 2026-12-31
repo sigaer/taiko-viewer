@@ -25,6 +25,7 @@ async function lockEditedCharts(id: string, charts: number[][]) {
 }
 import { combineImport, editScore, scoreIdentity, scoreValues } from "../../internal/account/score-edit.ts";
 import { setSongLock } from "../../infrastructure/da2/song-locks.ts";
+import { mergeHirobaProfile } from '../../internal/account/hiroba-profile.ts';
 import { browserImport, browserScore, mergeBrowserScore } from '../../internal/account/hiroba-browser-import.ts';
 import { createError } from "h3";
 import { hasLegacyScoreEvidence } from "@sakura-taiko/contract";
@@ -321,8 +322,9 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
       }
       changed.push([songNo, level]);
     }
-    if (changed.length) {
-      if (manual || browser) rebuildUserdataAchievement(userdata);
+    const profileUpdated = browser && await mergeHirobaProfile(userdata, browser);
+    if (changed.length || profileUpdated) {
+      if (changed.length && (manual || browser)) rebuildUserdataAchievement(userdata);
       if (!manual && !browser) await lockEditedCharts(binding.taiko_id, changed);
       await writeUserdataWithHistory(binding.taiko_id, userdata, browser ? 'web-hiroba-import' : "web-score-import");
     }
