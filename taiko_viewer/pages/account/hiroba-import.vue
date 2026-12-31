@@ -16,12 +16,12 @@ const copy = computed(() => locale.value === 'ja' ? {
   title: 'Hiroba 成績を受信', waiting: 'Hiroba からの成績を待っています…', importing: '成績をインポートしています…',
   success: '成績をインポートしました', error: 'インポートできませんでした', keep: '完了するまで Hiroba のページを開いたままにしてください。',
   hint: 'ベスト成績をマージし、新たなロックは設定しません。', added: '追加', updated: '更新', same: '変更なし', locked: 'ロック保持', skipped: 'スキップ',
-  scores: '成績を表示', retry: 'Hiroba に戻って、もう一度送信してください。', noBinding: '先に対応する Hiroba アカウントに切り替えてください。'
+  scores: '成績を表示', tutorial: '設定・使い方', retry: 'Hiroba に戻って、もう一度送信してください。', noBinding: '先に対応する Hiroba アカウントに切り替えてください。'
 } : {
   title: '接收 Hiroba 成绩', waiting: '等待 Hiroba 发送成绩…', importing: '正在导入成绩…',
   success: '成绩导入完成', error: '导入未完成', keep: '完成前请保持 Hiroba 页面打开。',
   hint: '合并最佳成绩，导入后不新增锁定。', added: '新增', updated: '更新', same: '无变化', locked: '保留锁定', skipped: '跳过',
-  scores: '查看我的成绩', retry: '处理后回到 Hiroba，再次点击「发送并导入」。', noBinding: '请先在我的成绩切换到对应的 Hiroba 绑定账号。'
+  scores: '查看我的成绩', tutorial: '查看安装与使用教程', retry: '处理后回到 Hiroba，再次点击「发送并导入」。', noBinding: '请先在我的成绩切换到对应的 Hiroba 绑定账号。'
 });
 useHead(() => ({ title: copy.value.title, meta: [{ name: 'robots', content: 'noindex,nofollow' }] }));
 
@@ -73,6 +73,7 @@ onMounted(() => {
     </dl>
     <p v-if="phase === 'error'" class="retry-hint">{{ copy.retry }}</p>
     <NuxtLink class="rw-btn rw-btn--primary" :to="localePath('/account/songs')">{{ copy.scores }}</NuxtLink>
+    <p v-if="phase === 'waiting' || phase === 'error'"><NuxtLink :to="localePath('/docs/hiroba-import')">{{ copy.tutorial }}</NuxtLink></p>
   </section>
 </template>
 

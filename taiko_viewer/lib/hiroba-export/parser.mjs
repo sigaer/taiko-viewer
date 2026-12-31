@@ -16,8 +16,14 @@ export function profile(html) {
   return { taikoNo: match[1], nickname: names[1]?.querySelector('div')?.textContent.trim() || '' };
 }
 
+function crownToken(src) {
+  const filename = new URL(String(src || ''), origin).pathname.split('/').pop().toLowerCase();
+  const token = filename.match(/^crown_(?:large_|button_)?(.+)\.(?:png|webp|gif|svg)$/)?.[1];
+  return token?.replace(/_\d{3,4}$/, '').replace(/^played_/, '');
+}
+
 export function crown(src) {
-  const token = String(src).match(/crown_(?:large_|button_)?(\d+|\w+)_640/)?.[1]?.replace(/^played_/, '');
+  const token = crownToken(src);
   return ({ 0: 'played', 1: 'silver', 2: 'gold', 3: 'dondaful', played: 'played', silver: 'silver',
     gold: 'gold', dondaful: 'dondaful', donderfull: 'dondaful' })[token] || null;
 }
@@ -35,14 +41,21 @@ export function list(html, genre, levels, taikoNo) {
     for (const image of buttons.querySelectorAll('img')) {
       const src = image.getAttribute('src') || '';
       if (!src.includes('crown_') && !image.classList.contains('crown')) continue;
-      if (/crown_(?:button|large)_none/.test(src)) { count++; continue; }
+      if (crownToken(src) === 'none') { count++; continue; }
       const state = crown(src), link = image.closest('a');
-      if (!state || !link) throw Error('无法识别歌曲列表中的王冠');
+      // An unfamiliar list icon is not evidence of an unplayed chart. Fetch its
+      // linked detail and require a valid score/crown there instead of dropping it.
+      if (!link) {
+        const imageLevel = difficulties.find(([name]) => [...image.classList].some(c => c.includes(name)))?.[1];
+        if (imageLevel && !levels.includes(imageLevel)) { count++; continue; }
+        const filename = new URL(src, origin).pathname.split('/').pop().slice(0, 100);
+        throw Error(`歌曲分类 ${genre} 的王冠缺少谱面链接（${filename}），请更新脚本；若仍报错请提供此文件名`);
+      }
       const url = new URL(link.getAttribute('href'), origin);
       const song = url.searchParams.get('song_no');
       const explicit = url.searchParams.get('level');
       const level = explicit ? Number(explicit) : difficulties.find(([name]) => [...image.classList].some(c => c.includes(name)))?.[1];
-      if (url.origin !== origin || !/^[0-9]+$/.test(song || '') || !Number.isSafeInteger(Number(song))
+      if (url.origin !== origin || url.pathname !== '/score_detail.php' || !/^[0-9]+$/.test(song || '') || !Number.isSafeInteger(Number(song))
           || Number(song) <= 0 || ![1, 2, 3, 4, 5].includes(level)
           || (url.searchParams.has('genre') && url.searchParams.get('genre') !== String(genre)))
         throw Error('歌曲列表的谱面标识无效');

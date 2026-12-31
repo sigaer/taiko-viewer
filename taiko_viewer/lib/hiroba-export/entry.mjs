@@ -19,6 +19,7 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
     <progress value="0" max="1" aria-label="成绩读取进度"></progress><p role="status" aria-live="polite">登录并选择卡片后，点击读取成绩。</p>
     <p class="note">读取时请保持当前卡片不变。密码和登录凭据不会导出。</p>
     <p><a href="https://viewer.sakura-bot.cn/account/songs" target="_blank" rel="noopener noreferrer">前往 Viewer 导入成绩</a></p>
+    <p><a href="https://viewer.sakura-bot.cn/docs/hiroba-import" target="_blank" rel="noopener noreferrer">手机安装与使用教程</a></p>
   </section>`;
   const start = panel.querySelector('[data-start]'), cancel = panel.querySelector('[data-cancel]');
   const download = panel.querySelector('[data-download]'), select = panel.querySelector('select');

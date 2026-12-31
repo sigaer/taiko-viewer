@@ -5,12 +5,13 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const header = `// ==UserScript==
 // @name         Sakura Taiko Hiroba 成绩导出
 // @namespace    https://viewer.sakura-bot.cn/
-// @version      1.1.0
+// @version      1.1.1
 // @description  读取当前 Hiroba 卡片成绩，一键发送到 Viewer 导入或下载 JSON
 // @match        https://donderhiroba.jp/*
 // @downloadURL  https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
 // @updateURL    https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
 // @grant        none
+// @inject-into  page
 // @noframes
 // @run-at       document-idle
 // ==/UserScript==`;

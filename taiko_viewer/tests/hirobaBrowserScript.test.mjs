@@ -1,12 +1,13 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { hirobaBrowserProfile } from './fixtures/hirobaBrowserProfiles.mjs';
 import { build } from 'esbuild';
 import { parse, compileScript } from '@vue/compiler-sfc';
 import { accountPublicationFixture } from './fixtures/accountScorePublicationHarness.mjs';
 
 const id='123456789012', other='999999999999';
+const browserProfile = hirobaBrowserProfile(process.env.HIROBA_BROWSER_PROFILE || 'android-chromium');
 const user=n=>`<!doctype html><html><body><div id="mydon_area"><div>称号</div><div><div>合成玩家</div></div><div class="detail"><p>太鼓番：${n}</p></div></div></body></html>`;
 const list=genre=>`<!doctype html><html><body><div class="contentBox"><div class="songName">合成歌曲</div><div class="buttonList">${genre===1
   ? '<a href="/score_detail.php?song_no=1&level=4&genre=1"><img class="crown oni" src="/crown_button_gold_640.png"></a>'
@@ -14,7 +15,7 @@ const list=genre=>`<!doctype html><html><body><div class="contentBox"><div class
 const detail=`<!doctype html><html><body><div class="scoreDetailStatus"><img class="crown" src="/crown_large_gold_640.png"><img class="best_score_icon" src="/best_score_rank_6_640.png"></div><span class="high_score">987,654点</span><span class="good_cnt">900</span><span class="ok_cnt">2</span><span class="ng_cnt">0</span><span class="combo_cnt">899</span><span class="pound_cnt">20</span><span class="stage_cnt">5</span><span class="full_combo_cnt">2</span><div class="scoreDetailTable"><span class="section_crown"></span><span class="section_lavel"></span><span class="high_score">100点</span></div></body></html>`;
 let browser, script, parserScript, receiverHtml;
 before(async()=>{
- browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ browser=await browserProfile.engine.launch({headless:true,...browserProfile.launch});
  script=await readFile(new URL('../public/userscripts/hiroba-export.user.js',import.meta.url),'utf8');
  parserScript=(await build({entryPoints:[new URL('../lib/hiroba-export/parser.mjs',import.meta.url).pathname],bundle:true,format:'iife',globalName:'HirobaParser',write:false})).outputFiles[0].text;
  const root=new URL('../',import.meta.url).pathname;
@@ -26,12 +27,12 @@ before(async()=>{
  createApp(Receiver).component('NuxtLink',{props:['to'],setup(p,{slots}){return()=>h('a',{href:p.to},slots.default?.())}}).mount('#app');`;
  const bundle=(await build({absWorkingDir:root,stdin:{contents:entry,resolveDir:root},bundle:true,format:'iife',write:false,alias:{'~':root},
   plugins:[{name:'receiver-fixture',setup(b){b.onResolve({filter:/^receiver-fixture$/},()=>({path:'component',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:component,loader:'ts',resolveDir:root}));}}]})).outputFiles[0].text;
- receiverHtml=`<!doctype html><html><meta charset="utf-8"><style>${descriptor.styles.map(s=>s.content).join('\n')}</style><div id="app"></div><script>${bundle.replaceAll('</script','<\\/script')}</script></html>`;
+ receiverHtml=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${descriptor.styles.map(s=>s.content).join('\n')}</style><div id="app"></div><script>${bundle.replaceAll('</script','<\\/script')}</script></html>`;
 });
 after(async()=>{await browser?.close();});
 
 async function fixture(fn, receiver) {
- const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+ const context=await browser.newContext({...browserProfile.context,acceptDownloads:true});
  const page=await context.newPage(), calls=[];
  let profileCalls=0, malformed=false, switchCard=false, slow=false;
  await page.addInitScript(()=>{
@@ -50,7 +51,7 @@ async function fixture(fn, receiver) {
   else if(url.pathname==='/score_list.php')body=list(Number(url.searchParams.get('genre')));
   else if(url.pathname==='/score_detail.php')body=malformed?'<html><body>Login required</body></html>':detail;
   else return route.abort();
-  await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body});
+  await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:body.replace('<html>','<html><meta name="viewport" content="width=device-width,initial-scale=1">')});
  });
  try{
   await page.goto('https://donderhiroba.jp/mypage_top.php');
@@ -133,5 +134,27 @@ test('DOM parser rejects malformed scores and detects conflicting card identity'
    return errors.length;
   },{detail,id,other,user:user(other)});
   assert.equal(result,3);
+ }finally{await page.close();}
+});
+
+test('crown parsing handles responsive filenames and resolves unfamiliar linked list icons via details',async()=>{
+ const page=await browser.newPage();
+ try{
+  await page.addScriptTag({content:parserScript});
+  const result=await page.evaluate(({id,detail})=>{
+   const sources=['crown_button_gold.png','crown_button_played_2_320.png','crown_large_donderfull_1280.webp'];
+   const box=image=>`<div class="contentBox"><div class="songName">合成歌曲</div><div class="buttonList">${image}</div></div>`;
+   const unknown='<a href="/score_detail.php?song_no=1&level=4"><img class="crown oni" src="crown_button_newstyle_640.png"></a>';
+   const tasks=HirobaParser.list(box(unknown),1,[4,5],id);
+   const parsed=HirobaParser.detail(detail.replace('crown_large_gold_640.png','crown_large_gold.png'),tasks[0],id);
+   let diagnostic='';
+   try{HirobaParser.list(box('<img class="crown oni" src="crown_button_newstyle_640.png">'),1,[4,5],id)}catch(error){diagnostic=error.message;}
+   return {crowns:sources.map(src=>HirobaParser.crown(src)),tasks:tasks.length,score:parsed.high_score,
+    unplayed:HirobaParser.list(box('<img class="crown" src="crown_button_none.png">'),1,[4,5],id).length,
+    plainNone:HirobaParser.list(box('<img class="crown" src="crown_none_640.png">'),1,[4,5],id).length,
+    excluded:HirobaParser.list(box('<img class="crown easy" src="crown_button_newstyle_640.png">'),1,[4,5],id).length,diagnostic};
+  },{id,detail});
+  assert.deepEqual(result.crowns,['gold','gold','dondaful']);assert.equal(result.tasks,1);assert.equal(result.score,987654);
+  assert.equal(result.unplayed,0);assert.equal(result.plainNone,0);assert.equal(result.excluded,0);assert.match(result.diagnostic,/crown_button_newstyle_640\.png/);
  }finally{await page.close();}
 });

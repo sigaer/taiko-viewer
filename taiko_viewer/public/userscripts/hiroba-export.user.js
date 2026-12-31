@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         Sakura Taiko Hiroba 成绩导出
 // @namespace    https://viewer.sakura-bot.cn/
-// @version      1.1.0
+// @version      1.1.1
 // @description  读取当前 Hiroba 卡片成绩，一键发送到 Viewer 导入或下载 JSON
 // @match        https://donderhiroba.jp/*
 // @downloadURL  https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
 // @updateURL    https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
 // @grant        none
+// @inject-into  page
 // @noframes
 // @run-at       document-idle
 // ==/UserScript==
@@ -26,8 +27,13 @@
     const names = area.querySelectorAll(":scope > div");
     return { taikoNo: match[1], nickname: names[1]?.querySelector("div")?.textContent.trim() || "" };
   }
+  function crownToken(src) {
+    const filename = new URL(String(src || ""), origin).pathname.split("/").pop().toLowerCase();
+    const token = filename.match(/^crown_(?:large_|button_)?(.+)\.(?:png|webp|gif|svg)$/)?.[1];
+    return token?.replace(/_\d{3,4}$/, "").replace(/^played_/, "");
+  }
   function crown(src) {
-    const token = String(src).match(/crown_(?:large_|button_)?(\d+|\w+)_640/)?.[1]?.replace(/^played_/, "");
+    const token = crownToken(src);
     return {
       0: "played",
       1: "silver",
@@ -53,17 +59,25 @@
       for (const image of buttons.querySelectorAll("img")) {
         const src = image.getAttribute("src") || "";
         if (!src.includes("crown_") && !image.classList.contains("crown")) continue;
-        if (/crown_(?:button|large)_none/.test(src)) {
+        if (crownToken(src) === "none") {
           count++;
           continue;
         }
         const state = crown(src), link = image.closest("a");
-        if (!state || !link) throw Error("\u65E0\u6CD5\u8BC6\u522B\u6B4C\u66F2\u5217\u8868\u4E2D\u7684\u738B\u51A0");
+        if (!link) {
+          const imageLevel = difficulties.find(([name]) => [...image.classList].some((c) => c.includes(name)))?.[1];
+          if (imageLevel && !levels.includes(imageLevel)) {
+            count++;
+            continue;
+          }
+          const filename = new URL(src, origin).pathname.split("/").pop().slice(0, 100);
+          throw Error(`\u6B4C\u66F2\u5206\u7C7B ${genre} \u7684\u738B\u51A0\u7F3A\u5C11\u8C31\u9762\u94FE\u63A5\uFF08${filename}\uFF09\uFF0C\u8BF7\u66F4\u65B0\u811A\u672C\uFF1B\u82E5\u4ECD\u62A5\u9519\u8BF7\u63D0\u4F9B\u6B64\u6587\u4EF6\u540D`);
+        }
         const url = new URL(link.getAttribute("href"), origin);
         const song = url.searchParams.get("song_no");
         const explicit = url.searchParams.get("level");
         const level = explicit ? Number(explicit) : difficulties.find(([name]) => [...image.classList].some((c) => c.includes(name)))?.[1];
-        if (url.origin !== origin || !/^[0-9]+$/.test(song || "") || !Number.isSafeInteger(Number(song)) || Number(song) <= 0 || ![1, 2, 3, 4, 5].includes(level) || url.searchParams.has("genre") && url.searchParams.get("genre") !== String(genre))
+        if (url.origin !== origin || url.pathname !== "/score_detail.php" || !/^[0-9]+$/.test(song || "") || !Number.isSafeInteger(Number(song)) || Number(song) <= 0 || ![1, 2, 3, 4, 5].includes(level) || url.searchParams.has("genre") && url.searchParams.get("genre") !== String(genre))
           throw Error("\u6B4C\u66F2\u5217\u8868\u7684\u8C31\u9762\u6807\u8BC6\u65E0\u6548");
         count++;
         if (levels.includes(level)) tasks.set(`${song}:${level}`, { song: Number(song), level, crown: state });
@@ -208,6 +222,7 @@
     <progress value="0" max="1" aria-label="\u6210\u7EE9\u8BFB\u53D6\u8FDB\u5EA6"></progress><p role="status" aria-live="polite">\u767B\u5F55\u5E76\u9009\u62E9\u5361\u7247\u540E\uFF0C\u70B9\u51FB\u8BFB\u53D6\u6210\u7EE9\u3002</p>
     <p class="note">\u8BFB\u53D6\u65F6\u8BF7\u4FDD\u6301\u5F53\u524D\u5361\u7247\u4E0D\u53D8\u3002\u5BC6\u7801\u548C\u767B\u5F55\u51ED\u636E\u4E0D\u4F1A\u5BFC\u51FA\u3002</p>
     <p><a href="https://viewer.sakura-bot.cn/account/songs" target="_blank" rel="noopener noreferrer">\u524D\u5F80 Viewer \u5BFC\u5165\u6210\u7EE9</a></p>
+    <p><a href="https://viewer.sakura-bot.cn/docs/hiroba-import" target="_blank" rel="noopener noreferrer">\u624B\u673A\u5B89\u88C5\u4E0E\u4F7F\u7528\u6559\u7A0B</a></p>
   </section>`;
     const start = panel.querySelector("[data-start]"), cancel = panel.querySelector("[data-cancel]");
     const download = panel.querySelector("[data-download]"), select = panel.querySelector("select");
