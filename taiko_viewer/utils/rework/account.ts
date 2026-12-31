@@ -17,6 +17,7 @@ export type ProfileBinding = {
   isManual: boolean;
   canExternalSync: boolean;
   requiresReverification?: boolean;
+  isVerified: boolean;
   isCurrent: boolean;
   verifiedTitle: string | null;
   verifiedTitleplateId: number | null;

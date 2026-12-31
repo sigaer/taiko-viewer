@@ -84,6 +84,7 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
             <strong>{{ binding.displayName || binding.taikoId }}</strong>
             <span class="rw-tag source-stamp" :class="`source-stamp--${binding.source}`">{{ p(bindingStampKey(binding.source)) }}</span>
             <span v-if="binding.requiresReverification" class="rw-tag rw-tag--warn">{{ p("reverify") }}</span>
+            <span v-else-if="!binding.isVerified" class="rw-tag rw-tag--warn">{{ p("unverified") }}</span>
           </p>
           <p class="binding-item__sub">
             <span v-if="binding.displayName && binding.displayName !== binding.taikoId" class="num">{{ binding.taikoId }}</span>
