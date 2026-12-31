@@ -1,4 +1,5 @@
 import { profile, list, detail, exportFile } from './parser.mjs';
+import { sendHirobaToViewer } from '../../utils/hirobaBrowserTransfer';
 
 if (window.top === window.self && !document.getElementById('sakura-hiroba-export')) {
   const host = document.createElement('div');
@@ -14,13 +15,14 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
     a{color:#176398}.note{font-size:12px;color:#626972}progress{width:100%;height:10px;margin-top:10px}.hide{display:none}
   </style><section aria-label="Hiroba 成绩导出"><h2>导出 Hiroba 成绩</h2>
     <label>范围<select aria-label="导出范围"><option value="oni">鬼／里鬼</option><option value="all">全部难度</option></select></label>
-    <div class="actions"><button class="primary" data-start>读取成绩</button><button data-cancel disabled>取消</button><button data-download disabled>下载 JSON</button></div>
+    <div class="actions"><button class="primary" data-start>读取成绩</button><button data-cancel disabled>取消</button><button class="primary" data-send disabled>发送并导入</button><button data-download disabled>下载 JSON</button></div>
     <progress value="0" max="1" aria-label="成绩读取进度"></progress><p role="status" aria-live="polite">登录并选择卡片后，点击读取成绩。</p>
     <p class="note">读取时请保持当前卡片不变。密码和登录凭据不会导出。</p>
     <p><a href="https://viewer.sakura-bot.cn/account/songs" target="_blank" rel="noopener noreferrer">前往 Viewer 导入成绩</a></p>
   </section>`;
   const start = panel.querySelector('[data-start]'), cancel = panel.querySelector('[data-cancel]');
   const download = panel.querySelector('[data-download]'), select = panel.querySelector('select');
+  const send = panel.querySelector('[data-send]');
   const status = panel.querySelector('[role="status"]'), progress = panel.querySelector('progress');
   let controller, output;
   const sleep = ms => new Promise((resolve, reject) => {
@@ -49,7 +51,7 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
   }
   start.addEventListener('click', async () => {
     controller = new AbortController(); output = undefined;
-    start.disabled = select.disabled = true; cancel.disabled = false; download.disabled = true;
+    start.disabled = select.disabled = true; cancel.disabled = false; download.disabled = send.disabled = true;
     progress.value = 0; progress.max = 1;
     const levels = select.value === 'all' ? [1, 2, 3, 4, 5] : [4, 5];
     try {
@@ -87,8 +89,8 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
       songs.sort((a, b) => a.song_no - b.song_no || a.level - b.level);
       output = exportFile(user, levels, songs);
       progress.value = progress.max;
-      status.textContent = `太鼓番 ${user.taikoNo} · ${songs.length} 张谱面已读取，可以下载 JSON。`;
-      download.disabled = false;
+      status.textContent = `太鼓番 ${user.taikoNo} · ${songs.length} 张谱面已读取，可以发送并导入。`;
+      download.disabled = send.disabled = false;
     } catch (error) {
       const aborted = controller.signal.reason === 'user';
       controller.abort(); output = undefined;
@@ -98,6 +100,19 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
     }
   });
   cancel.addEventListener('click', () => controller?.abort('user'));
+  send.addEventListener('click', () => {
+    if (!output) return;
+    start.disabled = select.disabled = send.disabled = true;
+    status.textContent = '已打开 Viewer，请在新窗口登录并等待导入完成。';
+    const finish = result => {
+      start.disabled = select.disabled = send.disabled = false;
+      status.textContent = result.ok
+        ? `太鼓番 ${output.taikoNo} · 导入完成：新增 ${result.result?.created || 0}，更新 ${result.result?.updated || 0}，无变化 ${result.result?.unchanged || 0}，保留锁定 ${result.result?.locked || 0}，跳过 ${result.result?.skipped || 0}。`
+        : `发送未完成：${result.message || '请在 Viewer 检查当前绑定后重试'}。成绩仍可下载。`;
+    };
+    try { sendHirobaToViewer(output, finish); }
+    catch (error) { finish({ ok: false, message: error.message }); }
+  });
   download.addEventListener('click', () => {
     if (!output) return;
     const blob = new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' });

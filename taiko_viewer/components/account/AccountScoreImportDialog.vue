@@ -19,7 +19,7 @@ const copy = computed(() => locale.value === "ja" ? {
   paste: "JSON データ", choose: "ファイルを選択", hint: "Hiroba / songscore.json（JSON）", count: "件の有効な記録",
   invalid: "JSON を確認してください", empty: "有効な scoreInfo がありません", cancel: "キャンセル", submit: "インポート",
   success: "成績をインポートしました", added: "追加", changed: "更新", same: "変更なし", skipped: "無効", duplicates: "重複", failed: "インポートに失敗しました"
-  , install: "Hiroba エクスポートスクリプトをインストール", guide: "Hiroba にログインして JSON を保存し、この画面で選択してください。",
+  , install: "Hiroba エクスポートスクリプトをインストール", guide: "Hiroba で成績を読み込み「发送并导入」を押すと、直接インポートできます。JSON ファイルも選択できます。",
   browserHint: "自己ベストと累計回数をマージします。ロック済みの譜面は保持し、新たなロックは設定しません。", locked: "ロック保持",
   tooLarge: "ファイルは 10 MiB 以下にしてください", readFailed: "ファイルを読み込めませんでした", wrongTarget: "ファイルと現在の Hiroba アカウントが一致しません", emptyBrowser: "プレイ済みの譜面はありません。既存の成績は保持されます。"
 } : {
@@ -27,7 +27,7 @@ const copy = computed(() => locale.value === "ja" ? {
   paste: "JSON 数据", choose: "选择文件", hint: "支持 Hiroba 导出及 songscore.json", count: "条有效记录",
   invalid: "请检查 JSON 格式", empty: "没有找到有效的 scoreInfo 记录", cancel: "取消", submit: "开始导入",
   success: "成绩导入完成", added: "新增", changed: "更新", same: "无变化", skipped: "无效", duplicates: "重复", failed: "导入失败"
-  , install: "安装 Hiroba 成绩导出脚本", guide: "在 Hiroba 登录后用脚本下载 JSON，再回到这里选择文件。",
+  , install: "安装 Hiroba 成绩导出脚本", guide: "在 Hiroba 读取成绩后，点击「发送并导入」即可直接导入，也可以在这里选择 JSON 文件。",
   browserHint: "合并最佳成绩与累计次数，保留已锁定谱面，导入后不新增锁定。", locked: "保留锁定",
   tooLarge: "文件不能超过 10 MiB", readFailed: "文件读取失败，请重新选择", wrongTarget: "文件太鼓番与当前 Hiroba 账号不一致，请先切换账号", emptyBrowser: "文件中没有已游玩的谱面，已有成绩会保留。"
 });

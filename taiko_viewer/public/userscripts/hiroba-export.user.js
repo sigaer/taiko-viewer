@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Sakura Taiko Hiroba 成绩导出
 // @namespace    https://viewer.sakura-bot.cn/
-// @version      1.0.0
-// @description  在已登录的 Hiroba 页面导出当前卡片成绩为 JSON
+// @version      1.1.0
+// @description  读取当前 Hiroba 卡片成绩，一键发送到 Viewer 导入或下载 JSON
 // @match        https://donderhiroba.jp/*
 // @downloadURL  https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
 // @updateURL    https://viewer.sakura-bot.cn/userscripts/hiroba-export.user.js
@@ -123,6 +123,72 @@
     };
   }
 
+  // utils/hirobaBrowserExport.ts
+  var HIROBA_EXPORT_FORMAT = "sakura-hiroba-scores";
+  var HIROBA_EXPORT_MAX_BYTES = 10 * 1024 * 1024;
+  function parseHirobaBrowserExport(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const data = value;
+    if (!("format" in data)) return null;
+    if (data.format !== HIROBA_EXPORT_FORMAT || data.version !== 1) throw Error("\u4E0D\u652F\u6301\u7684 Hiroba \u5BFC\u51FA\u6587\u4EF6\u7248\u672C");
+    if (typeof data.taikoNo !== "string" || !/^[0-9]{10,14}$/.test(data.taikoNo)) throw Error("\u5BFC\u51FA\u6587\u4EF6\u7F3A\u5C11\u6709\u6548\u7684\u592A\u9F13\u756A");
+    if (data.complete !== true || !Array.isArray(data.songs) || data.expectedCharts !== data.songs.length || !Number.isSafeInteger(data.expectedCharts) || data.expectedCharts < 0 || data.expectedCharts > 2e4)
+      throw Error("\u6210\u7EE9\u91C7\u96C6\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u5728 Hiroba \u91CD\u65B0\u5BFC\u51FA");
+    if (typeof data.exportedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T.*Z$/.test(data.exportedAt) || !Number.isFinite(Date.parse(data.exportedAt)) || Date.parse(data.exportedAt) > Date.now() + 3e5)
+      throw Error("\u5BFC\u51FA\u65F6\u95F4\u65E0\u6548\uFF0C\u8BF7\u68C0\u67E5\u8BBE\u5907\u65F6\u95F4\u5E76\u91CD\u65B0\u5BFC\u51FA");
+    const scope = data.scope;
+    if (!scope || !Array.isArray(scope.genres) || scope.genres.some((value2) => !Number.isInteger(value2)) || [...scope.genres].sort().join(",") !== "1,2,3,4,5,6,7,8" || !Array.isArray(scope.levels) || !scope.levels.length || new Set(scope.levels).size !== scope.levels.length || scope.levels.some((level) => !Number.isInteger(level) || level < 1 || level > 5))
+      throw Error("\u5BFC\u51FA\u8303\u56F4\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u51FA");
+    return data;
+  }
+
+  // utils/hirobaBrowserTransfer.ts
+  var VIEWER_ORIGIN = "https://viewer.sakura-bot.cn";
+  var prefix = "sakura-hiroba-transfer:";
+  function validatePayload(payload) {
+    if (new Blob([JSON.stringify(payload)]).size > HIROBA_EXPORT_MAX_BYTES) throw Error("\u6210\u7EE9\u6570\u636E\u8D85\u8FC7 10 MiB");
+    const data = parseHirobaBrowserExport(payload);
+    if (!data) throw Error("\u8BF7\u91CD\u65B0\u8BFB\u53D6 Hiroba \u6210\u7EE9");
+    return data;
+  }
+  function sendHirobaToViewer(payload, done, source = window) {
+    const data = validatePayload(payload);
+    const channel = source.crypto.randomUUID();
+    let popup = null;
+    let settled = false;
+    let timer;
+    const deadline = Date.now() + 10 * 60 * 1e3;
+    function finish(result) {
+      if (settled) return;
+      settled = true;
+      source.removeEventListener("message", receive);
+      source.clearInterval(timer);
+      done(result);
+    }
+    function receive(event) {
+      if (event.origin !== VIEWER_ORIGIN || event.source !== popup || !popup || event.data?.channel !== channel) return;
+      if (event.data.type === prefix + "ready") popup.postMessage({ type: prefix + "data", channel, payload: data }, VIEWER_ORIGIN);
+      if (event.data.type === prefix + "result" && event.data.taikoNo === data.taikoNo && typeof event.data.ok === "boolean")
+        finish({ ok: event.data.ok, message: String(event.data.message || "").slice(0, 300), result: event.data.result });
+    }
+    source.addEventListener("message", receive);
+    try {
+      popup = source.open(`${VIEWER_ORIGIN}/account/hiroba-import?channel=${channel}`, "_blank");
+    } catch (error) {
+      source.removeEventListener("message", receive);
+      throw error;
+    }
+    if (!popup) {
+      source.removeEventListener("message", receive);
+      throw Error("\u8BF7\u5141\u8BB8\u6253\u5F00 Viewer \u7A97\u53E3\uFF0C\u518D\u70B9\u51FB\u53D1\u9001\uFF1B\u4E5F\u53EF\u4EE5\u4E0B\u8F7D JSON \u5BFC\u5165");
+    }
+    timer = source.setInterval(() => {
+      if (popup?.closed) finish({ ok: false, message: "Viewer \u7A97\u53E3\u5DF2\u5173\u95ED\uFF0C\u53EF\u91CD\u65B0\u53D1\u9001\u6216\u4E0B\u8F7D JSON" });
+      else if (Date.now() > deadline) finish({ ok: false, message: "\u7B49\u5F85 Viewer \u8D85\u65F6\uFF0C\u53EF\u91CD\u65B0\u53D1\u9001\u6216\u4E0B\u8F7D JSON" });
+    }, 1e3);
+    return () => finish({ ok: false, message: "\u53D1\u9001\u5DF2\u53D6\u6D88" });
+  }
+
   // lib/hiroba-export/entry.mjs
   if (window.top === window.self && !document.getElementById("sakura-hiroba-export")) {
     const host = document.createElement("div");
@@ -138,13 +204,14 @@
     a{color:#176398}.note{font-size:12px;color:#626972}progress{width:100%;height:10px;margin-top:10px}.hide{display:none}
   </style><section aria-label="Hiroba \u6210\u7EE9\u5BFC\u51FA"><h2>\u5BFC\u51FA Hiroba \u6210\u7EE9</h2>
     <label>\u8303\u56F4<select aria-label="\u5BFC\u51FA\u8303\u56F4"><option value="oni">\u9B3C\uFF0F\u91CC\u9B3C</option><option value="all">\u5168\u90E8\u96BE\u5EA6</option></select></label>
-    <div class="actions"><button class="primary" data-start>\u8BFB\u53D6\u6210\u7EE9</button><button data-cancel disabled>\u53D6\u6D88</button><button data-download disabled>\u4E0B\u8F7D JSON</button></div>
+    <div class="actions"><button class="primary" data-start>\u8BFB\u53D6\u6210\u7EE9</button><button data-cancel disabled>\u53D6\u6D88</button><button class="primary" data-send disabled>\u53D1\u9001\u5E76\u5BFC\u5165</button><button data-download disabled>\u4E0B\u8F7D JSON</button></div>
     <progress value="0" max="1" aria-label="\u6210\u7EE9\u8BFB\u53D6\u8FDB\u5EA6"></progress><p role="status" aria-live="polite">\u767B\u5F55\u5E76\u9009\u62E9\u5361\u7247\u540E\uFF0C\u70B9\u51FB\u8BFB\u53D6\u6210\u7EE9\u3002</p>
     <p class="note">\u8BFB\u53D6\u65F6\u8BF7\u4FDD\u6301\u5F53\u524D\u5361\u7247\u4E0D\u53D8\u3002\u5BC6\u7801\u548C\u767B\u5F55\u51ED\u636E\u4E0D\u4F1A\u5BFC\u51FA\u3002</p>
     <p><a href="https://viewer.sakura-bot.cn/account/songs" target="_blank" rel="noopener noreferrer">\u524D\u5F80 Viewer \u5BFC\u5165\u6210\u7EE9</a></p>
   </section>`;
     const start = panel.querySelector("[data-start]"), cancel = panel.querySelector("[data-cancel]");
     const download = panel.querySelector("[data-download]"), select = panel.querySelector("select");
+    const send = panel.querySelector("[data-send]");
     const status = panel.querySelector('[role="status"]'), progress = panel.querySelector("progress");
     let controller, output;
     const sleep = (ms) => new Promise((resolve, reject) => {
@@ -181,7 +248,7 @@
       output = void 0;
       start.disabled = select.disabled = true;
       cancel.disabled = false;
-      download.disabled = true;
+      download.disabled = send.disabled = true;
       progress.value = 0;
       progress.max = 1;
       const levels = select.value === "all" ? [1, 2, 3, 4, 5] : [4, 5];
@@ -225,8 +292,8 @@
         songs.sort((a, b) => a.song_no - b.song_no || a.level - b.level);
         output = exportFile(user, levels, songs);
         progress.value = progress.max;
-        status.textContent = `\u592A\u9F13\u756A ${user.taikoNo} \xB7 ${songs.length} \u5F20\u8C31\u9762\u5DF2\u8BFB\u53D6\uFF0C\u53EF\u4EE5\u4E0B\u8F7D JSON\u3002`;
-        download.disabled = false;
+        status.textContent = `\u592A\u9F13\u756A ${user.taikoNo} \xB7 ${songs.length} \u5F20\u8C31\u9762\u5DF2\u8BFB\u53D6\uFF0C\u53EF\u4EE5\u53D1\u9001\u5E76\u5BFC\u5165\u3002`;
+        download.disabled = send.disabled = false;
       } catch (error) {
         const aborted = controller.signal.reason === "user";
         controller.abort();
@@ -238,6 +305,20 @@
       }
     });
     cancel.addEventListener("click", () => controller?.abort("user"));
+    send.addEventListener("click", () => {
+      if (!output) return;
+      start.disabled = select.disabled = send.disabled = true;
+      status.textContent = "\u5DF2\u6253\u5F00 Viewer\uFF0C\u8BF7\u5728\u65B0\u7A97\u53E3\u767B\u5F55\u5E76\u7B49\u5F85\u5BFC\u5165\u5B8C\u6210\u3002";
+      const finish = (result) => {
+        start.disabled = select.disabled = send.disabled = false;
+        status.textContent = result.ok ? `\u592A\u9F13\u756A ${output.taikoNo} \xB7 \u5BFC\u5165\u5B8C\u6210\uFF1A\u65B0\u589E ${result.result?.created || 0}\uFF0C\u66F4\u65B0 ${result.result?.updated || 0}\uFF0C\u65E0\u53D8\u5316 ${result.result?.unchanged || 0}\uFF0C\u4FDD\u7559\u9501\u5B9A ${result.result?.locked || 0}\uFF0C\u8DF3\u8FC7 ${result.result?.skipped || 0}\u3002` : `\u53D1\u9001\u672A\u5B8C\u6210\uFF1A${result.message || "\u8BF7\u5728 Viewer \u68C0\u67E5\u5F53\u524D\u7ED1\u5B9A\u540E\u91CD\u8BD5"}\u3002\u6210\u7EE9\u4ECD\u53EF\u4E0B\u8F7D\u3002`;
+      };
+      try {
+        sendHirobaToViewer(output, finish);
+      } catch (error) {
+        finish({ ok: false, message: error.message });
+      }
+    });
     download.addEventListener("click", () => {
       if (!output) return;
       const blob = new Blob([JSON.stringify(output, null, 2)], { type: "application/json" });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
+import { parse, compileScript } from '@vue/compiler-sfc';
 import { accountPublicationFixture } from './fixtures/accountScorePublicationHarness.mjs';
 
 const id='123456789012', other='999999999999';
@@ -11,15 +12,25 @@ const list=genre=>`<!doctype html><html><body><div class="contentBox"><div class
   ? '<a href="/score_detail.php?song_no=1&level=4&genre=1"><img class="crown oni" src="/crown_button_gold_640.png"></a>'
   : '<img class="crown" src="/crown_button_none_640.png">'}</div></div></body></html>`;
 const detail=`<!doctype html><html><body><div class="scoreDetailStatus"><img class="crown" src="/crown_large_gold_640.png"><img class="best_score_icon" src="/best_score_rank_6_640.png"></div><span class="high_score">987,654点</span><span class="good_cnt">900</span><span class="ok_cnt">2</span><span class="ng_cnt">0</span><span class="combo_cnt">899</span><span class="pound_cnt">20</span><span class="stage_cnt">5</span><span class="full_combo_cnt">2</span><div class="scoreDetailTable"><span class="section_crown"></span><span class="section_lavel"></span><span class="high_score">100点</span></div></body></html>`;
-let browser, script, parserScript;
+let browser, script, parserScript, receiverHtml;
 before(async()=>{
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  script=await readFile(new URL('../public/userscripts/hiroba-export.user.js',import.meta.url),'utf8');
  parserScript=(await build({entryPoints:[new URL('../lib/hiroba-export/parser.mjs',import.meta.url).pathname],bundle:true,format:'iife',globalName:'HirobaParser',write:false})).outputFiles[0].text;
+ const root=new URL('../',import.meta.url).pathname;
+ const {descriptor}=parse(await readFile(new URL('../pages/account/hiroba-import.vue',import.meta.url),'utf8'));
+ const component=compileScript(descriptor,{id:'receiver-fixture',inlineTemplate:true}).content;
+ const entry=`import {createApp,ref,h} from 'vue';import Receiver from 'receiver-fixture';
+ window.definePageMeta=()=>{};window.useHead=()=>{};window.useI18n=()=>({locale:ref('zh')});window.useLocalePath=()=>p=>p;
+ window.useAccountRequestGuard=()=>({capture:()=>1,current:()=>true});window.useViewerApiFetch=()=>window.__hirobaApi;
+ createApp(Receiver).component('NuxtLink',{props:['to'],setup(p,{slots}){return()=>h('a',{href:p.to},slots.default?.())}}).mount('#app');`;
+ const bundle=(await build({absWorkingDir:root,stdin:{contents:entry,resolveDir:root},bundle:true,format:'iife',write:false,alias:{'~':root},
+  plugins:[{name:'receiver-fixture',setup(b){b.onResolve({filter:/^receiver-fixture$/},()=>({path:'component',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:component,loader:'ts',resolveDir:root}));}}]})).outputFiles[0].text;
+ receiverHtml=`<!doctype html><html><meta charset="utf-8"><style>${descriptor.styles.map(s=>s.content).join('\n')}</style><div id="app"></div><script>${bundle.replaceAll('</script','<\\/script')}</script></html>`;
 });
 after(async()=>{await browser?.close();});
 
-async function fixture(fn) {
+async function fixture(fn, receiver) {
  const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  const page=await context.newPage(), calls=[];
  let profileCalls=0, malformed=false, switchCard=false, slow=false;
@@ -28,8 +39,10 @@ async function fixture(fn) {
   window.Date=class extends RealDate {constructor(...args){super(...(args.length?args:['2026-10-11T01:00:00.000Z']))}static now(){return new RealDate('2026-10-11T01:00:00.000Z').getTime()}};
  });
  await context.addCookies([{name:'synthetic-cookie',value:'synthetic-private-cookie',domain:'donderhiroba.jp',path:'/'}]);
+ if(receiver)await context.exposeBinding('__hirobaApi',(_source,path,options)=>receiver(path,options));
  await context.route('**/*',async route=>{
   const url=new URL(route.request().url());calls.push(url.origin+url.pathname);
+  if(receiver && url.origin==='https://viewer.sakura-bot.cn')return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:receiverHtml});
   if(url.origin!=='https://donderhiroba.jp')return route.abort();
   if(slow)await new Promise(resolve=>setTimeout(resolve,1000));
   let body;
@@ -71,6 +84,34 @@ test('failed detail and changed card cannot enable downloads',async()=>{
   f[action]();await f.panel.locator('[data-start]').click();
   await f.page.waitForFunction(()=>document.querySelector('#sakura-hiroba-export').shadowRoot.querySelector('[role=status]').textContent.includes('未生成'));
   assert.equal(await f.panel.locator('[data-download]').isDisabled(),true);
+ });
+});
+
+test('one click transfers collected scores between real origins into the actual importer',async()=>accountPublicationFixture(async(service,state)=>{
+ await fixture(async({page,panel})=>{
+  await panel.locator('[data-start]').click();await panel.locator('[data-send]:enabled').waitFor();
+  const opened=page.waitForEvent('popup');await panel.locator('[data-send]').click();const receiver=await opened;
+  await receiver.getByText('成绩导入完成',{exact:true}).waitFor();
+  await panel.getByText(/导入完成：新增 0，更新 1/).waitFor();
+  assert.equal(state.locks.size,0);assert.equal((await service.readUserdata(id)).songs[0].high_score,987654);
+  assert.ok(new URL(receiver.url()).searchParams.has('channel'));assert.equal(receiver.url().includes(id),false);
+  if(process.env.QA_EVIDENCE_DIR)await receiver.screenshot({path:process.env.QA_EVIDENCE_DIR+'/hiroba-receive-mobile.png'});
+ },(path,options)=>path.startsWith('/api/account/bindings')?{currentBinding:{id:1,taikoId:id,source:'hiroba'}}
+   :service.importAccountSongs(1,options.body,'',options.headers['x-viewer-binding-id']));
+},{identity:id,source:'hiroba'}));
+
+test('receiver blocks mismatched bindings and returns failures without discarding JSON',async()=>{
+ for(const failure of ['binding','server'])await fixture(async({page,panel})=>{
+  await panel.locator('[data-start]').click();await panel.locator('[data-send]:enabled').waitFor();
+  const opened=page.waitForEvent('popup');await panel.locator('[data-send]').click();const receiver=await opened;
+  await receiver.getByText('导入未完成',{exact:true}).waitFor();
+  await panel.getByText(/发送未完成/).waitFor();
+  assert.equal(await panel.locator('[data-download]').isDisabled(),false);
+  assert.equal(await panel.locator('[data-send]').isDisabled(),false);
+ },(path)=>{
+  if(path.startsWith('/api/account/bindings'))return{currentBinding:{id:1,taikoId:failure==='binding'?other:id,source:'hiroba'}};
+  if(failure==='binding')throw Error('Unexpected import request');
+  throw Error('Synthetic import failure');
  });
 });
 
