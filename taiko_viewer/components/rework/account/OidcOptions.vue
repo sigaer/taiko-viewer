@@ -7,7 +7,7 @@
 // purpose = "link": a sub-section of the profile page's sign-in section (h3).
 import { computed, ref } from "vue";
 
-const props = defineProps<{ purpose: "login" | "link"; redirect?: string }>();
+const props = defineProps<{ purpose: "login" | "link"; redirect?: string; only?: string }>();
 const { t, locale } = useI18n();
 const route = useRoute();
 const apiFetch = useViewerApiFetch();
@@ -20,7 +20,7 @@ const key = computed(() => `oidc-options:${props.purpose}:${accountUser.value?.i
 const { data } = await useAsyncData(key, () => apiFetch<{ providers: Provider[] }>(
   props.purpose === "link" ? "/api/account/oidc/bindings" : "/api/account/oidc/providers"
 ).catch(() => ({ providers: [] })));
-const providers = computed(() => data.value?.providers || []);
+const providers = computed(() => (data.value?.providers || []).filter(p => !props.only || p.id === props.only));
 const k = (name: string) => t(`rework.account.oidc.${name}`);
 const copy = computed(() => (void locale.value, {
   title: props.purpose === "link" ? k("titleLink") : k("title"),
@@ -98,6 +98,7 @@ async function start(provider: Provider) {
       </li>
     </ul>
   </section>
+  <slot v-else name="unavailable" />
 </template>
 
 <style scoped>

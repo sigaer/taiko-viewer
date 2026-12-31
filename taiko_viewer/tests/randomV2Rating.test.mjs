@@ -267,3 +267,17 @@ test("Center weighted Top20 golden values, truncated denominators and compensati
   const opposing = rows.map((r, i) => ({ ...r, dimensions: [i + 1, 2, 3, 4, 5, 6] }));
   assert.equal(aggregateCenter(opposing, Array(7).fill({ threshold: 14, fullA: 14, fullB: 14 })).summary.dimensions[0], 13.5);
 });
+
+test("Tournament reads agree with A for all eligible charts, including more than twenty and legacy duplicates", async () => {
+  const { originalV2Catalog, fullOriginalV2 } = await import("../server/services/account/originalV2.ts");
+  const ids = Array.from({ length: 25 }, (_, i) => i + 1);
+  const db = database(ids);
+  const original = originalV2Catalog([...db.charts.values()], ids.map(id => ({ id, legacy_ids: id === 1 ? [101] : [] })));
+  const plays = ids.map((id, i) => ({ ...record(id), good_cnt: 94 - (i % 13) }));
+  plays.push({ ...record(101), good_cnt: 96, option_flg: [1, 1, 0, "11"] });
+  for (const sample of [[], plays.slice(0, 1), plays.slice(0, 20), plays]) {
+    const result = fullOriginalV2(sample, original);
+    assert.deepEqual(result, calculateRandomRating(sample, new Map(), db).fullOriginal);
+    assert.equal(result.charts, Math.min(sample.length, 25));
+  }
+});

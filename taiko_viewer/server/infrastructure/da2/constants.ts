@@ -1,6 +1,6 @@
-import { readPublishedSong, songKey } from './catalog.ts';
+import { readPublishedSong, readSongCatalog, songKey } from './catalog.ts';
 import { transaction, type Tx } from './connection.ts';
-import type { V2ConstantsItem } from '../../../types/content';
+import type { SongCatalogItem, V2ConstantsItem } from '../../../types/content';
 
 /** Consume the published, already reconciled V2 export. No upstream fetch or on-disk source cache. */
 type Publication = {rows:V2ConstantsItem[]; generatedAt:string; fetchedAt:string; stale:boolean};
@@ -8,6 +8,14 @@ let last: {key:string; data:Publication} | undefined;
 
 export function publishedConstants(songId?: number) {
   return transaction('catalog', (sql, run) => readConstants(sql, run, songId));
+}
+
+export function publishedOriginalV2() {
+  return transaction('catalog', async (sql, run) => {
+    const {rows} = await readConstants(sql, run);
+    const songs = await readSongCatalog<SongCatalogItem>(sql, run);
+    return {rows, songs: songs.rows};
+  });
 }
 
 // A release may change while a request is running. Read V1 and V2 from

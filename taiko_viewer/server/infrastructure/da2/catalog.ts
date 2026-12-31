@@ -86,7 +86,7 @@ async function songCatalogDataset<T>(maxBytes: number, maxRows: number): Promise
   return transaction('catalog', (sql, run) => readSongCatalog<T>(sql, run, maxBytes, maxRows));
 }
 
-async function readSongCatalog<T>(sql: Tx, run: string, maxBytes = 16 * 1024 * 1024, maxRows = 10000): Promise<DatasetResult<T>> {
+export async function readSongCatalog<T>(sql: Tx, run: string, maxBytes = 16 * 1024 * 1024, maxRows = 10000): Promise<DatasetResult<T>> {
   const [release] = await sql`SELECT revision FROM catalog.release WHERE run_id=${run}`;
   if (!release) throw Error('Missing catalog release');
   const releaseRevision = String(release.revision);

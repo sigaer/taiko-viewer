@@ -873,6 +873,7 @@ const { signingOut, signOut } = useAccountSignOut();
         <ReworkAccountProfileSection :id="PROFILE_SECTIONS.signIn" :title="copy.sectionSignIn">
           <ReworkAccountProfileSignIn :email="profile.user.email" :email-verified="profile.verificationStatus.emailVerified" :signing-out="signingOut" @sign-out="signOut">
             <ReworkAccountOidcOptions class="profile-oidc-card" purpose="link" :redirect="localePath('/account/profile')" />
+            <NuxtLink class="rw-link" :to="localePath('/account/ourtaiko/rating')">{{ t("rework.account.tournament.manage") }}</NuxtLink>
             <ReworkAccountProfileQq
               v-model:qq-input="qqInput"
               v-model:verify-code="qqVerifyCode"

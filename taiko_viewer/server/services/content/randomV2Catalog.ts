@@ -8,22 +8,15 @@ import {
 } from "../../../types/random-v2-rating.ts";
 import type { parseRandomV2 } from "./randomV2Files.ts";
 import { v2ChartIdentity } from "./v2ConstantsModel.ts";
-import { buildSongIdentityMap, canonicalSongId } from "../../domain/catalog-identity.ts";
+import { canonicalSongId } from "../../domain/catalog-identity.ts";
+import { originalV2Catalog } from "../account/originalV2.ts";
 
 export function joinExperiment(
   data: Awaited<ReturnType<typeof parseRandomV2>>,
   rows: V2ConstantsItem[],
   songs: SongCatalogItem[],
 ) {
-  const charts = new Map(rows.map((c) => [chartKey(c.id, c.difficulty), c]));
-  const ambiguous = new Set<string>();
-  const seen = new Set<string>();
-  for (const row of rows) {
-    const key = chartKey(row.id, row.difficulty);
-    if (seen.has(key)) ambiguous.add(key);
-    seen.add(key);
-  }
-  for (const key of ambiguous) charts.delete(key);
+  const { charts, identities } = originalV2Catalog(rows, songs);
   const catalog = new Map(songs.map((s) => [Number(s.id), s]));
   const dataQuality: Record<string, number> = {};
   const items = [...data.index.entries()].map(([key, row]) => {
@@ -80,7 +73,7 @@ export function joinExperiment(
     index,
     charts,
     catalogVersion: "",
-    identities: buildSongIdentityMap(songs),
+    identities,
     skipped: data.skipped,
     meta: {
       datasetVersion: data.datasetVersion,

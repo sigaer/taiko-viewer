@@ -1,19 +1,16 @@
 import { calculateV2AtAccuracy } from "../../../utils/rtCalculator.ts";
 import {
-  chartKey,
-  difficulties,
   fields,
   type Constants,
   type RatedPlay,
   type RandomRating,
 } from "../../../types/random-v2-rating.ts";
 import type { LegacyScoreRecord } from "../../domain/score-read-contract.ts";
-import { canonicalSongId } from "../../domain/catalog-identity.ts";
+import { originalV2Play } from "./originalV2.ts";
 import type { JoinedExperiment } from "../content/randomV2Catalog.ts";
 import { classifyScoreRandomMode, type Evidence } from "./randomV2Evidence.ts";
 import { fullScoreReference, aggregateCenter } from "./randomV2Top20.ts";
 
-const exceptions = new Set(["775:4", "775:5", "1032:5", "1037:4", "1356:4"]);
 type RecordedPlay = RatedPlay & { record: LegacyScoreRecord };
 
 export function rankRandomPlays(
@@ -36,11 +33,8 @@ export function rankRandomPlays(
     sample: RecordedPlay[] = [],
     experiment: RecordedPlay[] = [];
   for (const row of records) {
-    const level = Number(row.level),
-      id = canonicalSongId(row.song_no, db.identities);
-    const key = chartKey(id, difficulties[level - 3]);
-    const chart = db.charts.get(key);
-    if (!chart) {
+    const result = originalV2Play(row, db);
+    if (!result) {
       exclusionCounts.unsupported_chart++;
       continue;
     }
@@ -48,40 +42,12 @@ export function rankRandomPlays(
     if (reason === "unsupported_modifier") exclusionCounts.unsupported_modifier++;
     modeCounts[mode]++;
     if (inverted) inversionCount++;
-    const good = Number(row.good_cnt ?? 0),
-      ok = Number(row.ok_cnt ?? 0),
-      bad = Number(row.ng_cnt ?? 0);
-    if (
-      ![good, ok, bad].every((n) => Number.isSafeInteger(n) && n >= 0) ||
-      good + ok + bad > chart.totalNotes
-    ) {
-      exclusionCounts.invalid_notes++;
+    if (result.excluded) {
+      exclusionCounts[result.excluded]++;
       continue;
     }
-    const perfect = Number(row.dondaful_combo_cnt) > 0 && !exceptions.has(id + ":" + level);
-    const a = perfect ? 1 : (good + ok * 0.5) / chart.totalNotes,
-      badRate = perfect ? 0 : bad / chart.totalNotes;
-    if (a < 0.75) {
-      exclusionCounts.below_75++;
-      continue;
-    }
-    const original = calculateV2AtAccuracy(chart, a, badRate);
-    const play: RecordedPlay = {
-      record: row,
-      ...original,
-      songId: id,
-      level,
-      title: chart.songName,
-      mode,
-      inverted,
-      scrollSpeed,
-      score: Number(row.high_score) || 0,
-      good,
-      ok,
-      bad,
-      originalConstant: chart.mainConstant,
-      usedConstant: chart.mainConstant,
-    };
+    const { key, chart, a, badRate, play: original } = result;
+    const play: RecordedPlay = { ...original, record: row, mode, inverted, scrollSpeed };
     full.push(play);
     if (reason === "unsupported_modifier") continue;
     if (mode === "unknown") {

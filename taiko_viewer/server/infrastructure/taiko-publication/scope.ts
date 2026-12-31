@@ -4,7 +4,7 @@ import type { ScoreReadPort } from "../../domain/score-read-contract.ts";
 import { withPublicationLease, PublicationUnavailableError, type PublicationLease, type PublicationReference } from "./client.ts";
 import { createPublicationScoreReader } from "./reader.ts";
 
-export type SourceOptions = { identity: string; now: () => string };
+export type SourceOptions = { identity: string; now: () => string; lifetimeSeconds?: number };
 type SourceScope = {
   identity: string; lease: PublicationLease; reader: ScoreReadPort; mode: "read" | "write";
   staged: Map<string, PublicationReference | null>;
