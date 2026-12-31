@@ -1,4 +1,5 @@
 import { isArcadeRegion, type ArcadeRegion } from "../../../utils/arcadeRegion.ts";
+import { guideCopy } from "./guideCopy";
 import { regionalGuide, UNRATED } from "./regionalGuide";
 import { getSongCatalog } from "./songs";
 import { readGuideTag, saveGuideTag } from '../../infrastructure/da2/guide-cache.ts';
@@ -234,7 +235,11 @@ export const getGuidePageContent = async (difficulty: number, level: number, loc
 export const getGuideTagItemsContent = async (difficulty: number, level: number, tagId: number, locale = "zh", market?: unknown) => {
   const language = normalizeViewerLocale(locale);
   ensureGuideRouteParams(difficulty, level, language);
-  if (!isArcadeRegion(market)) return fetchGuideTagItems(difficulty, level, tagId, language);
+  if (!isArcadeRegion(market)) {
+    const payload = await fetchGuideTagItems(difficulty, level, tagId, language);
+    if (language !== "ja") return payload;
+    return { ...payload, items: payload.items.map(row => ({ ...row, ...guideCopy(row, difficulty, level, language) })) };
+  }
   if (!Number.isInteger(tagId) || tagId < 1 || tagId > UNRATED) {
     throw createError({ statusCode: 400, statusMessage: translateServerMessage(language, "guide.invalidTag") });
   }

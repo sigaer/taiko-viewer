@@ -1,7 +1,7 @@
 {
   "name": "taiko",
   "private": true,
-  "version": "1.35.1",
+  "version": "1.35.2",
   "type": "module",
   "scripts": {
     "test:da2": "node --test tests/da2Viewer.test.mjs",
@@ -38,6 +38,7 @@
     "ds:icons": "node scripts/ds/generate_small_game_icons.mjs",
     "ds:build-report": "node scripts/ds/build-report.mjs",
     "ds:browser-check": "node scripts/ds/browser-check.mjs",
+    "check:guide": "node --experimental-strip-types scripts/check_guide_notes.mjs",
     "test:forum": "node --test tests/forumI18n.test.mjs",
     "test:admin-auth": "node --test tests/adminAuthTrustBoundary.test.mjs",
     "test:ugc": "node --test tests/ugcCatalog.test.mjs && node --experimental-strip-types --test tests/ugcAggregate.test.ts tests/ugcVerifiedPlay.test.ts tests/ugcWriteValidation.test.ts",

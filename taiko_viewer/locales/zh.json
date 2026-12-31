@@ -1176,24 +1176,24 @@
     "guide": {
       "index": {
         "desc": "按收录地区、难度和星级查看太鼓达人谱面攻略。",
-        "keyword": "国行谱面",
+        "keyword": "太鼓达人谱面",
         "heroTitle": "谱面攻略入口",
-        "heroDesc": "按难度和定数进入对应攻略页，页面会输出独立 URL、canonical 与结构化 breadcrumb。",
+        "heroDesc": "选择曲库地区、难度和星级，查看谱面评价、难点与练习建议。",
         "levelCount": "{count} 个星级入口"
       },
       "detail": {
         "desc": "查看所选地区的谱面、难度评价和练习建议。",
-        "descWithLevel": "查看太鼓达人国行 {difficulty} {level} 星谱面攻略与分类统计。",
+        "descWithLevel": "查看所选地区的太鼓达人 {difficulty} {level} 星谱面攻略、难度分布与练习建议。",
         "loadFailedSubtitle": "请稍后重试或返回攻略入口。",
         "header": "{region} / {difficulty} / ★{level}",
         "summaryLabel": "各难易度曲数",
         "columns": {
-          "tag": "标签",
+          "tag": "曲名",
           "count": "数量",
           "category": "分类",
-          "attribute": "属性",
-          "feature": "谱面特征",
-          "noteCount": "物量"
+          "attribute": "谱面标签",
+          "feature": "练习建议",
+          "noteCount": "音符数"
         }
       }
     },

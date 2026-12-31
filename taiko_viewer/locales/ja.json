@@ -1178,21 +1178,21 @@
         "desc": "収録地域・難易度・レベル別に太鼓の達人の譜面攻略を探せます。",
         "keyword": "譜面攻略入口",
         "heroTitle": "譜面攻略ハブ",
-        "heroDesc": "難易度と定数から対応する攻略ページへ移動できます。各ページには独立 URL、canonical、構造化 breadcrumb を出力します。",
+        "heroDesc": "収録地域・難易度・レベルを選ぶと、譜面ごとの評価や難所、練習のヒントを確認できます。",
         "levelCount": "{count} 個の星数入口"
       },
       "detail": {
         "desc": "選択した地域の譜面、難易度評価、練習のヒントを確認できます。",
-        "descWithLevel": "{difficulty} {level}星の譜面攻略と分類統計を確認します。",
+        "descWithLevel": "選択した地域の{difficulty} ★{level}の譜面評価と練習のヒントを確認できます。",
         "loadFailedSubtitle": "しばらくしてから再試行するか、攻略一覧へ戻ってください。",
         "header": "{region} / {difficulty} / ★{level}",
         "summaryLabel": "難易度別曲数",
         "columns": {
-          "tag": "タグ",
+          "tag": "曲名",
           "count": "数",
-          "category": "分類",
-          "attribute": "属性",
-          "feature": "譜面特徴",
+          "category": "ジャンル",
+          "attribute": "譜面の特徴",
+          "feature": "攻略",
           "noteCount": "ノーツ数"
         }
       }

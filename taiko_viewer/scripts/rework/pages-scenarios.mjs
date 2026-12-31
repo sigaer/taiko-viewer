@@ -148,6 +148,43 @@ export const PAGES = [
   ["/ourtaikoview/1/4", ".practice-controls"]
 ];
 
+function checkDistribution(totals) {
+  assert.equal(totals.length, 9);
+  assert.deepEqual(totals.slice(0, 7), [2, 3, 45, 5, 6, 7, 0]);
+  assert.equal(totals[8], 68 + totals[7], "regional total includes the unrated charts");
+}
+
+export async function checkGuideLayout(page, lang) {
+  const distribution = page.locator(".gl-dist");
+  const totals = (await distribution.locator("dd").allTextContents()).map(Number);
+  assert.equal(totals.length, 9);
+  assert.equal(totals[8], totals.slice(0, 8).reduce((sum, n) => sum + n, 0));
+  assert.equal(await distribution.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+  const table = page.locator(".gl-items").first();
+  const rows = table.locator("tbody tr");
+  assert.ok(await rows.count());
+  const bad = await rows.evaluateAll(els => els.flatMap((tr, index) => {
+    const table = tr.closest("table"), panel = tr.closest(".gl-scroll");
+    const article = tr.querySelector(".gl-items__feature").getBoundingClientRect();
+    const title = tr.querySelector("th").getBoundingClientRect();
+    const narrow = panel.clientWidth < 900;
+    const clipped = [...tr.children].some(cell => cell.scrollWidth > cell.clientWidth + 2);
+    const width = table.getBoundingClientRect().width;
+    const readable = narrow ? article.width >= width - 2 && article.top >= title.bottom - 1
+      : article.width >= 0.30 * width && title.width >= 0.18 * width;
+    return clipped || !readable || panel.scrollWidth > panel.clientWidth + 1 ? [index] : [];
+  }));
+  assert.deepEqual(bad, [], "song title and guide stay visible without horizontal scrolling");
+  const summary = rows.first().locator("details > summary");
+  assert.equal(await summary.count(), lang === "ja" ? 1 : 0);
+  if (lang === "ja") {
+    assert.match(await rows.first().locator(".gl-items__feature > span").innerText(), /[ぁ-んァ-ヶ]/u);
+    await summary.click();
+    assert.ok(await rows.first().locator('details[open] p[lang="zh-CN"]').isVisible());
+    await summary.click();
+  }
+}
+
 export async function runPagesScenarios({ browser, base, out, web = webRoot, label = "self-check", widths = [360, 390, 820, 1440], only = "", prepared }) {
   const copy = await locales(web);
   const zh = copy.zh;
@@ -234,7 +271,8 @@ export async function runPagesScenarios({ browser, base, out, web = webRoot, lab
       assert.ok(checks["/grade/2024"].includes("ニジイロ2023") && checks["/grade/2023"].includes("ニジイロ2022"), "year rows differ");
       assert.ok((checks["/guide"].match(/href="[^"]*\/guide\/\d+\/\d+"/g) || []).length === 30, "guide index: 5 + 7 + 8 + 10 star links");
       const level = checks["/guide/4/10"];
-      for (const n of ["2", "3", "45", "5", "6", "7", "68"]) assert.ok(new RegExp(`>\\s*${n}\\s*<`).test(level), `guide distribution ${n}`);
+      const distribution = [...level.matchAll(/<dd[^>]*class="num"[^>]*>\s*(\d+)\s*<\/dd>/g)].map(m => Number(m[1]));
+      checkDistribution(distribution);
       assert.equal((checks["/titles"].match(/<tr\b/g) || []).length, 51, "titles: header + 50 rows in the server HTML");
       const more = checks["/more"];
       for (const href of ["/grade", "/guide", "/titles", "/tools/rt-calculator", "/tools/chart-config", "/tools/tja-constants", "/tools/note-count", "/tools/word-cloud", "/settings", "/about", "/account/sync", "/docs/score-token", "/account/developer", "/support", "/alias-log"])
@@ -331,8 +369,9 @@ export async function runPagesScenarios({ browser, base, out, web = webRoot, lab
     await page.locator(".gl-tags").waitFor();
     assert.equal(await page.locator('.mobile-tabs a[aria-current="page"]').getAttribute("href"), "/guide", "攻略 tab current on a star page");
     assert.equal(await page.locator('.gl-levels a[aria-current="page"]').textContent(), "★10");
-    assert.deepEqual(await page.$$eval(".gl-dist td", (els) => els.map((el) => el.textContent.trim())), ["2", "3", "45", "5", "6", "7", "0", "68"]);
-    assert.deepEqual(await page.$$eval(".gl-tag__count", (els) => els.map((el) => el.textContent.trim())), ["2", "3", "45", "5", "6", "7", "0"]);
+    const totals = (await page.locator(".gl-dist dd").allTextContents()).map(Number);
+    checkDistribution(totals);
+    assert.deepEqual((await page.locator(".gl-tag__count").allTextContents()).map(Number), totals.slice(0, 8));
     step("open 强 (45 rows)");
     const strong = page.locator(".gl-tag").nth(2);
     await strong.locator(".gl-tag__toggle").click();
@@ -367,16 +406,20 @@ export async function runPagesScenarios({ browser, base, out, web = webRoot, lab
     await page.locator('.gl-levels a', { hasText: "★9" }).click();
     await page.waitForURL(/\/guide\/4\/9$/);
     await page.locator(".gl-tags").waitFor();
-    step("upstream down (real server code) → failed page → retry");
+    step("unavailable editorial source leaves the regional catalogue visible");
     upstream.setUpstream({ guide: "fail" });
     await page.goto(`${base}/guide/1/5`, { waitUntil: "networkidle" });
     await hydrated(page);
-    await page.locator('.rw-state--failed[role="alert"]').waitFor();
-    assert.equal(await page.locator(`.rw-state--failed a[href="/guide"]`).count(), 1, "back to the guide index");
-    await shot(page, "guide-failed-real-zh-1440-light");
+    const notice = page.getByText(msg(zh, "arcade.guide.partial"), { exact: true });
+    await notice.waitFor();
+    const counts = (await page.locator(".gl-dist dd").allTextContents()).map(Number);
+    assert.equal(counts.length, 9);
+    assert.equal(counts[7], counts[8]);
+    await shot(page, "guide-partial-real-zh-1440-light");
     upstream.setUpstream({ guide: "ok" });
-    await page.locator(".rw-state--failed button").click();
+    await page.reload({ waitUntil: "networkidle" });
     await page.locator(".gl-tags").waitFor();
+    assert.equal(await notice.count(), 0);
     return { interceptedTagFailure: true };
   });
 
@@ -613,19 +656,7 @@ export async function runPagesScenarios({ browser, base, out, web = webRoot, lab
             assert.ok(top < 844 / 3, `${path}: star selector starts at ${Math.round(top)} (first third of 844)`);
             report.starSelectorTop = Math.round(top);
           }
-          // no detail cell squeezed: the one-line columns stay on one line, the wrapping ones keep their width
-          const cells = await page.$$eval(".gl-items tbody tr", (rows) =>
-            rows.flatMap((tr) =>
-              [...tr.children].map((cell, i) => {
-                const range = document.createRange();
-                range.selectNodeContents(cell);
-                const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-                return { i, width: Math.round(cell.getBoundingClientRect().width), lines, wraps: i === 0 || i === 4 };
-              })
-            )
-          );
-          const bad = cells.filter((x) => (x.wraps ? x.width < 200 : x.lines > 1));
-          assert.deepEqual(bad, [], `${path}: detail cells keep their minimum width`);
+          await checkGuideLayout(page, lang);
         }
         const scrollers = await page.$$eval(".dan-scroll, .dan-rich .h-scrollable, .gl-scroll", (els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => getComputedStyle(el).overflowX));
         assert.ok(scrollers.every((x) => x === "auto"), `${path}: wide tables scroll inside themselves`);

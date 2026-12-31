@@ -32,6 +32,19 @@ export function buildPagesData() {
   for (const song of DAN_SONGS) {
     data.songs.push({ id: song.id, song_name: song.zh, song_name_jp: song.jp, type: "南梦宫原创音乐", bpm: "200", open_day: "1/1/2025", shelf_status: 0, level_1: 3, level_2: 5, level_3: 7, level_4: 9, level_5: 10 });
   }
+  // Distinct ids and matching star/count pairs let both regional projections attach the same articles.
+  for (let tag = 1; tag <= 7; tag++) {
+    for (const row of guideRows(4, 10, tag)) {
+      data.songs.push({
+        id: row.id, song_name: row.title, song_name_jp: "テスト譜面 " + row.id,
+        shelf_status: 0, type: row.category, bpm: row.bpm, level_4: 10, max_combo: [0, 0, 0, row.note_count],
+        arcade_availability: { overseas: {
+          status: "available_candidate", source: "https://taiko.wiki/api/song", snapshot_sha256: "a".repeat(64),
+          freshness: "cache", levels: { 4: 10 }, matches: [{ accepted: true, isDeleted: 0, isAsiaBanned: 0, isKrBanned: 0 }]
+        } }
+      });
+    }
+  }
   return data;
 }
 
@@ -95,14 +108,14 @@ export function titleCatalog() {
   return { titles, total: titles.length };
 }
 
-const guideRows = (difficulty, level, tag) => {
+export const guideRows = (difficulty, level, tag) => {
   const n = tag === 3 ? 45 : tag === 7 ? 0 : tag + 1; // 强: 45 rows (shown 30 at a time), 逆诈称-: none
   return Array.from({ length: n }, (_, i) => ({
-    id: 1000 + i,
-    title: i === 0 && tag === 1 ? "很长的合成攻略曲名用于检查表格在窄屏中自身滚动 Extended Long Mix (Long Version)" : `合成攻略曲 ${difficulty}-${level}-${tag}-${i}`,
+    id: 1000 + tag * 100 + i,
+    title: i === 0 && tag === 1 ? "很长的合成攻略曲名用于检查表格在窄屏中自动换行 Extended Long Mix (Long Version)" : `合成攻略曲 ${difficulty}-${level}-${tag}-${i}`,
     bpm: String(120 + i),
     category: "南梦宫原创音乐",
-    tag: ["诈称+", "诈称", "强", "中", "弱", "逆诈称", "逆诈称-"][tag - 1],
+    tag: i % 2 ? "长复合、节奏难" : "高速、复合",
     feature: i % 2 ? "长连打\n复合节奏" : "高速 16 分交互",
     note_count: 400 + i
   }));
@@ -129,7 +142,7 @@ export async function startUpstream() {
       const rows = mode.titles === "empty" ? [] : catalog.titles.filter((t) => t.id % 4 === 0).map((t) => ({ id: 5000 + t.id, name: t.name, rarity: t.rarity, condition: `本地条件 ${t.id}`, song_ids: [t.id % 60 || 3] }));
       return json({ code: 0, data: { pageData: rows, total: rows.length } });
     }
-    if (url.pathname === "/music/musicDetailList") {
+    if (url.pathname === "/music/musicDetailList" || url.pathname === "/taiko/music/musicDetailList") {
       if (mode.guide === "fail") return json({ message: "down" }, 503);
       const d = Number(url.searchParams.get("difficultyType"));
       const l = Number(url.searchParams.get("level"));

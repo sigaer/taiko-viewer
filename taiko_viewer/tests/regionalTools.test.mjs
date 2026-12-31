@@ -42,6 +42,14 @@ test('Oni and Ura require a unique matching note count, star, course and region 
   assert.equal(remaining.tagId, UNRATED);
   assert.deepEqual(remaining.items.map(i => i.course), [4]);
   assert.equal(regionalGuide(catalogue, 'jp', 4, 9, 'zh', source, '')[0].items.length, 0);
+  const branches = [{ tagId: 2, items: [{ ...row, noteCount: '600(800・800)' }] }];
+  const [branchTag, branchRest] = regionalGuide(catalogue, 'kr', 4, 10, 'ja', branches, '未評価');
+  assert.deepEqual(branchTag.items.map(i => i.course), [4]);
+  assert.equal(branchTag.items[0].noteCount, '600(800・800)');
+  assert.deepEqual(branchRest.items.map(i => i.course), [5]);
+  assert.equal(regionalGuide(catalogue, 'kr', 4, 10, 'zh', [
+    { tagId: 2, items: [{ ...row, noteCount: '700(800・600)' }] }
+  ], '')[0].items.length, 0);
   const ambiguous = [{ ...track(1), max_combo: [0, 0, 0, 800, 800] }];
   assert.equal(regionalGuide(ambiguous, 'jp', 4, 10, 'zh', source, '')[1].items.length, 2);
   assert.equal(regionalGuide(catalogue, 'kr', 4, 10, 'zh', source, '')[0].items[0].feature, row.feature);
