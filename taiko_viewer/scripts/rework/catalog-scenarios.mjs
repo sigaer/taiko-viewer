@@ -190,6 +190,49 @@ const waitRows = (page, ids) =>
 const libUrl = (base, lang, search = "") => base + (lang === "ja" ? "/ja" : "") + "/songs" + search;
 const ssrTitles = (html) => [...html.matchAll(/class="ds-songcell__title"[^>]*>([^<]*)</g)].map((m) => m[1].replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"'));
 
+// Re-selecting an already displayed region must invalidate a slower, different region's request.
+export async function checkRegionReturn(page, base, lang) {
+  const slow = Promise.withResolvers();
+  await page.route("**/api/content/songs?**", async route => {
+    const region = new URL(route.request().url()).searchParams.get("region");
+    if (region === "asia") await slow.promise;
+    const id = region === "kr" ? 17 : 29;
+    const song = { id, song_name: region, song_name_jp: region, shelf_status: 0, type: "游戏音乐",
+      region_status: "candidate", level_4: 8, open_day: "07/25/2023", bpm: "180" };
+    await route.fulfill({ json: { page: 1, pageSize: 24, total: 1, songs: [song] } }).catch(() => {});
+  });
+  await page.goto(libUrl(base, lang, "?region=jp"), { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.getElementById("__nuxt")?.__vue_app__?.config.globalProperties.$nuxt?.isHydrating === false);
+  const select = page.locator(".lib .region-choice select");
+  await select.selectOption("kr");
+  await waitRows(page, [17]);
+  try {
+    await Promise.all([
+      page.waitForRequest(req => {
+        const url = new URL(req.url());
+        return url.pathname === "/api/content/songs" && url.searchParams.get("region") === "asia";
+      }),
+      select.selectOption("asia")
+    ]);
+    await page.locator(".rows .skeleton").first().waitFor();
+    assert.equal(await page.locator(".rows .row-link").count(), 0, "different region's rows visible while loading");
+    await select.selectOption("kr");
+    await page.waitForURL(url => url.searchParams.get("region") === "kr");
+  } finally {
+    slow.resolve();
+  }
+  await page.waitForLoadState("networkidle");
+  await page.locator('.lib-results[aria-busy="false"]').waitFor();
+  assert.equal(await select.inputValue(), "kr");
+  assert.deepEqual(await rowIds(page), [17], "late results replaced the restored region");
+  assert.equal(await page.locator(".rows.is-stale").count(), 0);
+  const date = page.locator(".rows .c-date");
+  const text = await date.innerText();
+  assert.ok(text.includes(lang === "ja" ? "中国版配信日" : "国服上线日") && text.includes("2023-07-25"), text);
+  assert.ok(await date.locator("span").first().evaluate(el => el.getBoundingClientRect().width > 20), "hidden date label");
+  assert.equal(await noOverflow(page), true);
+}
+
 // ---------- Scenarios ----------
 export async function runScenarios({ browser, base, out, dataset, stub = false, web, label = "self-check", widths = [360, 390, 820, 1440] }) {
   const copy = await locales(web);
@@ -290,6 +333,10 @@ export async function runScenarios({ browser, base, out, dataset, stub = false, 
     await waitRows(page, first.ids);
     return { apiRequests: apiRequests.length };
   });
+
+  for (const lang of ["zh", "ja"]) {
+    await scenario("region-return", { width: 320, lang }, ({ page }) => checkRegionReturn(page, base, lang));
+  }
 
   // 3. Shelf and sort: links keep the effective sort, timings, restoring from the address, back/forward
   await scenario("shelf-sort-history", { width: 1440 }, async ({ page }) => {

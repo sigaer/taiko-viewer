@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ArcadeRegion } from "~/utils/arcadeRegion";
 import type { SongCatalogItem, SongCatalogPagePayload } from "~/types/content";
 import {
   CATALOG_SHELVES,
@@ -41,15 +42,18 @@ const { region } = useViewerRegion();
 const state = shallowRef<CatalogState>(catalogState(route.query, region.value));
 const active = ref(true);
 const heading = ref<HTMLElement>();
-const edition = computed(() => state.value.region ?? region.value);
-const request = (value: CatalogState) => catalogRequestFor({ ...value, region: value.region ?? region.value });
+// catalogState resolves the preference when the route changes. Only the mainland default omits region.
+// The selector updates the cookie before router.push settles, so never re-read it for an existing request.
+const market = (value: CatalogState): ArcadeRegion => value.region ?? "cn";
+const edition = computed(() => market(state.value));
+const request = (value: CatalogState) => catalogRequestFor({ ...value, region: market(value) });
 const keyOf = (value: CatalogState) => JSON.stringify(request(value));
 const currentKey = computed(() => keyOf(state.value));
 const fetchPage = (value: CatalogState, signal?: AbortSignal) =>
   api<SongCatalogPagePayload>("/api/content/songs", { query: request(value), signal, timeout: 10000 });
 
 // ---------- Data: SSR first page, then own requests ----------
-type Entry = { key: string; shelf: CatalogShelf; data: SongCatalogPagePayload };
+type Entry = { key: string; shelf: CatalogShelf; region: ArcadeRegion; data: SongCatalogPagePayload };
 const initialState = state.value;
 const initialKey = keyOf(initialState);
 const initial = useLazyAsyncData(`rework-library:${locale.value}:${initialKey}`, (_app, options) =>
@@ -62,10 +66,14 @@ const ownFailedKey = ref("");
 let controller: AbortController | undefined;
 let sequence = 0;
 
-const shown = computed<Entry | null>(() =>
-  own.value ??
-    (!ownStarted.value && initial.data.value ? { key: initialKey, shelf: initialState.shelf, data: initial.data.value } : null)
-);
+const initialEntry = computed<Entry | null>(() => initial.data.value
+  ? { key: initialKey, shelf: initialState.shelf, region: market(initialState), data: initial.data.value }
+  : null);
+// Keep stale rows for pagination, never show one market's rows under a different market's label.
+const shown = computed(() => {
+  const entry = ownStarted.value ? own.value : initialEntry.value;
+  return entry?.region === edition.value ? entry : null;
+});
 const busy = computed(() =>
   ownStarted.value ? ownLoading.value : initial.status.value === "pending" || initial.status.value === "idle"
 );
@@ -81,21 +89,31 @@ async function load() {
   controller?.abort();
   const current = (controller = new AbortController());
   const ticket = ++sequence;
-  if (!ownStarted.value && initial.data.value) own.value = { key: initialKey, shelf: initialState.shelf, data: initial.data.value };
+  if (!ownStarted.value) own.value = initialEntry.value;
   ownStarted.value = true;
   ownLoading.value = true;
   ownFailedKey.value = "";
   try {
     const data = await fetchPage(value, current.signal);
-    if (ticket === sequence) own.value = { key, shelf: value.shelf, data };
+    if (ticket === sequence && key === currentKey.value) own.value = { key, shelf: value.shelf, region: market(value), data };
   } catch {
     if (ticket === sequence && !current.signal.aborted) ownFailedKey.value = key;
   } finally {
-    if (ticket === sequence) ownLoading.value = false;
+    if (ticket === sequence) {
+      controller = undefined;
+      ownLoading.value = false;
+    }
   }
 }
 watch(currentKey, (key) => {
-  if (shown.value?.key !== key || failed.value) void load();
+  if (shown.value?.key !== key || failed.value) return void load();
+  // Returning to the cached page also supersedes any request for the page we just left.
+  if (controller) {
+    sequence++;
+    controller.abort();
+    controller = undefined;
+    ownLoading.value = false;
+  }
 });
 
 // ---------- Route: follow only this page's own query while active ----------
@@ -336,21 +354,23 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
                 <small v-if="row.song.matchedAlias" class="alias-hit">{{ t("rework.aliasMatch") }} · <span>{{ row.song.matchedAlias }}</span></small>
               </NuxtLink>
             </span>
-            <span class="c-genre">
-              <i v-if="row.genre" class="dot" :class="`g-${row.genre}`" aria-hidden="true" /><span
-                class="clip"
-                :title="row.genreLabel"
-                >{{ row.genreLabel }}</span
-              >
-            </span>
             <span class="c-diffs">
               <span v-for="slot in row.slots" :key="slot.difficulty" class="slot" :class="{ 'is-none': !slot.star }">
                 <DsDiff v-if="slot.star" :difficulty="slot.difficulty" :star="slot.star" :show-constant="false" size="lg" />
               </span>
             </span>
-            <span class="c-bpm"><span class="k">BPM </span><span class="n">{{ row.bpm }}</span></span>
-            <span class="c-date"><span class="vh">{{ t(edition === "cn" ? "rework.library.columns.openDay" : "arcade.cnDate") }} </span><span class="n">{{ row.openDay }}</span></span>
-            <span v-if="showShelf" class="c-shelf"><span class="vh">{{ t("rework.library.columns.shelf") }} </span>{{ row.shelf }}</span>
+            <span class="row-meta">
+              <span class="c-genre">
+                <i v-if="row.genre" class="dot" :class="`g-${row.genre}`" aria-hidden="true" /><span
+                  class="clip"
+                  :title="row.genreLabel"
+                  >{{ row.genreLabel }}</span
+                >
+              </span>
+              <span class="c-bpm"><span class="k">BPM </span><span class="n">{{ row.bpm }}</span></span>
+              <span class="c-date"><span class="k">{{ t(edition === "cn" ? "rework.library.columns.openDay" : "arcade.cnDate") }} </span><span class="n">{{ row.openDay }}</span></span>
+              <span v-if="showShelf" class="c-shelf"><span class="vh">{{ t("rework.library.columns.shelf") }} </span>{{ row.shelf }}</span>
+            </span>
           </li>
         </ul>
         <div v-if="view === 'rows' && pages > 1" class="lib-foot">
@@ -546,6 +566,7 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
   font-weight: 700;
   color: var(--ink-2);
 }
+.row-meta { display: contents; }
 .c-song { grid-area: song; min-width: 0; }
 .c-genre { grid-area: genre; min-width: 0; }
 .c-diffs { grid-area: d; }
@@ -676,7 +697,7 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
   font-family: var(--font-num);
   font-size: var(--fs-14);
 }
-.c-bpm .k {
+.row-meta .k {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -833,11 +854,21 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
   .slot.is-none {
     display: none;
   }
+  .row-meta {
+    display: flex;
+    order: 2;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    gap: 4px var(--sp-3);
+    box-sizing: border-box;
+    padding-inline-start: calc(54px + 14px);
+  }
   .c-genre,
   .c-bpm,
   .c-date,
   .c-shelf {
-    order: 2;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -846,13 +877,12 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
     color: var(--ink-3);
   }
   .c-genre {
-    margin-left: calc(54px + 14px);
-    max-width: 40%;
+    max-width: calc(100% - 72px);
   }
   .c-shelf {
     padding-left: 0;
   }
-  .c-bpm .k {
+  .row-meta .k {
     position: static;
     width: auto;
     height: auto;
