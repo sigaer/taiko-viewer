@@ -31,9 +31,8 @@ const binding = (id: number, source: "wahlap" | "hiroba" | "manual", current: bo
     displayName: source === "manual" ? "合成手动账号" : `10000000${id}`,
     isManual: source === "manual",
     canExternalSync: source !== "manual",
-    isVerified: true,
     isCurrent: current,
-    verifiedTitle: source === "manual" ? null : "合成称号",
+    verifiedTitle: null,
     verifiedTitleplateId: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z"

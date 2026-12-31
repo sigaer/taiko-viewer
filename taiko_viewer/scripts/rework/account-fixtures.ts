@@ -31,7 +31,6 @@ const binding = (id: number, source: ProfileBinding["source"], extra: Partial<Pr
   isManual: source === "manual",
   canExternalSync: source !== "manual",
   requiresReverification: false,
-  isVerified: true,
   isCurrent: false,
   verifiedTitle: source === "manual" ? null : "太鼓の達人",
   verifiedTitleplateId: source === "manual" ? null : 42,
@@ -44,7 +43,7 @@ export type ProfileVariant = "full" | "unbound" | "single" | "qq-active" | "qq-n
 
 /** The whole profile: three bindings (CN current, JP, manual), a pending challenge, a pending QQ binding. */
 export function fixtureProfile(variant: ProfileVariant = "full", user: AccountAuthUser = accountUser()): ProfilePayload {
-  const current = binding(1, "wahlap", { isCurrent: true, requiresReverification: variant === "reverify", isVerified: variant !== "reverify" });
+  const current = binding(1, "wahlap", { isCurrent: true, requiresReverification: variant === "reverify" });
   const bindings =
     variant === "unbound" ? [] : variant === "single" ? [current] : [current, binding(2, "hiroba"), binding(3, "manual")];
   return {
@@ -56,7 +55,7 @@ export function fixtureProfile(variant: ProfileVariant = "full", user: AccountAu
       variant === "qq-active" ? { qqNumber: "10001", status: "active", verifiedAt: "2025-06-01T00:00:00.000Z", createdAt: "2025-06-01T00:00:00.000Z" }
       : variant === "qq-none" || variant === "unbound" ? null
       : { qqNumber: "10002", status: "pending", verifiedAt: null, createdAt: "2025-06-02T00:00:00.000Z" },
-    verificationStatus: { emailVerified: user.emailVerified, taikoVerified: bindings.length > 0 && current.isVerified }
+    verificationStatus: { emailVerified: user.emailVerified, taikoVerified: bindings.length > 0 }
   };
 }
 

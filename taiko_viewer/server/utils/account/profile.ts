@@ -47,7 +47,7 @@ export async function getAccountProfile(userId: number) {
     qqBinding: qq ? { qqNumber: qq.qq_number, status: qq.status,
       verifiedAt: qq.verified_at ? toIso(qq.verified_at) : null, createdAt: toIso(qq.created_at) } : null,
     verificationStatus: { emailVerified: Boolean(account.email_verified),
-      taikoVerified: Boolean(current?.isVerified) }
+      taikoVerified: Boolean(current && !current.requiresReverification) }
   };
 }
 

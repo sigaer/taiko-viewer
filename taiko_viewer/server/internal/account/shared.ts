@@ -3,7 +3,7 @@ import { wahlapSearch } from "../../infrastructure/da2/account-channel.ts";
 import { readSongLocks } from "../../infrastructure/da2/song-locks.ts";
 import { identity } from "../../infrastructure/da2/identity.ts";
 export { formatLocalTimestamp, writeUserdataWithHistory } from "../../infrastructure/taiko-publication/writer.ts";
-import { isBindingVerified, requiresBindingReverification } from "./legacy-binding.ts";
+import { requiresBindingReverification } from "./legacy-binding.ts";
 import { selectBindingPlayer } from "./binding-player.ts";
 import type { BindingRow } from "./binding-read.ts";
 export type { BindingRow } from "./binding-read.ts";
@@ -128,7 +128,6 @@ export type BindingSummary = {
   isManual: boolean;
   canExternalSync: boolean;
   requiresReverification?: boolean;
-  isVerified: boolean;
   isCurrent: boolean;
   verifiedTitle: string | null;
   verifiedTitleplateId: number | null;
@@ -250,7 +249,6 @@ export const sanitizeBinding = (row: BindingRow): BindingSummary => ({
   isManual: row.source === "manual",
   canExternalSync: row.source !== "manual" && !requiresBindingReverification(row),
   ...(requiresBindingReverification(row) ? { requiresReverification: true } : {}),
-  isVerified: isBindingVerified(row),
   isCurrent: Boolean(row.is_current),
   verifiedTitle: row.verified_title,
   verifiedTitleplateId: row.verified_titleplate_id,
