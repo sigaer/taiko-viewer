@@ -44,7 +44,7 @@ definePageMeta({
 });
 
 useViewerSeo(() => ({
-  title: t("site.homeTitle"),
+  title: t("site.homeTagline"),
   description: buildPageDescription(t("page.home.desc")),
   path: "/",
   siteSchema: true,

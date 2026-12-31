@@ -53,6 +53,9 @@ const communityLinks = [
         <div>
           <p>{{ t("home.footer.copyright", { year }) }}</p>
           <p>{{ t("home.footer.project") }}</p>
+          <a class="home-footer__icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+            辽ICP备2026001071号-1
+          </a>
         </div>
         <p class="home-footer__disclaimer">{{ t("home.footer.disclaimer") }}</p>
       </div>
@@ -193,6 +196,14 @@ const communityLinks = [
   line-height: var(--lh-body);
 }
 .home-footer__legal p { margin: 0; }
+.home-footer__icp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.home-footer__icp:hover { color: var(--link); }
 .home-footer__disclaimer { max-width: 34em; }
 @media (max-width: 767px) {
   .home-footer { margin-top: var(--sp-5); }

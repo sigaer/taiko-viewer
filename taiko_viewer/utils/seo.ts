@@ -11,16 +11,15 @@ export const formatViewerTitle = (
   title?: string,
   options: {
     siteTitle?: string;
-    homeTitle?: string;
+    isHome?: boolean;
   } = {}
 ) => {
   const normalized = String(title || "").trim();
   const siteTitle = options.siteTitle || SITE_TITLE;
-  const homeTitle = options.homeTitle || "";
-  if (!normalized || normalized === siteTitle || normalized === homeTitle) {
+  if (!normalized || normalized === siteTitle) {
     return siteTitle;
   }
-  return `${siteTitle} · ${normalized}`;
+  return options.isHome ? `${siteTitle} - ${normalized}` : `${siteTitle} · ${normalized}`;
 };
 
 export const buildPageDescription = (pageDesc: string, siteTitle = SITE_TITLE) => {

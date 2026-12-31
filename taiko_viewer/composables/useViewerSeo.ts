@@ -52,7 +52,7 @@ const buildBreadcrumbJsonLd = (items: BreadcrumbJsonLdItem[]) => ({
 });
 
 export const useViewerSeo = (input: MaybeRefOrGetter<ViewerSeoInput>) => {
-  const { locale, t, tm } = useI18n();
+  const { locale, tm } = useI18n();
   const localePath = useLocalePath();
   const payload = computed(() => toValue(input));
   const canonicalUrl = computed(() => {
@@ -62,8 +62,7 @@ export const useViewerSeo = (input: MaybeRefOrGetter<ViewerSeoInput>) => {
   const imageUrl = computed(() => payload.value.image || DEFAULT_OG_IMAGE);
   const pageTitle = computed(() =>
     formatViewerTitle(payload.value.title, {
-      siteTitle: SITE_TITLE,
-      homeTitle: t("site.homeTitle")
+      isHome: payload.value.path === "/"
     })
   );
   const keywordsContent = computed(() => {
