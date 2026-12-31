@@ -1,3 +1,4 @@
+import type { Presentation } from '../../internal/account/presentation.ts';
 import { captureBindingIdentity, assertBindingIdentity, type BindingIdentity } from '../../internal/account/binding-identity.ts';
 import { PORTFOLIO_MODULES, type BotPortfolioCard, type PortfolioDetail, type PortfolioSnapshot } from '../../../types/recommendation-portfolio.ts';
 import { decodeDetail, decodeSnapshot } from './contract.ts';
@@ -17,7 +18,7 @@ const signature = (card: BotPortfolioCard) => JSON.stringify([card.actionId, car
   card.scoreGap, card.challenge, card.trainingStage]);
 
 export function createPortfolioReader(deps: PortfolioDependencies) {
-  return async (userId: number, action?: { batchId: string; actionId: string }) => {
+  return async (userId: number, action?: { batchId: string; actionId: string }, preferences?: Presentation) => {
     const binding = await deps.binding(userId);
     if (!binding) throw portfolioFailure(400, 'BINDING_REQUIRED', 'unbound');
     const expected = captureBindingIdentity(binding);
@@ -36,8 +37,8 @@ export function createPortfolioReader(deps: PortfolioDependencies) {
         };
         const first = decodeSnapshot(await deps.provider(expected.taiko_id));
         verifyPublication(first);
-        const catalog = catalogView(await deps.catalog());
-        const modules = catalogModules(first, catalog.songs);
+        const catalog = catalogView(await deps.catalog(), expected.source, preferences?.region);
+        const modules = catalogModules(first, catalog.songs, preferences?.locale);
         let snapshot = first;
         let result: PortfolioSnapshot | PortfolioDetail;
         if (action) {
@@ -55,14 +56,14 @@ export function createPortfolioReader(deps: PortfolioDependencies) {
               latest.catalogRevision !== first.catalogRevision || latest.cohortRevision !== first.cohortRevision || !stillVisible ||
               signature(stillVisible) !== signature(visible)) throw portfolioFailure(409, 'PORTFOLIO_CHANGED', 'changed');
           snapshot = latest;
-          result = { ...detail, profileId: String(expected.id), card: catalogCard(detail.card, catalog.songs) };
+          result = { ...detail, profileId: String(expected.id), card: catalogCard(detail.card, catalog.songs, preferences?.locale) };
         } else {
           result = { schemaVersion: 1, profileId: String(expected.id), batchId: first.batchId,
             sourcePublicationId: first.sourcePublicationId, sourceSequence: first.sourceSequence, fingerprint: first.fingerprint,
             generatedAt: first.generatedAt, catalogRevision: first.catalogRevision, cohortRevision: first.cohortRevision,
             viewerCatalogRevision: catalog.revision, modules };
         }
-        if (catalogView(await deps.catalog()).revision !== catalog.revision) throw portfolioFailure(409, 'CATALOG_MISMATCH', 'changed');
+        if (catalogView(await deps.catalog(), expected.source, preferences?.region).revision !== catalog.revision) throw portfolioFailure(409, 'CATALOG_MISMATCH', 'changed');
         verifyPublication(first);
         await verifyBinding();
         return { result, snapshot };
@@ -78,5 +79,5 @@ export function createPortfolioReader(deps: PortfolioDependencies) {
 
 export function createPortfolioService(deps: PortfolioDependencies) {
   const read = createPortfolioReader(deps);
-  return async (userId: number, action?: { batchId: string; actionId: string }) => (await read(userId, action)).result;
+  return async (userId: number, action?: { batchId: string; actionId: string }, preferences?: Presentation) => (await read(userId, action, preferences)).result;
 }

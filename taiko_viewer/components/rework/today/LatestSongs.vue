@@ -10,19 +10,20 @@ import { trackViewerEvent } from "~/utils/analytics";
 
 const props = withDefaults(defineProps<{ songs: SongCatalogItem[]; pending?: boolean; failed?: boolean; limit?: number; tiles?: boolean }>(), { limit: 5 });
 const { t, locale } = useI18n();
+const { region } = useViewerRegion();
 const localePath = useLocalePath();
 const rows = computed(() =>
   props.songs.slice(0, props.limit).map((song) => ({
     song,
     names: songNames(song, locale.value),
-    day: formatOpenDay(song.open_day),
+    day: region.value === "cn" ? formatOpenDay(song.open_day) : null,
     oni: songLevels(song).find((level) => level.difficulty === 4) || null
   }))
 );
 </script>
 
 <template>
-  <ReworkPanel class="tl guest-latest" :class="{ 'tl--tiles': tiles }" :plain="tiles" :title="t('home.latestSongs')">
+  <ReworkPanel class="tl guest-latest" :class="{ 'tl--tiles': tiles }" :plain="tiles" :title="`${t(region === 'cn' ? 'home.latestSongs' : 'arcade.discover')} · ${t(`arcade.names.${region}`)}`">
     <template #actions>
       <NuxtLink class="rw-link tl-more" :to="localePath('/songs')">{{ t("common.viewAll") }}</NuxtLink>
     </template>

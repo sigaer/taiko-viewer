@@ -12,13 +12,15 @@ const failureState = (error: unknown): PortfolioReadState => {
 };
 
 export function useRecommendationPortfolio() {
+  const { region } = useViewerRegion();
+  const { locale } = useI18n();
   const api = useViewerApiFetch();
   const account = useState<{ id: number } | null>('account-user', () => null);
   const bindingGeneration = useState('account-binding-generation', () => 0);
   const homeGeneration = useState('account-home-generation', () => 0);
   const { currentBinding } = useHomeState();
   const identity = computed(() => JSON.stringify([account.value?.id, bindingGeneration.value, homeGeneration.value,
-    currentBinding.value?.id, currentBinding.value?.taikoId, currentBinding.value?.source]));
+    region.value, locale.value, currentBinding.value?.id, currentBinding.value?.taikoId, currentBinding.value?.source]));
   const snapshot = useState<PortfolioSnapshot | null>('recommendation-portfolio', () => null);
   const state = useState<PortfolioReadState>('recommendation-portfolio-state', () => 'idle');
   const app = useNuxtApp();

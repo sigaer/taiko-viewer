@@ -14,7 +14,6 @@ import {
   activeDestination,
   mobileTab,
   withoutLocale,
-  alternateLocale,
   tabCurrent,
   isLegacyPage,
   type NavGroupKey,
@@ -33,9 +32,8 @@ useHead({ htmlAttrs: { "data-viewer-shell": "" } });
 const route = useRoute();
 const nuxtApp = useNuxtApp();
 const router = useRouter();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const localePath = useLocalePath();
-const switchLocalePath = useSwitchLocalePath();
 const { theme, setTheme } = useViewerTheme();
 const { accountUser, fetchCurrentUser } = useAccountState();
 // Unread forum notifications on the bell: the existing poll (phones and tablets, 30 s; the old mobile tab bar used
@@ -371,12 +369,7 @@ await fetchCurrentUser();
             >{{ t(link.labelKey) }}</NuxtLink
           >
           <span class="side-foot__tools"
-            ><NuxtLink
-              class="side-tool"
-              :to="switchLocalePath(alternateLocale(locale)) || localePath('/')"
-              :aria-label="t('rework.language')"
-              >{{ t("rework.nextLanguage") }}</NuxtLink
-            ><button
+            ><ReworkLanguageLink class="side-language" /><button
               class="side-tool"
               type="button"
               :aria-label="t('rework.theme')"
@@ -429,6 +422,7 @@ await fetchCurrentUser();
         ><kbd>Ctrl K</kbd>
       </button>
       <div class="bar-actions">
+        <ReworkLanguageLink class="bar-language" />
         <NuxtLink
           class="icon-button bell"
           :to="localePath('/forum/notifications')"
@@ -782,7 +776,9 @@ await fetchCurrentUser();
   margin-left: auto;
   display: flex;
   gap: 4px;
+  align-items: center;
 }
+.side-language { color: var(--side-ink); }
 .side-tool {
   width: 32px;
   height: 32px;
@@ -1056,6 +1052,7 @@ button.account-link {
   top: 8px;
 }
 @media (min-width: 1100px) {
+  .bar-actions .bar-language { display: none; }
   .rework-tabs {
     display: none;
   }

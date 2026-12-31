@@ -5,6 +5,7 @@ defineProps<{
   coverUrl: string;
   songName: string;
 }>();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -17,10 +18,10 @@ defineProps<{
       fit="cover"
     >
       <template #error>
-        <AnnualArtworkFallback label="歌曲封面" />
+        <AnnualArtworkFallback :label="t('annualSummary.common.songCover')" />
       </template>
     </el-image>
-    <AnnualArtworkFallback v-else label="歌曲封面" />
+    <AnnualArtworkFallback v-else :label="t('annualSummary.common.songCover')" />
   </div>
 </template>
 

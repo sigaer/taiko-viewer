@@ -4,9 +4,10 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import type { ChartUgcModerationHistoryItem, ChartUgcReportQueueItem, UgcOperationsOverview } from "~/types/ugc";
 import { formatAdminDateTime } from "~/utils/admin-time";
 
-defineI18nRoute(false);
+const adminText = useAdminText();
+
 definePageMeta({ layout: "admin-taiko", middleware: "admin-auth" });
-useHead({ title: "UGC 审核" });
+useHead({ title: adminText('UGC 审核') });
 
 const { t } = useI18n();
 const apiFetch = useAdminApiFetch();

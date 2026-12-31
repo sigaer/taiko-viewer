@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 
-defineI18nRoute(false);
+const adminText = useAdminText();
 
 definePageMeta({
   layout: "admin-taiko",
@@ -10,7 +10,7 @@ definePageMeta({
 });
 
 useHead({
-  title: "你画我猜管理"
+  title: adminText('你画我猜管理')
 });
 
 type DrawGuessListPayload = {
@@ -173,7 +173,7 @@ const handleFileChange = (event: Event) => {
 
 const submitEditor = async () => {
   if (!isEditing.value && !selectedFile.value) {
-    ElMessage.warning("新建题目时请先上传题面图片");
+    ElMessage.warning(adminText('新建题目时请先上传题面图片'));
     return;
   }
   loading.value = true;
@@ -200,12 +200,12 @@ const submitEditor = async () => {
       method: "POST",
       body
     });
-    ElMessage.success(isEditing.value ? "题目记录已更新" : "题目记录已创建");
+    ElMessage.success(isEditing.value ? adminText('题目记录已更新') : adminText('题目记录已创建'));
     showEditor.value = false;
     resetEditor();
     await refresh();
   } catch (error: any) {
-    ElMessage.error(error?.data?.statusMessage || error?.message || "保存失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('保存失败'));
   } finally {
     loading.value = false;
   }
@@ -213,7 +213,7 @@ const submitEditor = async () => {
 
 const removeRecord = async (row: DrawGuessListPayload["items"][number]) => {
   try {
-    await ElMessageBox.confirm(`确定删除你画我猜题目 #${row.id} 吗？对应题面图片也会一并删除。`, "删除确认", {
+    await ElMessageBox.confirm(adminText('确定删除你画我猜题目 #{0} 吗？对应题面图片也会一并删除。', row.id), adminText('删除确认'), {
       type: "warning"
     });
     await apiFetch("/api/admin/draw-guess/delete", {
@@ -222,11 +222,11 @@ const removeRecord = async (row: DrawGuessListPayload["items"][number]) => {
         id: row.id
       }
     });
-    ElMessage.success("题目记录已删除");
+    ElMessage.success(adminText('题目记录已删除'));
     await refresh();
   } catch (error: any) {
     if (error === "cancel") return;
-    ElMessage.error(error?.data?.statusMessage || error?.message || "删除失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('删除失败'));
   }
 };
 
@@ -236,8 +236,8 @@ const formatUploaderDetail = (row: DrawGuessListPayload["items"][number]) => {
   const parts: string[] = [];
   if (row.uploaderQq) parts.push(`QQ ${row.uploaderQq}`);
   if (row.uploaderGroupName) parts.push(row.uploaderGroupName);
-  if (row.uploaderGroupId) parts.push(`群 ${row.uploaderGroupId}`);
-  return parts.join(" / ") || "未标注来源";
+  if (row.uploaderGroupId) parts.push(adminText('群 {0}', row.uploaderGroupId));
+  return parts.join(" / ") || adminText('未标注来源');
 };
 
 onBeforeUnmount(() => {
@@ -248,48 +248,48 @@ onBeforeUnmount(() => {
 <template>
   <div class="admin-page-stack">
     <section class="admin-metric-grid">
-      <AdminMetricCard label="题库总数" :value="data.summary.totalRecords" hint="records.json" accent="gold" />
-      <AdminMetricCard label="启用题目" :value="data.summary.activeRecords" hint="active = true" accent="teal" />
-      <AdminMetricCard label="隐藏题目" :value="data.summary.inactiveRecords" hint="active = false" accent="rose" />
-      <AdminMetricCard label="被举报题目" :value="data.summary.reportedRecords" hint="report_count > 0" accent="indigo" />
-      <AdminMetricCard label="参与猜歌用户" :value="data.summary.guessUsers" hint="user_guess_stats" />
+      <AdminMetricCard :label="adminText('题库总数')" :value="data.summary.totalRecords" hint="records.json" accent="gold" />
+      <AdminMetricCard :label="adminText('启用题目')" :value="data.summary.activeRecords" hint="active = true" accent="teal" />
+      <AdminMetricCard :label="adminText('隐藏题目')" :value="data.summary.inactiveRecords" hint="active = false" accent="rose" />
+      <AdminMetricCard :label="adminText('被举报题目')" :value="data.summary.reportedRecords" hint="report_count > 0" accent="indigo" />
+      <AdminMetricCard :label="adminText('参与猜歌用户')" :value="data.summary.guessUsers" hint="user_guess_stats" />
     </section>
 
     <el-card class="admin-panel-card">
       <div class="admin-filter-grid admin-filter-grid--draw-guess">
         <el-input
           v-model="filters.keyword"
-          placeholder="按题号 / 曲名 / 曲 ID / 投稿者 / 群名检索"
+          :placeholder="adminText('按题号 / 曲名 / 曲 ID / 投稿者 / 群名检索')"
           clearable
           @keyup.enter="refresh()"
         />
-        <el-select v-model="filters.active" clearable placeholder="启用状态">
-          <el-option label="启用中" value="1" />
-          <el-option label="已隐藏" value="0" />
+        <el-select v-model="filters.active" clearable :placeholder="adminText('启用状态')">
+          <el-option :label="adminText('启用中')" value="1" />
+          <el-option :label="adminText('已隐藏')" value="0" />
         </el-select>
-        <el-select v-model="filters.reported" clearable placeholder="举报状态">
-          <el-option label="有举报" value="1" />
-          <el-option label="无举报" value="0" />
+        <el-select v-model="filters.reported" clearable :placeholder="adminText('举报状态')">
+          <el-option :label="adminText('有举报')" value="1" />
+          <el-option :label="adminText('无举报')" value="0" />
         </el-select>
         <div class="admin-filter-actions">
-          <el-button @click="refresh()">筛选</el-button>
-          <el-button type="primary" @click="openCreateDialog">新增题目</el-button>
+          <el-button @click="refresh()">{{ adminText('筛选') }}</el-button>
+          <el-button type="primary" @click="openCreateDialog">{{ adminText('新增题目') }}</el-button>
         </div>
       </div>
     </el-card>
 
     <el-card class="admin-panel-card">
       <el-table :data="data.items" stripe>
-        <el-table-column prop="id" label="题号" width="88" />
-        <el-table-column label="题面" width="120">
+        <el-table-column prop="id" :label="adminText('题号')" width="88" />
+        <el-table-column :label="adminText('题面')" width="120">
           <template #default="{ row }">
             <button type="button" class="draw-guess-thumb" @click="openEditDialog(row)">
               <img v-if="row.imageExists" :src="row.imageUrl" :alt="row.songTitle" />
-              <span v-else>缺图</span>
+              <span v-else>{{ adminText('缺图') }}</span>
             </button>
           </template>
         </el-table-column>
-        <el-table-column label="歌曲信息" min-width="240">
+        <el-table-column :label="adminText('歌曲信息')" min-width="240">
           <template #default="{ row }">
             <div class="admin-title-pair">
               <strong>{{ row.songTitle || `#${row.id}` }}</strong>
@@ -297,38 +297,38 @@ onBeforeUnmount(() => {
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="投稿来源" min-width="240">
+        <el-table-column :label="adminText('投稿来源')" min-width="240">
           <template #default="{ row }">
             <div class="admin-title-pair">
-              <strong>{{ row.uploaderNickname || "未标注投稿者" }}</strong>
+              <strong>{{ row.uploaderNickname || adminText('未标注投稿者') }}</strong>
               <span>{{ formatUploaderDetail(row) }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="统计" width="200">
+        <el-table-column :label="adminText('统计')" width="200">
           <template #default="{ row }">
             <div class="draw-guess-stats">
-              <span>猜对 {{ row.guessCorrectCount }}</span>
-              <span>猜错 {{ row.guessWrongCount }}</span>
-              <span>点赞 {{ row.likeCount }}</span>
-              <span>举报 {{ row.reportCount }}</span>
+              <span>{{ adminText('猜对') }} {{ row.guessCorrectCount }}</span>
+              <span>{{ adminText('猜错') }} {{ row.guessWrongCount }}</span>
+              <span>{{ adminText('点赞') }} {{ row.likeCount }}</span>
+              <span>{{ adminText('举报') }} {{ row.reportCount }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="140">
+        <el-table-column :label="adminText('状态')" width="140">
           <template #default="{ row }">
             <div class="admin-tag-row admin-tag-row--compact">
-              <el-tag :type="row.active ? 'success' : 'info'">{{ row.active ? "启用中" : "已隐藏" }}</el-tag>
-              <el-tag v-if="row.reportCount > 0" type="danger">已举报</el-tag>
+              <el-tag :type="row.active ? 'success' : 'info'">{{ row.active ? adminText('启用中') : adminText('已隐藏') }}</el-tag>
+              <el-tag v-if="row.reportCount > 0" type="danger">{{ adminText('已举报') }}</el-tag>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="创建时间" width="180" />
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column prop="createdAt" :label="adminText('创建时间')" width="180" />
+        <el-table-column :label="adminText('操作')" width="160" fixed="right">
           <template #default="{ row }">
             <div class="admin-table-actions">
-              <el-button link type="primary" @click="openEditDialog(row)">编辑</el-button>
-              <el-button link type="danger" @click="removeRecord(row)">删除</el-button>
+              <el-button link type="primary" @click="openEditDialog(row)">{{ adminText('编辑') }}</el-button>
+              <el-button link type="danger" @click="removeRecord(row)">{{ adminText('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
@@ -348,65 +348,65 @@ onBeforeUnmount(() => {
 
     <el-dialog
       v-model="showEditor"
-      :title="isEditing ? `编辑题目 #${editorForm.id}` : '新增你画我猜题目'"
+      :title="isEditing ? adminText('编辑题目 #{0}', editorForm.id) : adminText('新增你画我猜题目')"
       width="980px"
       @closed="resetEditor"
     >
       <div class="draw-guess-editor">
         <div class="draw-guess-editor__preview">
           <div class="draw-guess-editor__preview-head">
-            <span>题面预览</span>
-            <small>{{ selectedFile?.name || (editorForm.imageExists ? "当前题面" : "尚未上传") }}</small>
+            <span>{{ adminText('题面预览') }}</span>
+            <small>{{ selectedFile?.name || (editorForm.imageExists ? adminText('当前题面') : adminText('尚未上传')) }}</small>
           </div>
           <div class="draw-guess-editor__preview-card">
             <img v-if="currentPreviewUrl" :src="currentPreviewUrl" :alt="editorForm.songTitle || 'draw guess preview'" />
-            <span v-else>等待上传图片</span>
+            <span v-else>{{ adminText('等待上传图片') }}</span>
           </div>
           <input ref="fileInput" class="hidden-file-input" type="file" accept="image/*" @change="handleFileChange" />
           <div class="file-picker-row">
-            <el-button @click="pickFile">{{ isEditing ? "替换题面图片" : "上传题面图片" }}</el-button>
-            <span>{{ selectedFile?.name || (editorForm.imageExists ? "保留当前图片" : "未选择文件") }}</span>
+            <el-button @click="pickFile">{{ isEditing ? adminText('替换题面图片') : adminText('上传题面图片') }}</el-button>
+            <span>{{ selectedFile?.name || (editorForm.imageExists ? adminText('保留当前图片') : adminText('未选择文件')) }}</span>
           </div>
         </div>
 
         <el-form class="draw-guess-editor__form" label-position="top">
           <div class="draw-guess-editor__grid">
-            <el-form-item label="歌曲 ID 列表">
-              <el-input v-model="editorForm.songIds" placeholder="支持逗号分隔，例如 66, 288" />
+            <el-form-item :label="adminText('歌曲 ID 列表')">
+              <el-input v-model="editorForm.songIds" :placeholder="adminText('支持逗号分隔，例如 66, 288')" />
             </el-form-item>
-            <el-form-item label="题目曲名">
-              <el-input v-model="editorForm.songTitle" placeholder="留空时会尝试按歌曲 ID 自动推断" />
+            <el-form-item :label="adminText('题目曲名')">
+              <el-input v-model="editorForm.songTitle" :placeholder="adminText('留空时会尝试按歌曲 ID 自动推断')" />
             </el-form-item>
-            <el-form-item label="投稿者 QQ">
-              <el-input v-model="editorForm.uploaderQq" placeholder="可留空" />
+            <el-form-item :label="adminText('投稿者 QQ')">
+              <el-input v-model="editorForm.uploaderQq" :placeholder="adminText('可留空')" />
             </el-form-item>
-            <el-form-item label="投稿者昵称">
-              <el-input v-model="editorForm.uploaderNickname" placeholder="可留空" />
+            <el-form-item :label="adminText('投稿者昵称')">
+              <el-input v-model="editorForm.uploaderNickname" :placeholder="adminText('可留空')" />
             </el-form-item>
-            <el-form-item label="投稿群号">
-              <el-input v-model="editorForm.uploaderGroupId" placeholder="可留空" />
+            <el-form-item :label="adminText('投稿群号')">
+              <el-input v-model="editorForm.uploaderGroupId" :placeholder="adminText('可留空')" />
             </el-form-item>
-            <el-form-item label="投稿群名">
-              <el-input v-model="editorForm.uploaderGroupName" placeholder="可留空" />
+            <el-form-item :label="adminText('投稿群名')">
+              <el-input v-model="editorForm.uploaderGroupName" :placeholder="adminText('可留空')" />
             </el-form-item>
           </div>
 
           <div class="draw-guess-editor__switch-row">
-            <span>启用题目</span>
+            <span>{{ adminText('启用题目') }}</span>
             <el-switch v-model="editorForm.active" />
           </div>
 
           <div class="draw-guess-editor__stats-grid">
-            <el-form-item label="猜对次数">
+            <el-form-item :label="adminText('猜对次数')">
               <el-input-number v-model="editorForm.guessCorrectCount" :min="0" />
             </el-form-item>
-            <el-form-item label="猜错次数">
+            <el-form-item :label="adminText('猜错次数')">
               <el-input-number v-model="editorForm.guessWrongCount" :min="0" />
             </el-form-item>
-            <el-form-item label="点赞次数">
+            <el-form-item :label="adminText('点赞次数')">
               <el-input-number v-model="editorForm.likeCount" :min="0" />
             </el-form-item>
-            <el-form-item label="举报次数">
+            <el-form-item :label="adminText('举报次数')">
               <el-input-number v-model="editorForm.reportCount" :min="0" />
             </el-form-item>
           </div>
@@ -414,8 +414,8 @@ onBeforeUnmount(() => {
       </div>
 
       <template #footer>
-        <el-button @click="showEditor = false">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="submitEditor">{{ isEditing ? "保存修改" : "创建题目" }}</el-button>
+        <el-button @click="showEditor = false">{{ adminText('取消') }}</el-button>
+        <el-button type="primary" :loading="loading" @click="submitEditor">{{ isEditing ? adminText('保存修改') : adminText('创建题目') }}</el-button>
       </template>
     </el-dialog>
   </div>

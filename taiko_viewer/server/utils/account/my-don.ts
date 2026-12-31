@@ -1,3 +1,4 @@
+import { playerPresentation, type Presentation } from "../../internal/account/presentation.ts";
 import { hirobaDress } from "../../services/account/hiroba-dress.ts";
 import { createError } from "h3";
 import { getCurrentBindingRow, userdataFileExists } from "../../internal/account/shared";
@@ -175,7 +176,7 @@ export const updateMyDonShowcaseSettings = async (
   };
 };
 
-export const getMyDonImageBuffer = (userId: number, expected?: unknown) => withPersonalScoreRead(userId, async binding => {
+export const getMyDonImageBuffer = (userId: number, expected?: unknown, preferences?: Presentation) => withPersonalScoreRead(userId, async binding => {
   if (expected !== undefined && String(expected) !== String(binding.id))
     throw createError({statusCode: 409, statusMessage: "profile-changed"});
   const {layout, titles} = await readShowcase(binding);
@@ -184,7 +185,7 @@ export const getMyDonImageBuffer = (userId: number, expected?: unknown) => withP
     binding.taiko_id, "my-don", normalizeShowcaseLayout(layout), ...selected
   ];
   const dress = binding.source === "hiroba" ? await hirobaDress(binding.taiko_id) : undefined;
-  const image = dress ? await computeChannel("chart", args, dress) : await computeChannel("chart", args);
+  const image = await computeChannel("chart", args, dress, playerPresentation(binding.source, preferences));
   if (!image.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) {
     throw createError({statusCode:502, statusMessage:"Invalid My Don PNG"});
   }

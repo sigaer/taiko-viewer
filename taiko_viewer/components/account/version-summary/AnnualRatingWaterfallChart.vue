@@ -168,13 +168,14 @@ const markerX = computed(() => xForRating(clamp(props.ratingB20, ratingRange.val
 const hasMarker = computed(() => Number.isFinite(props.ratingB20) && props.ratingB20 > 0);
 const percentileLabel = computed(() => `${Math.max(0, Math.min(100, props.percentile)).toFixed(2)}%`);
 const isEmpty = computed(() => props.ranks.length === 0);
+const { t } = useI18n();
 </script>
 
 <template>
   <div
     class="annual-rating-waterfall-chart"
     role="img"
-    :aria-label="`rating b20 ${ratingB20.toFixed(4)}，超过 ${percentileLabel} 的鼓手`"
+    :aria-label="t('annualSummary.common.ratingRank', { rating: ratingB20.toFixed(4), percentile: percentileLabel })"
   >
     <svg
       class="annual-rating-waterfall-chart__svg"

@@ -2,6 +2,7 @@
 import { useRecommendationPortfolio } from '~/composables/useRecommendationPortfolio';
 
 defineProps<{ detailed?: boolean }>();
+const emit = defineEmits<{ generate: [] }>();
 const { t } = useI18n();
 const localePath = useLocalePath();
 const { snapshot, state, expandedAction, detail, detailState, load, toggle } = useRecommendationPortfolio();
@@ -23,6 +24,8 @@ const { snapshot, state, expandedAction, detail, detailState, load, toggle } = u
     </RecommendationPortfolioGrid>
     <ReworkGate v-else-if="state === 'unbound'" need="binding" />
     <ReworkState v-else :kind="state === 'waiting' || state === 'missing' ? 'empty' : 'failed'" :title="t(`portfolio.states.${state}`)" :retry-label="t('portfolio.retry')" @retry="load(true)">
+      <button v-if="detailed" type="button" class="rw-btn rw-btn--primary" @click="emit('generate')">{{ t("arcade.recommendNow") }}</button>
+      <NuxtLink v-else class="rw-btn" :to="localePath({ path: '/tools/recommend', query: { mode: 'ordinary' } })">{{ t("rework.recommendTool.ordinary") }}</NuxtLink>
       <button v-if="['waiting', 'missing'].includes(state)" type="button" class="rw-btn" @click="load(true)">{{ t('portfolio.retry') }}</button>
     </ReworkState>
   </ReworkPanel>

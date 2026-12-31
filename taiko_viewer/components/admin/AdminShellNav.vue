@@ -1,18 +1,20 @@
 <script setup lang="ts">
+const adminText = useAdminText();
 const route = useRoute();
 
-const navItems = [
-  { to: "/admin/taiko/dashboard", label: "工作台", short: "台" },
-  { to: "/admin/taiko/chart-ugc", label: "UGC 审核", short: "U" },
-  { to: "/admin/taiko/songs", label: "歌曲数据", short: "曲" },
-  { to: "/admin/taiko/guides", label: "谱面攻略", short: "谱" },
-  { to: "/admin/taiko/aliases", label: "别名管理", short: "别" },
-  { to: "/admin/taiko/titles", label: "称号条件", short: "条" },
-  { to: "/admin/taiko/custom-titles", label: "自定义称号", short: "称" },
-  { to: "/admin/taiko/covers", label: "封面管理", short: "封" },
-  { to: "/admin/taiko/draw-guess", label: "你画我猜", short: "猜" },
-  { to: "/admin/taiko/audit", label: "审计日志", short: "审" }
-];
+const localePath = useLocalePath();
+const navItems = computed(() => [
+  { to: "/admin/taiko/dashboard", label: adminText('工作台'), short: adminText('台') },
+  { to: "/admin/taiko/chart-ugc", label: adminText('UGC 审核'), short: "U" },
+  { to: "/admin/taiko/songs", label: adminText('歌曲数据'), short: adminText('曲') },
+  { to: "/admin/taiko/guides", label: adminText('谱面攻略'), short: adminText('谱') },
+  { to: "/admin/taiko/aliases", label: adminText('别名管理'), short: adminText('别') },
+  { to: "/admin/taiko/titles", label: adminText('称号条件'), short: adminText('条') },
+  { to: "/admin/taiko/custom-titles", label: adminText('自定义称号'), short: adminText('称') },
+  { to: "/admin/taiko/covers", label: adminText('封面管理'), short: adminText('封') },
+  { to: "/admin/taiko/draw-guess", label: adminText('你画我猜'), short: adminText('猜') },
+  { to: "/admin/taiko/audit", label: adminText('审计日志'), short: adminText('审') }
+]);
 </script>
 
 <template>
@@ -20,9 +22,9 @@ const navItems = [
     <NuxtLink
       v-for="item in navItems"
       :key="item.to"
-      :to="item.to"
+      :to="localePath(item.to)"
       class="admin-shell-nav__item"
-      :class="{ active: route.path.startsWith(item.to) }"
+      :class="{ active: route.path.startsWith(localePath(item.to)) }"
     >
       <span class="admin-shell-nav__badge">{{ item.short }}</span>
       <span>{{ item.label }}</span>

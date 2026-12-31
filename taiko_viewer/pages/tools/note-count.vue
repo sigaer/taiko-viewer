@@ -3,6 +3,8 @@ import { ref } from "vue";
 import { buildPageDescription } from "~/utils/seo";
 import { resolveViewerError, viewerErrorAlertType } from "~/utils/viewerError";
 const { t } = useI18n();
+const { showAll, chartQuery } = useChartRegion();
+let generation = 0;
 const apiFetch = useViewerApiFetch();
 
 definePageMeta({
@@ -19,7 +21,7 @@ definePageMeta({
 
 useViewerSeo(() => ({
   title: t("tools.noteCount"),
-  description: buildPageDescription(t("page.tools.noteCount.desc", "按音符物量精确查找太鼓达人国行谱面。")),
+  description: buildPageDescription(t("page.tools.noteCount.desc", "按音符物量精确查找太鼓达人谱面。")),
   path: "/tools/note-count"
 }));
 
@@ -33,6 +35,7 @@ const truncated = ref(false);
 const searched = ref(false);
 
 const submit = async () => {
+  const current = ++generation;
   searched.value = true;
   loading.value = true;
   errorMessage.value = "";
@@ -45,23 +48,28 @@ const submit = async () => {
       items: Array<{ title: string; course: string }>;
       truncated: boolean;
     }>("/api/tools/note-count", {
-      query: { count: count.value }
+      query: { count: count.value, region: chartQuery.value.region }
     });
+    if (current !== generation) return;
     total.value = result.total;
     items.value = result.items;
     truncated.value = result.truncated;
   } catch (error: unknown) {
     // slice F: pass the setup-time `t` (without it resolveViewerError calls useI18n() outside setup, throws, and no error is shown)
-    errorMessage.value = await resolveViewerError(error, t("errors.queryFailed"), t);
+    const message = await resolveViewerError(error, t("errors.queryFailed"), t);
+    if (current === generation) errorMessage.value = message;
   } finally {
-    loading.value = false;
+    if (current === generation) loading.value = false;
   }
 };
+watch(chartQuery, () => { if (searched.value) void submit(); });
 </script>
 
 <template>
   <div class="rw-stack">
-    <ReworkPageHeader :title="t('tools.noteCount')" />
+    <ReworkPageHeader :title="t('tools.noteCount')">
+      <template #actions><ReworkRegionSelect v-model:show-all="showAll" allow-all /></template>
+    </ReworkPageHeader>
     <ReworkPanel :label="t('tools.noteCount')">
       <form class="rw-form" @submit.prevent="submit">
         <label class="rw-field">

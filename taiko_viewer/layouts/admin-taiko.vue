@@ -1,60 +1,71 @@
 <script setup lang="ts">
 import { formatAdminDateTime } from "~/utils/admin-time";
 
+import zhCn from "element-plus/es/locale/lang/zh-cn";
+import ja from "element-plus/es/locale/lang/ja";
+import { withoutLocale } from "~/utils/rework/navigation";
+
 const route = useRoute();
+const localePath = useLocalePath();
+const { locale } = useI18n();
+const adminText = useAdminText();
 const apiFetch = useAdminApiFetch();
 const { adminUser, fetchCurrentAdmin, clearAdminUser } = useAdminState();
 
 await fetchCurrentAdmin();
 
-const breadcrumbMap: Record<string, string> = {
-  "/admin/taiko/dashboard": "工作台",
-  "/admin/taiko/chart-ugc": "UGC 审核",
-  "/admin/taiko/songs": "歌曲数据",
-  "/admin/taiko/guides": "谱面攻略",
-  "/admin/taiko/aliases": "别名管理",
-  "/admin/taiko/titles": "称号条件",
-  "/admin/taiko/custom-titles": "自定义称号",
-  "/admin/taiko/covers": "封面管理",
-  "/admin/taiko/audit": "审计日志"
-};
+const breadcrumbMap = computed<Record<string, string>>(() => ({
+  "/admin/taiko/dashboard": adminText('工作台'),
+  "/admin/taiko/chart-ugc": adminText('UGC 审核'),
+  "/admin/taiko/songs": adminText('歌曲数据'),
+  "/admin/taiko/guides": adminText('谱面攻略'),
+  "/admin/taiko/aliases": adminText('别名管理'),
+  "/admin/taiko/titles": adminText('称号条件'),
+  "/admin/taiko/custom-titles": adminText('自定义称号'),
+  "/admin/taiko/covers": adminText('封面管理'),
+  "/admin/taiko/draw-guess": adminText('你画我猜'),
+  "/admin/taiko/audit": adminText('审计日志')
+}));
 
 const logout = async () => {
   await apiFetch("/api/admin/auth/logout", { method: "POST" }).catch(() => undefined);
   clearAdminUser();
-  await navigateTo("/admin/taiko/login");
+  await navigateTo(localePath("/admin/taiko/login"));
 };
 
 useHead({
+  htmlAttrs: { lang: () => locale.value === "ja" ? "ja" : "zh-CN" },
   titleTemplate: (titleChunk) => (titleChunk ? `${titleChunk} | Taiko Admin` : "Taiko Admin"),
   meta: [{ name: "robots", content: "noindex,nofollow" }]
 });
 </script>
 
 <template>
+  <el-config-provider :locale="locale === 'ja' ? ja : zhCn">
   <div class="admin-layout">
     <aside class="admin-layout__sidebar">
       <div class="admin-layout__brand">
-        <span class="admin-layout__brand-mark" aria-hidden="true">太</span>
+        <span class="admin-layout__brand-mark" aria-hidden="true">{{ adminText('太') }}</span>
         <div>
           <strong>Taiko Admin</strong>
-          <p>管理后台</p>
+          <p>{{ adminText('管理后台') }}</p>
         </div>
       </div>
       <AdminShellNav />
       <div
         class="admin-layout__operator"
-        :title="adminUser?.expiresAt ? `登录有效期至 ${formatAdminDateTime(adminUser.expiresAt)}` : undefined"
+        :title="adminUser?.expiresAt ? adminText('登录有效期至 {0}', formatAdminDateTime(adminUser.expiresAt)) : undefined"
       >
         <span class="admin-layout__avatar" aria-hidden="true">{{ (adminUser?.username || "?").slice(0, 1).toUpperCase() }}</span>
-        <strong class="admin-layout__operator-name">{{ adminUser?.username || "未登录" }}</strong>
-        <button type="button" class="admin-layout__logout" @click="logout">退出</button>
+        <strong class="admin-layout__operator-name">{{ adminUser?.username || adminText('未登录') }}</strong>
+        <button type="button" class="admin-layout__logout" @click="logout">{{ adminText('退出') }}</button>
       </div>
     </aside>
 
     <main class="admin-layout__main">
       <header class="admin-layout__topbar">
-        <h1>{{ breadcrumbMap[route.path] || "管理后台" }}</h1>
+        <h1>{{ breadcrumbMap[withoutLocale(route.path)] || adminText('管理后台') }}</h1>
+        <ReworkLanguageLink />
       </header>
 
       <div class="admin-layout__content">
@@ -62,6 +73,7 @@ useHead({
       </div>
     </main>
   </div>
+  </el-config-provider>
 </template>
 
 <style scoped>

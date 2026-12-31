@@ -5,7 +5,8 @@
 import type { V1ConstantsPayload, V1ConstantsSortKey } from "~/types/content";
 import { V1_ASCENDING_FIRST, V1_SORT_KEYS } from "~/utils/v1Constants";
 
-const { t } = useI18n(),
+const props = defineProps<{ filter?: {region?: string; lang: string} }>();
+const { t, locale } = useI18n(),
   route = useRoute(),
   router = useRouter(),
   api = useViewerApiFetch(),
@@ -54,8 +55,8 @@ const sort = (key: V1ConstantsSortKey) =>
 const ariaSort = (key: V1ConstantsSortKey) => (state.value.sortBy === key ? (state.value.sortOrder === "asc" ? "ascending" : "descending") : "none");
 
 const { data, status, error, refresh } = await useAsyncData(
-  () => "v1-constants-" + JSON.stringify(state.value),
-  () => api<V1ConstantsPayload>("/api/content/v1-constants", { query: { ...state.value, pageSize: 50 }, retry: 0 }),
+  () => "v1-constants-" + JSON.stringify([state.value, props.filter]),
+  () => api<V1ConstantsPayload>("/api/content/v1-constants", { query: { ...state.value, ...props.filter, pageSize: 50 }, retry: 0 }),
   { deep: false }
 );
 const pages = computed(() => Math.max(1, Math.ceil((data.value?.total || 0) / (data.value?.pageSize || 50))));
@@ -110,7 +111,7 @@ const songTo = (id: number, difficulty: string) => localePath({ path: "/songs/" 
             <tr v-for="row in data.items" :key="row.id + row.difficulty">
               <td class="c-song">
                 <NuxtLink class="v1-song" :to="songTo(row.id, row.difficulty)">
-                  <DsSongCell :song-id="row.id" :title="row.songName" title-lang="zh-CN" cover-size="sm" />
+                  <DsSongCell :song-id="row.id" :title="locale === 'ja' ? row.songNameJp || row.songName : row.songName" :title-lang="locale === 'ja' && row.songNameJp ? 'ja' : 'zh-CN'" cover-size="sm" />
                 </NuxtLink>
                 <small v-if="row.matchedAlias">{{ row.matchedAlias }}</small>
               </td>

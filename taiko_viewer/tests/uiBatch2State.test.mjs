@@ -12,8 +12,9 @@ async function load(name){
 const renderer=createRenderer({createElement:()=>({}),insert:()=>{},remove:()=>{},setElementText:()=>{},patchProp:()=>{},parentNode:()=>null,nextSibling:()=>null,createText:()=>({}),createComment:()=>({}),setText:()=>{},setComment:()=>{}});
 const empty={dani:[],constants:{pass:[],comprehensive:[]},stars:[],named:[],pages:{pass:{},comprehensive:{},star:{},named:{}}};
 async function fixture(fn){
- const keys=['useI18n','useViewerApiFetch','useState','useToolChartImage','$fetch'];const before=new Map(keys.map(k=>[k,globalThis[k]]));
+ const keys=['useViewerRegion','useI18n','useViewerApiFetch','useState','useToolChartImage','$fetch'];const before=new Map(keys.map(k=>[k,globalThis[k]]));
  const pending=[],state=new Map([['account-user',ref({id:1})],['account-binding-generation',ref(0)]]);let inSetup=true,i18nCalls=0;
+ globalThis.useViewerRegion=()=>({region:ref("jp")});
  globalThis.useI18n=()=>{assert.ok(inSetup,'i18n must only be captured during setup');i18nCalls++;return {t:key=>'translated:'+key,locale:ref('ja')};};
  globalThis.useState=(key,init)=>{if(!state.has(key))state.set(key,ref(init?.()));return state.get(key);};
  globalThis.useViewerApiFetch=()=>((path,options)=>new Promise((resolve,reject)=>pending.push({path,options,resolve,reject})));

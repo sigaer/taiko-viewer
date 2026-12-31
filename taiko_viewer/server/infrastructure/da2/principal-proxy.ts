@@ -18,6 +18,12 @@ export async function principalProxy<T = any>(event:H3Event, operation:string, p
   return sendPrincipal<T>({...actor, tokenHash}, operation, payload);
 }
 
+export function verifyHirobaName(userId: number, credential: string, taikoId: string, verificationId: number) {
+  if (!credential) throw unavailable();
+  const actor = { userId, session: createHash('sha256').update(credential).digest('hex'), tokenId: null };
+  return sendPrincipal<{ title: string; titleplateId: number }>(actor, 'viewer_hiroba_verification', { taikoId, verificationId });
+}
+
 export function hirobaAccount(userId:number, credential:string, payload:object, replay:boolean) {
   if (!credential) throw unavailable();
   const actor = { userId, session:createHash('sha256').update(credential).digest('hex'), tokenId:null };

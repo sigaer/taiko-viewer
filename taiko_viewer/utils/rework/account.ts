@@ -37,6 +37,8 @@ export type ProfilePayload = {
   bindings: ProfileBinding[];
   currentBinding: (ProfileBinding & { currentTitle?: string | null }) | null;
   pendingBinding: {
+    source?: "wahlap" | "hiroba";
+    challengeName?: string | null;
     verificationId?: number;
     taikoId: string;
     originalTitle: string;

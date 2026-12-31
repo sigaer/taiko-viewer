@@ -13,5 +13,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: translateServerMessage(locale, "toolsApi.chartConfig.required", undefined, "请提供查询内容，例如：16 oxxo 180 鬼10")
     });
   }
-  return queryChartConfig(q, locale);
+  return queryChartConfig(q, locale, query.region);
 });

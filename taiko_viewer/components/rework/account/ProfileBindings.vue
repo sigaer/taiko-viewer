@@ -12,9 +12,10 @@ import type { ProfileBinding, ProfilePayload } from "~/utils/rework/account";
 import { bindingStampKey } from "~/utils/rework/account";
 
 type ElementRef = (el: Element | null) => void;
-defineProps({
+const props = defineProps({
   profile: { type: Object as PropType<ProfilePayload>, required: true },
   needsOnboarding: { type: Boolean, default: false },
+  bindingSource: { type: String as PropType<"wahlap" | "hiroba">, required: true },
   bindingInput: { type: String, default: "" },
   manualNickname: { type: String, default: "" },
   manualClaimCode: { type: String, default: "" },
@@ -28,6 +29,7 @@ defineProps({
   setPendingBox: { type: Function as PropType<ElementRef>, required: true }
 });
 const emit = defineEmits<{
+  "update:bindingSource": [value: "wahlap" | "hiroba"];
   "update:bindingInput": [value: string];
   "update:manualNickname": [value: string];
   "update:manualClaimCode": [value: string];
@@ -45,6 +47,17 @@ const emit = defineEmits<{
   claimManual: [];
 }>();
 const { t } = useI18n();
+const copyFeedback = ref("");
+watch(() => props.profile.pendingBinding?.verificationId, () => { copyFeedback.value = ""; });
+async function copyName(name?: string | null) {
+  if (!name) return;
+  try {
+    await navigator.clipboard.writeText(name);
+    copyFeedback.value = "nameCopied";
+  } catch {
+    copyFeedback.value = "copyManually";
+  }
+}
 const { formatDateTime } = useViewerDateTime();
 const p = (key: string) => t(`rework.account.profile.${key}`);
 const value = (event: Event) => (event.target as HTMLInputElement).value;
@@ -111,8 +124,13 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
 
     <div :ref="setCard" class="binding-card">
       <h3>{{ p("bindTitle") }}</h3>
-      <p class="binding-card__desc">{{ p("bindDesc") }}</p>
-      <label class="rw-field__label binding-field-label" for="binding-taiko-id">{{ p("bindInputLabel") }}</label>
+      <div class="rw-seg bind-sources" role="group" :aria-label="p('provider')">
+        <button v-for="source in (['wahlap', 'hiroba'] as const)" :key="source" type="button"
+          :aria-pressed="bindingSource === source" :disabled="preparing || confirming"
+          @click="emit('update:bindingSource', source)">{{ p(source) }}</button>
+      </div>
+      <p class="binding-card__desc">{{ p(bindingSource === 'hiroba' ? 'hirobaDesc' : 'bindDesc') }}</p>
+      <label class="rw-field__label binding-field-label" for="binding-taiko-id">{{ p(bindingSource === 'hiroba' ? 'hirobaInput' : 'bindInputLabel') }}</label>
       <div class="bind-input-row">
         <input
           id="binding-taiko-id"
@@ -120,22 +138,37 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
           class="rw-input"
           :value="bindingInput"
           autocomplete="off"
-          :placeholder="p('bindPlaceholder')"
+          :placeholder="p(bindingSource === 'hiroba' ? 'hirobaPlaceholder' : 'bindPlaceholder')"
+          :inputmode="bindingSource === 'hiroba' ? 'numeric' : 'text'"
+          :maxlength="bindingSource === 'hiroba' ? 18 : 128"
+          @keyup.enter="emit('prepare')"
           @input="emit('update:bindingInput', value($event))"
           @focus="emit('inputFocus')"
         />
-        <button type="button" class="rw-btn rw-btn--primary" :class="{ 'is-busy': preparing }" :disabled="preparing" :aria-busy="preparing" @click="emit('prepare')">{{ p("startVerify") }}</button>
+        <button type="button" class="rw-btn rw-btn--primary" :class="{ 'is-busy': preparing }" :disabled="preparing || confirming || !bindingInput.trim()" :aria-busy="preparing" @click="emit('prepare')">{{ p("startVerify") }}</button>
       </div>
       <div v-if="profile.pendingBinding" :ref="setPendingBox" class="pending-box" tabindex="-1">
         <dl>
           <div><dt>{{ p("pendingId") }}</dt><dd class="num">{{ profile.pendingBinding.taikoId }}</dd></div>
-          <div><dt>{{ p("pendingTitle") }}</dt><dd>{{ profile.pendingBinding.originalTitle || p("emptyTitle") }}</dd></div>
+          <div v-if="profile.pendingBinding.source === 'hiroba'"><dt>{{ p("hirobaCode") }}</dt><dd class="temporary-name" lang="ja">{{ profile.pendingBinding.challengeName }}</dd></div>
+          <div v-else><dt>{{ p("pendingTitle") }}</dt><dd>{{ profile.pendingBinding.originalTitle || p("emptyTitle") }}</dd></div>
           <div><dt>{{ p("expiresAt") }}</dt><dd>{{ formatDateTime(profile.pendingBinding.expiresAt) }}</dd></div>
         </dl>
-        <button type="button" class="rw-btn rw-btn--primary" :class="{ 'is-busy': confirming }" :disabled="confirming" :aria-busy="confirming" @click="emit('confirm')">{{ p("confirmBinding") }}</button>
+        <template v-if="profile.pendingBinding.source === 'hiroba'">
+          <p class="binding-card__desc">{{ p("hirobaStep") }}</p>
+          <div class="hiroba-actions">
+            <button v-if="profile.pendingBinding.challengeName" type="button" class="rw-btn rw-btn--sm"
+              @click="copyName(profile.pendingBinding.challengeName)">{{ p("copyName") }}</button>
+            <a class="rw-link" href="https://donderhiroba.jp/mypage_top.php" target="_blank" rel="noopener noreferrer">{{ p('hirobaOpen') }}</a>
+          </div>
+          <span v-if="copyFeedback" role="status" class="binding-card__desc">{{ p(copyFeedback) }}</span>
+        </template>
+        <p v-else class="binding-card__desc">{{ p("wahlapReady") }}</p>
+        <button type="button" class="rw-btn rw-btn--primary" :class="{ 'is-busy': confirming }" :disabled="confirming || preparing" :aria-busy="confirming" @click="emit('confirm')">{{ p(profile.pendingBinding.source === 'hiroba' ? 'confirmHiroba' : 'confirmBinding') }}</button>
       </div>
     </div>
 
+    <ReworkHirobaLink v-if="bindingSource === 'hiroba' || profile.currentBinding?.source === 'hiroba'" />
     <details class="manual-account-panel">
       <summary>{{ p("manualTitle") }}</summary>
       <p class="manual-account-copy">{{ p("manualDesc") }}</p>
@@ -152,6 +185,7 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
 </template>
 
 <style scoped>
+.hiroba-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 .rab {
   display: flex;
   flex-direction: column;
@@ -278,6 +312,9 @@ const value = (event: Event) => (event.target as HTMLInputElement).value;
   line-height: var(--lh-body);
   color: var(--ink-2);
 }
+.bind-sources { align-self:flex-start; flex-wrap:wrap; max-width:100%; }
+.bind-sources button { white-space:normal; min-height:var(--hit); }
+.temporary-name { font-size:var(--fs-22); font-weight:700; letter-spacing:.07em; user-select:all; }
 .bind-input-row {
   display: flex;
   gap: var(--sp-2);

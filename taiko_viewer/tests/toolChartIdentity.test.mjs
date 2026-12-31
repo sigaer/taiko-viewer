@@ -6,10 +6,12 @@ import {ref,nextTick,createRenderer,h} from 'vue';
 
 test('tool image rejects late responses across account/binding switch, switch back and unmount',async()=>{
  const pending=[],revoked=[],state=new Map([['account-user',ref({id:1})],['account-binding-generation',ref(0)]]);
- const before={i18n:globalThis.useI18n,fetch:globalThis.$fetch,state:globalThis.useState,create:URL.createObjectURL,revoke:URL.revokeObjectURL};
- globalThis.useI18n=()=>({t:key=>key,locale:ref('zh')});
+ const before={region:globalThis.useViewerRegion,i18n:globalThis.useI18n,fetch:globalThis.$fetch,state:globalThis.useState,create:URL.createObjectURL,revoke:URL.revokeObjectURL};
+ const region=ref('jp'),locale=ref('ja');
+ globalThis.useViewerRegion=()=>({region});
+ globalThis.useI18n=()=>({t:key=>key,locale});
  globalThis.useState=(key,init)=>{if(!state.has(key))state.set(key,ref(init?.()));return state.get(key);};
- globalThis.$fetch=()=>new Promise((resolve,reject)=>pending.push({resolve,reject}));
+ globalThis.$fetch=(_,options)=>{assert.equal(options.headers["x-viewer-locale"],locale.value);return new Promise((resolve,reject)=>pending.push({resolve,reject}))};
  let urls=0;URL.createObjectURL=()=>`blob:synthetic-${++urls}`;URL.revokeObjectURL=url=>revoked.push(url);
  const renderer=createRenderer({createElement:()=>({}),insert:()=>{},remove:()=>{},setElementText:()=>{},patchProp:()=>{},parentNode:()=>null,nextSibling:()=>null,createText:()=>({}),createComment:()=>({}),setText:()=>{},setComment:()=>{}});
  let app;
@@ -19,6 +21,11 @@ test('tool image rejects late responses across account/binding switch, switch ba
    .replace('"~/utils/viewerError"',JSON.stringify(new URL('../utils/viewerError.ts',import.meta.url).href));
   const {useToolChartImage}=await import('data:text/javascript,'+encodeURIComponent(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText));
   let model;app=renderer.createApp({setup(){model=useToolChartImage();return()=>h('div');}});app.mount({});
+  for(const change of [()=>{region.value='kr'},()=>{locale.value='zh'}]){
+   const outdated=model.loadChart('/api/account/progress/image');change();
+   pending.shift().resolve(new Blob(['outdated']));await outdated;
+   assert.equal(model.imageUrl.value,'');
+  }
   const first=model.loadChart('/api/account/charts/recommend',{n:20});
   state.get('account-user').value={id:2};await nextTick();
   pending.shift().resolve(new Blob(['A']));await first;
@@ -31,6 +38,6 @@ test('tool image rejects late responses across account/binding switch, switch ba
   const unmounted=model.loadChart('/api/account/charts/recommend');app.unmount();app=null;
   pending.shift().resolve(new Blob(['unmounted']));await unmounted;assert.equal(model.imageUrl.value,'');
  }finally{
-  app?.unmount();globalThis.useI18n=before.i18n;globalThis.$fetch=before.fetch;globalThis.useState=before.state;URL.createObjectURL=before.create;URL.revokeObjectURL=before.revoke;
+  app?.unmount();globalThis.useViewerRegion=before.region;globalThis.useI18n=before.i18n;globalThis.$fetch=before.fetch;globalThis.useState=before.state;URL.createObjectURL=before.create;URL.revokeObjectURL=before.revoke;
  }
 });

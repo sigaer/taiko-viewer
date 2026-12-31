@@ -1,3 +1,5 @@
+import { resolveViewerLocale } from '../locale.ts';
+import { syncLogForDisplay, syncMessage } from '../../internal/i18n/sync.ts';
 import { enrichAuthorizedCurrentTitle } from '../../services/account/profile-source.ts';
 import { recoverHirobaLog } from '../../infrastructure/da2/sync.ts';
 import { tokenAction, withWriteOwner } from '../../infrastructure/da2/account-channel.ts';
@@ -53,7 +55,7 @@ export const getAccountSyncOverview = async (event: H3Event) => {
     canSyncFromWahlap: Boolean(access?.available), scoreTokenAvailable: Boolean(access),
     scoreToken: access?.status ?? null, targets: toPublicSyncTargets(targets),
     cooldownRemainingSeconds: cooldown.remainingSeconds, cooldownUntil: cooldown.availableAt,
-    lastSync: toPublicSyncLog(log)
+    lastSync: syncLogForDisplay(toPublicSyncLog(log), resolveViewerLocale(event))
   };
 };
 
@@ -88,7 +90,7 @@ export const submitAccountSync = async (event: H3Event, payload: Record<string, 
     ok: true,
     goalEvaluation,
     currentBinding: sanitizeBinding(currentBinding),
-    log: toPublicSyncLog(logRow)
+    log: syncLogForDisplay(toPublicSyncLog(logRow), resolveViewerLocale(event))
   };
 };
 
@@ -168,12 +170,12 @@ export const importKinokoScores = async (event: H3Event, payload: Record<string,
     ok: true,
     published: true,
     partial,
-    message,
+    message: syncMessage(message, resolveViewerLocale(event), true),
     timeSummary: fetched.timeSummary,
     sourcePlayerId: fetched.playerId,
     targetTaikoId: taikoId,
     summary,
-    log: toPublicSyncLog(logRow)
+    log: syncLogForDisplay(toPublicSyncLog(logRow), resolveViewerLocale(event))
   };
 };
 
@@ -250,12 +252,12 @@ export const importKinokoScoreHistory = async (event: H3Event, payload: Record<s
     ok: true,
     published: true,
     partial,
-    message,
+    message: syncMessage(message, resolveViewerLocale(event), true),
     timeSummary: fetched.timeSummary,
     sourcePlayerId: fetched.playerId,
     targetTaikoId: taikoId,
     summary,
-    log: toPublicSyncLog(logRow)
+    log: syncLogForDisplay(toPublicSyncLog(logRow), resolveViewerLocale(event))
   };
 };
 

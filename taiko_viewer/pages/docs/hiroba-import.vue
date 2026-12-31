@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 
 definePageMeta({ contentLayout: 'reading', hidePageHeader: true, navKey: '/account/songs' });
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const localePath = useLocalePath();
 const platform = ref<'android' | 'iphone' | 'desktop'>('android');
 onMounted(() => {
@@ -20,13 +20,13 @@ const copy = computed(() => locale.value === 'ja' ? {
   installButton: 'Hiroba スクリプトをインストール／更新',
   loginText: '同じブラウザーで Viewer と Hiroba にログインします。Viewer では、送信する太鼓番の Hiroba アカウントに切り替えてください。',
   viewer: 'Viewer の成績を開く', hiroba: 'Hiroba を開く',
-  sendText: 'Hiroba のパネルで「读取成绩」を押し、完了したら「发送并导入」を押します。新しい Viewer タブで結果を確認できます。',
+  sendText: 'Hiroba のパネルで「成績を読み込む」を押し、完了したら「送信して取り込む」を押します。新しい Viewer タブで結果を確認できます。',
   keep: '完了まで両方のタブを開いたままにしてください。Viewer のログイン画面が出たら、同じタブでログインすると続行します。',
   merge: '高いスコアと未送信の譜面は保持されます。新たなロックは設定せず、既存のロックは保持します。',
   help: 'うまくいかないとき', problems: [
     ['パネルが表示されない', '拡張機能とスクリプトを有効にし、Hiroba のサイト権限を確認して再読み込みします。インストールしたブラウザーで開いてください。'],
     ['Viewer が開かない・受信待ちのまま', '新しいタブを開く許可を確認し、Hiroba に戻って再送信します。タブを閉じたり再読み込みした場合は、必要に応じて再度成績を読み込んでください。'],
-    ['太鼓番が一致しない・送信できない', 'Viewer の現在の Hiroba アカウントを確認します。送信が使えない場合は「下载 JSON」で保存し、Viewer の「成績をインポート」からファイルを選択できます。']
+    ['太鼓番が一致しない・送信できない', 'Viewer の現在の Hiroba アカウントを確認します。送信が使えない場合は「JSON を保存」で保存し、Viewer の「成績をインポート」からファイルを選択できます。']
   ], firefox: 'Firefox 公式手順', userscripts: 'Userscripts 公式手順'
 } : {
   title: 'Hiroba 成绩导入', lead: '读取成绩、昵称、称号和段位牌，一键发送到 Viewer。', device: '你的设备',
@@ -54,6 +54,11 @@ useViewerSeo(() => ({ title: copy.value.title, description: copy.value.lead, pat
 <template>
   <article class="hiroba-guide">
     <header><h1>{{ copy.title }}</h1><p>{{ copy.lead }}</p></header>
+    <div class="guide-bind">
+      <p>{{ t('arcade.firstVisit') }}</p>
+      <NuxtLink class="rw-btn rw-btn--primary" :to="{ path: localePath('/account/profile'), query: { source: 'hiroba' }, hash: '#account-bindings' }">{{ t('arcade.bind') }}</NuxtLink>
+      <NuxtLink class="rw-link" :to="localePath('/account/sync')">{{ t('arcade.sync') }}</NuxtLink>
+    </div>
     <ol class="guide-steps">
       <li>
         <h2>{{ copy.browser }}</h2>
@@ -92,15 +97,25 @@ useViewerSeo(() => ({ title: copy.value.title, description: copy.value.lead, pat
 </template>
 
 <style scoped>
-.hiroba-guide { max-width:720px; margin:20px auto 40px; color:var(--viewer-text); }
-header { margin-bottom:28px; } h1 { margin:0 0 12px; font-size:clamp(26px,5vw,34px); line-height:1.25; }
+.hiroba-guide { width:100%; min-width:0; max-width:720px; overflow-wrap:anywhere; margin:20px auto 40px; color:var(--viewer-text); }
+.hiroba-guide .rw-btn {
+  max-width: 100%;
+  padding-block: 8px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+header { margin-bottom:28px; } h1 { margin:0 0 12px; font-size:clamp(26px,5vw,34px); line-height:1.25; text-wrap:balance; }
 h2 { margin:0 0 10px; font-size:19px; line-height:1.4; } p { margin:8px 0 12px; line-height:1.75; overflow-wrap:anywhere; }
 header p,footer,.merge-note { color:var(--viewer-text-muted); }
+.guide-bind { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin-bottom:24px; }
+.guide-bind p { width:100%; margin:0; }
 .guide-steps { margin:0; padding:0; list-style:none; counter-reset:steps; }
 .guide-steps>li { counter-increment:steps; position:relative; padding:24px 22px 24px 66px; margin-bottom:12px; border:1px solid var(--viewer-border); border-radius:12px; background:var(--viewer-surface); }
 .guide-steps>li::before { content:counter(steps); position:absolute; top:22px; left:22px; font-size:24px; font-weight:750; color:var(--viewer-link); font-variant-numeric:tabular-nums; }
 a { color:var(--viewer-link); text-underline-offset:3px; } a:focus-visible,button:focus-visible,summary:focus-visible { outline:3px solid var(--viewer-link); outline-offset:3px; }
-.platform-choice { border:0; padding:0; margin:12px 0; display:flex; flex-wrap:wrap; gap:6px; } legend { font-size:13px; color:var(--viewer-text-muted); margin-bottom:6px; }
+.platform-choice { min-inline-size:0; border:0; padding:0; margin:12px 0; display:flex; flex-wrap:wrap; gap:6px; } legend { font-size:13px; color:var(--viewer-text-muted); margin-bottom:6px; }
 .platform-choice button { min-height:44px; padding:8px 12px; background:var(--viewer-surface); color:var(--viewer-text); border:1px solid var(--viewer-border); border-radius:6px; cursor:pointer; font:inherit; }
 .platform-choice button[aria-pressed=true] { color:var(--viewer-link); border-color:var(--viewer-link); background:var(--viewer-surface-subtle); font-weight:650; }
 .guide-links,footer { display:flex; flex-wrap:wrap; gap:12px 20px; }.keep-tabs { border-left:3px solid var(--viewer-link); padding-left:12px; }

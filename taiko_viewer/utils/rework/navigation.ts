@@ -10,6 +10,7 @@ export type NavItem = {
   icon: string;
   /** Current on its sub-pages too (/grade/2026/…, /guide/4/10, /forum/thread/…). */
   prefix?: boolean;
+  aliases?: readonly string[];
 };
 export type NavGroupKey = "songs" | "scores" | "tools";
 export type NavGroup = { kind: "group"; key: NavGroupKey; labelKey: string; icon: string; items: readonly NavItem[] };
@@ -28,6 +29,7 @@ export const SONGS_TABS = [
 /** 我的成绩: the former 成绩 tabs (PLAY_TABS) followed by the former 成长 tabs (GROWTH_TABS). */
 export const SCORES_TABS = [
   { key: "scores", to: "/account/songs", labelKey: "rework.scores", icon: "list" },
+  { key: "hirobaImport", to: "/docs/hiroba-import", labelKey: "arcade.nav", icon: "upload", aliases: ["hiroba", "ドンだーひろば", "どんだーひろば", "太鼓番", "成绩导入", "成績を取り込む", "インポート", "海外", "油猴", "tampermonkey"] },
   { key: "b30", to: "/tools/b30", labelKey: "rework.b30", icon: "bars" },
   { key: "trend", to: "/tools/trend", labelKey: "rework.trend", icon: "trend" },
   { key: "progress", to: "/tools/progress", labelKey: "rework.progress", icon: "grid" },
@@ -122,7 +124,7 @@ export const FEATURES: readonly Feature[] = [
 /** The search panel's empty-query list. */
 export const COMMON_FEATURES: readonly Feature[] = [
   { key: "syncScores", to: "/account/sync", labelKey: "rework.shell.syncScores", icon: "sync", groupKey: "rework.shell.accountSupport" },
-  ...["b30", "recommend", "rtCalculator", "grade"].map((key) => FEATURES.find((f) => f.key === key)!)
+  ...["hirobaImport", "b30", "recommend", "rtCalculator", "grade"].map((key) => FEATURES.find((f) => f.key === key)!)
 ];
 
 export function withoutLocale(path: string): string {
@@ -137,7 +139,7 @@ export function activeDestination(path: string): DestinationKey | null {
   const under = (root: string) => value === root || value.startsWith(root + '/');
   if (value === '/') return 'today';
   if (under('/songs') || under('/grade') || under('/guide') || under('/titles')) return 'songs';
-  if (under('/account/songs') || ['/tools/b30', '/tools/trend', '/tools/progress', '/tools/recommend'].includes(value) || under('/my/growth') || under('/my/weekly')) return 'scores';
+  if (under('/account/songs') || under('/docs/hiroba-import') || under('/account/hiroba-import') || ['/tools/b30', '/tools/trend', '/tools/progress', '/tools/recommend'].includes(value) || under('/my/growth') || under('/my/weekly')) return 'scores';
   if (under('/forum')) return 'community';
   if (TOOLS_TABS.some((t) => under(t.to))) return 'tools';
   return null;

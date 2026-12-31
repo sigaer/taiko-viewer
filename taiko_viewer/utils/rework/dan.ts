@@ -5,6 +5,13 @@
 // shown as it is. No dan badges, personal pass records or pass statistics (RK-46: no data source).
 // The fragments are wiki text in Japanese or Chinese, so the patterns below are regular expressions over that text.
 
+/** Only format visible grade labels. Query parameters and worker identifiers keep the original spelling. */
+export function danGradeName(text: string, locale: string) {
+  const name = text.replace(/^一段$/, '初段');
+  return locale === 'ja' ? name.replaceAll('级', '級').replaceAll('达人', '達人')
+    : name.replaceAll('級', '级').replaceAll('達人', '达人');
+}
+
 export type GradeSectionBlock = { type: string; html: string };
 export type GradeSectionTab = { title: string; html: string };
 export type GradeSection = { title: string; blocks: GradeSectionBlock[]; tabs?: GradeSectionTab[] };

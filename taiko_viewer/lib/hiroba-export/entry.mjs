@@ -1,3 +1,4 @@
+import { panelLanguage } from './messages.mjs';
 import { readProfileArt } from './profile-art.mjs';
 import { profile, list, detail, exportFile } from './parser.mjs';
 import { sendHirobaToViewer } from '../../utils/hirobaBrowserTransfer';
@@ -9,23 +10,34 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
   const panel = host.attachShadow({ mode: 'open' });
   panel.innerHTML = `<style>
     :host{position:fixed;right:14px;bottom:14px;z-index:2147483000;width:min(310px,calc(100vw - 28px));color:#292d34;font:14px/1.6 system-ui,sans-serif}
-    section{background:#fff;border:1px solid #dadde2;border-top:4px solid #d64d42;border-radius:12px;padding:16px;box-shadow:0 6px 28px #0002}
-    h2{font-size:17px;margin:0 0 10px}label{display:flex;align-items:center;gap:10px}select,button{font:inherit;border:1px solid #bbc0c7;border-radius:6px;padding:6px 10px;background:#fff;color:inherit}
-    button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #2379b8;outline-offset:3px}
-    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.primary{background:#d64d42;color:white;border-color:#d64d42}p{margin:10px 0 0;overflow-wrap:anywhere}
+    section{box-sizing:border-box;max-height:calc(100vh - 65px);max-height:calc(100dvh - 65px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #dadde2;border-top:4px solid #d64d42;border-radius:12px;padding:16px;box-shadow:0 6px 28px #0002}
+    header{display:flex;gap:8px;align-items:center;justify-content:space-between;}h2{font-size:16px;line-height:1.4;margin:0}header button{white-space:nowrap;font-size:12px;min-width:44px;min-height:44px;padding:6px 8px}label{display:flex;align-items:center;gap:10px}select,button{font:inherit;border:1px solid #bbc0c7;border-radius:6px;padding:6px 10px;background:#fff;color:inherit}
+    [data-fold]{font-size:18px;line-height:1}h2{flex:1}#panel-body{margin-top:10px}
+    :host([data-small]){width:auto}:host([data-small]) section{padding:4px 8px}
+    :host([data-small]) h2,:host([data-small]) [data-toggle]{display:none}
+    button{cursor:pointer;min-height:44px}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #2379b8;outline-offset:3px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.primary{background:#b33a31;color:white;border-color:#b33a31}p{margin:10px 0 0;overflow-wrap:anywhere}
     a{color:#176398}.note{font-size:12px;color:#626972}progress{width:100%;height:10px;margin-top:10px}.hide{display:none}
-  </style><section aria-label="Hiroba 成绩导出"><h2>导出 Hiroba 成绩</h2>
-    <label>范围<select aria-label="导出范围"><option value="oni">鬼／里鬼</option><option value="all">全部难度</option></select></label>
-    <div class="actions"><button class="primary" data-start>读取成绩</button><button data-cancel disabled>取消</button><button class="primary" data-send disabled>发送并导入</button><button data-download disabled>下载 JSON</button></div>
-    <progress value="0" max="1" aria-label="成绩读取进度"></progress><p role="status" aria-live="polite">登录并选择卡片后，点击读取成绩。</p>
-    <p class="note">同时读取昵称、称号和段位牌。请保持当前卡片不变。密码和登录凭据不会导出。</p>
-    <p><a href="https://viewer.sakura-bot.cn/account/songs" target="_blank" rel="noopener noreferrer">前往 Viewer 导入成绩</a></p>
-    <p><a href="https://viewer.sakura-bot.cn/docs/hiroba-import" target="_blank" rel="noopener noreferrer">手机安装与使用教程</a></p>
+  </style><section>
+    <header><h2 data-label="title"></h2><button data-toggle data-label="toggle"></button><button data-fold aria-controls="panel-body" aria-expanded="true">−</button></header>
+    <div id="panel-body">
+    <label><span data-label="scope"></span><select><option value="oni" data-label="oni"></option><option value="all" data-label="all"></option></select></label>
+    <div class="actions">
+      <button class="primary" data-start data-label="start"></button><button data-cancel data-label="cancel" disabled></button>
+      <button class="primary" data-send data-label="send" disabled></button><button data-download data-label="download" disabled></button>
+    </div>
+    <progress value="0" max="1"></progress><p role="status" aria-live="polite"></p>
+    <p class="note" data-label="note"></p>
+    <p><a data-path="/account/songs" data-label="viewer" target="_blank" rel="noopener noreferrer"></a></p>
+    <p><a data-path="/docs/hiroba-import" data-label="guide" target="_blank" rel="noopener noreferrer"></a></p>
+    </div>
   </section>`;
+  const language = panelLanguage(panel);
+  const { show } = language;
   const start = panel.querySelector('[data-start]'), cancel = panel.querySelector('[data-cancel]');
   const download = panel.querySelector('[data-download]'), select = panel.querySelector('select');
   const send = panel.querySelector('[data-send]');
-  const status = panel.querySelector('[role="status"]'), progress = panel.querySelector('progress');
+  const progress = panel.querySelector('progress');
   let controller, output;
   const sleep = ms => new Promise((resolve, reject) => {
     const signal = controller.signal;
@@ -57,12 +69,12 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
     progress.value = 0; progress.max = 1;
     const levels = select.value === 'all' ? [1, 2, 3, 4, 5] : [4, 5];
     try {
-      status.textContent = '正在读取当前卡片…';
+      show('reading');
       const user = profile(await read('/mypage_top.php'));
       user.art = await readProfileArt(user, controller.signal);
       const tasks = new Map();
       for (let genre = 1; genre <= 8; genre++) {
-        status.textContent = `太鼓番 ${user.taikoNo} · 歌曲分类 ${genre}/8`;
+        show('genre', user.taikoNo, genre);
         for (const task of list(await read('/score_list.php', { genre }), genre, levels, user.taikoNo))
           tasks.set(`${task.song}:${task.level}`, task);
         await sleep(350);
@@ -77,7 +89,7 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
           const task = queue[index++];
           const row = detail(await read('/score_detail.php', { song_no: task.song, level: task.level }), task, user.taikoNo);
           songs.push(row); progress.value = songs.length;
-          status.textContent = `太鼓番 ${user.taikoNo} · 已读取 ${songs.length}/${queue.length} 张谱面`;
+          show('charts', user.taikoNo, songs.length, queue.length);
           await sleep(350);
         }
       }
@@ -92,12 +104,12 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
       songs.sort((a, b) => a.song_no - b.song_no || a.level - b.level);
       output = exportFile(user, levels, songs);
       progress.value = progress.max;
-      status.textContent = `太鼓番 ${user.taikoNo} · ${songs.length} 张谱面已读取，可以发送并导入。`;
+      show('ready', user.taikoNo, songs.length);
       download.disabled = send.disabled = false;
     } catch (error) {
       const aborted = controller.signal.reason === 'user';
       controller.abort(); output = undefined;
-      status.textContent = aborted ? '已取消，本次未生成导出文件。' : `${error.message || '读取失败'}。本次未生成导出文件。`;
+      show(aborted ? 'cancelled' : 'failed', error.message);
     } finally {
       start.disabled = select.disabled = false; cancel.disabled = true;
     }
@@ -106,14 +118,13 @@ if (window.top === window.self && !document.getElementById('sakura-hiroba-export
   send.addEventListener('click', () => {
     if (!output) return;
     start.disabled = select.disabled = send.disabled = true;
-    status.textContent = '已打开 Viewer，请在新窗口登录并等待导入完成。';
+    show('sending');
     const finish = result => {
       start.disabled = select.disabled = send.disabled = false;
-      status.textContent = result.ok
-        ? `太鼓番 ${output.taikoNo} · 导入完成：新增 ${result.result?.created || 0}，更新 ${result.result?.updated || 0}，无变化 ${result.result?.unchanged || 0}，保留锁定 ${result.result?.locked || 0}，跳过 ${result.result?.skipped || 0}。`
-        : `发送未完成：${result.message || '请在 Viewer 检查当前绑定后重试'}。成绩仍可下载。`;
+      if (result.ok) show('success', output.taikoNo, result.result);
+      else show('unsent', result.message);
     };
-    try { sendHirobaToViewer(output, finish); }
+    try { sendHirobaToViewer(output, finish, window, language.locale); }
     catch (error) { finish({ ok: false, message: error.message }); }
   });
   download.addEventListener('click', () => {

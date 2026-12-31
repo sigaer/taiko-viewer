@@ -1,3 +1,5 @@
+import { SCORES_TABS } from "./navigation.ts";
+
 // Stage 2 slice B: pure helpers of the signed-in player's score pages (score list, rating / progress images,
 // recommendations). Presentation only: requests, responses and business rules stay where they are.
 
@@ -13,8 +15,7 @@ export type AccountReadKind = "binding" | "noData" | "failed";
 export function accountReadKind(status: unknown, message: unknown = ""): AccountReadKind {
   const code = Number(status) || 0;
   const text = String(message || "");
-  // "绑定" (bind) in the server message; written as escapes, the message is data and not copy of this module
-  if (code === 400 && /绑定/.test(text)) return "binding";
+  if (code === 400 && /绑定|連携/.test(text)) return "binding";
   if (code === 404) return "noData";
   return "failed";
 }
@@ -134,10 +135,4 @@ export function progressShare(value: unknown): number {
 // ---------- Shell: the 成绩 group ----------
 
 /** Secondary tabs of the 成绩 (play) destination: every page of the group, current addresses. */
-export const PLAY_TABS = [
-  { key: "scores", to: "/account/songs" },
-  { key: "b30", to: "/tools/b30" },
-  { key: "trend", to: "/tools/trend" },
-  { key: "progress", to: "/tools/progress" },
-  { key: "recommend", to: "/tools/recommend" }
-] as const;
+export const PLAY_TABS = SCORES_TABS.filter(tab => !tab.to.startsWith("/my/"));

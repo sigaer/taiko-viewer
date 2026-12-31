@@ -5,6 +5,7 @@ import { calculateV1, calculateV2, resolveJudgments } from '~/utils/rtCalculator
 
 definePageMeta({ pageTitleKey: 'tools.rtCalculator', hidePageDescription: true, navKey: '/tools/rt-calculator', hidePageHeader: true,
   breadcrumbs: [{ labelKey: 'nav.more', to: '/more' }, { labelKey: 'tools.rtCalculator', to: '/tools/rt-calculator' }] });
+const { chartQuery, showAll } = useChartRegion();
 const { locale, t } = useI18n();
 const route = useRoute(), router = useRouter(), localePath = useLocalePath(), apiFetch = useViewerApiFetch();
 // Copy in locales/{zh,ja}.json rework.toolPages.rt (moved word for word in slice F; same keys and shape as before).
@@ -70,7 +71,10 @@ const options = computed(() => {
     label: `${locale.value === 'ja' ? songData.value.song.titleJa : songData.value.song.title} · #${songId.value}` });
   return rows;
 });
+let lastSearch = '';
+watch(chartQuery, () => { suggestions.value = []; searchSongs(lastSearch); });
 function searchSongs(keyword = '') {
+  lastSearch = keyword;
   clearTimeout(searchTimer); searchController?.abort();
   const generation = ++searchGeneration;
   searching.value = true; searchError.value = false;
@@ -78,7 +82,7 @@ function searchSongs(keyword = '') {
     const controller = new AbortController(); searchController = controller;
     try {
       const response = await apiFetch<SongCatalogPagePayload>('/api/content/songs', {
-        query: { keyword, page: 1, pageSize: 24 }, signal: controller.signal, timeout: 10_000, retry: 0
+        query: { keyword, page: 1, pageSize: 24, region: chartQuery.value.region, shelfStatus: showAll.value ? undefined : 0 }, signal: controller.signal, timeout: 10_000, retry: 0
       });
       if (generation === searchGeneration) suggestions.value = response.songs;
     } catch {
@@ -92,7 +96,9 @@ onBeforeUnmount(() => { searchGeneration++; clearTimeout(searchTimer); searchCon
 
 <template>
   <div class="rw-stack">
-    <ReworkPageHeader :title="t('tools.rtCalculator')" />
+    <ReworkPageHeader :title="t('tools.rtCalculator')">
+      <template #actions><ReworkRegionSelect v-model:show-all="showAll" allow-all /></template>
+    </ReworkPageHeader>
     <ReworkToolsRtCalculator
       v-model:version="version"
       v-model:level="level"

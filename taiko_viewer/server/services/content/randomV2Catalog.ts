@@ -103,6 +103,7 @@ export function queryExperiment(
   db: JoinedExperiment,
   q: Record<string, unknown>,
   matchedSongIds?: Set<number>,
+  market?: { selected: boolean; charts: ReturnType<typeof import('./regionCharts').chartCollection> },
 ) {
   const mode = q.mode === "large" ? "large" : "small";
   const dim = fields.includes(q.dimension as Field) ? (q.dimension as Field) : "mainConstant";
@@ -121,7 +122,13 @@ export function queryExperiment(
     q.songId && q.difficulty
       ? [db.index.get(chartKey(songId, String(q.difficulty)))].filter((x) => x !== undefined)
       : db.items;
-  const rows = pool.filter(
+  const available = market ? pool.flatMap(row => {
+    const star = market.charts.chartStar(row.songId, row.difficulty);
+    if (market.selected && !star) return [];
+    const title = market.charts.title(row.songId, row.title, q.lang);
+    return [{ ...row, title, star: market.selected ? star : row.star }];
+  }) : pool;
+  const rows = available.filter(
     (r) =>
       (!q.songId || r.songId === songId) &&
       (!q.difficulty || q.difficulty === r.difficulty) &&

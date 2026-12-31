@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { hasLegacyScoreEvidence } from '@sakura-taiko/contract';
 import { createError } from 'h3';
+import { accountRegion } from '../utils/arcadeRegion.ts';
 import { assertBindingIdentity, captureBindingIdentity } from '../server/internal/account/binding-identity.ts';
 import { buildPlayerGrowthState, GROWTH_DIMENSION_ORDER } from '../utils/playerGrowth.ts';
 import { GROWTH_ALGORITHM_VERSION, GROWTH_MEASUREMENT_VERSION } from '../server/services/growth-history/constants.ts';
@@ -21,7 +22,7 @@ function setup({ songs = [{ high_score: 950000 }], hit = true, fail = false } = 
   const point = { rating: 10.39, dimensions: Object.fromEntries(dimensions.map(d => [d.key, d.value])), sampleCount: 80 };
   const calls = [];
   const env = {
-    exports: {}, createError, hasLegacyScoreEvidence, captureBindingIdentity, assertBindingIdentity,
+    exports: {}, accountRegion, createError, hasLegacyScoreEvidence, captureBindingIdentity, assertBindingIdentity,
     buildPlayerGrowthState, GROWTH_DIMENSION_ORDER, GROWTH_ALGORITHM_VERSION, GROWTH_MEASUREMENT_VERSION,
     getCurrentBindingRow: async () => binding,
     withDomainScoreRead: async (id, task) => task(),

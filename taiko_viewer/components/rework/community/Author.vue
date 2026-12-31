@@ -150,4 +150,15 @@ const hasTitles = computed(() => props.titles !== "none" && (Boolean(props.user.
   font-size: var(--fs-12);
   color: var(--ink-3);
 }
+@media (max-width: 400px) {
+  .ca--72.ca--plate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 100%;
+    gap: var(--sp-3);
+  }
+  .ca--72.ca--plate .ca__text { display: contents; }
+  .ca--72.ca--plate .ca__titles,
+  .ca--72.ca--plate .ca__id { grid-column: 1 / -1; }
+}
 </style>

@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from "vue";
 import { formatAdminDateTime } from "~/utils/admin-time";
 
-defineI18nRoute(false);
+const adminText = useAdminText();
 
 definePageMeta({
   layout: "admin-taiko",
@@ -10,7 +10,7 @@ definePageMeta({
 });
 
 useHead({
-  title: "审计日志"
+  title: adminText('审计日志')
 });
 
 type AuditPayload = {
@@ -67,46 +67,46 @@ const openDetail = (row: Record<string, any>) => {
   <div class="admin-page-stack">
     <el-card class="admin-panel-card">
       <div class="admin-filter-grid">
-        <el-input v-model="filters.keyword" placeholder="按 target / actor / source 检索" clearable @keyup.enter="refresh()" />
-        <el-select v-model="filters.source" clearable placeholder="来源">
+        <el-input v-model="filters.keyword" :placeholder="adminText('按 target / actor / source 检索')" clearable @keyup.enter="refresh()" />
+        <el-select v-model="filters.source" clearable :placeholder="adminText('来源')">
           <el-option label="admin-web" value="admin-web" />
           <el-option label="bot-tset" value="bot-tset" />
           <el-option label="bot-cover" value="bot-cover" />
           <el-option label="bot-custom-title" value="bot-custom-title" />
           <el-option label="system-backup" value="system-backup" />
         </el-select>
-        <el-select v-model="filters.action" clearable placeholder="动作">
+        <el-select v-model="filters.action" clearable :placeholder="adminText('动作')">
           <el-option label="read" value="read" />
           <el-option label="create" value="create" />
           <el-option label="update" value="update" />
           <el-option label="delete" value="delete" />
           <el-option label="login" value="login" />
         </el-select>
-        <el-select v-model="filters.targetType" clearable filterable allow-create placeholder="目标类型">
-          <el-option label="称号条件" value="title-condition" />
+        <el-select v-model="filters.targetType" clearable filterable allow-create :placeholder="adminText('目标类型')">
+          <el-option :label="adminText('称号条件')" value="title-condition" />
           <el-option label="custom-title" value="custom-title" />
           <el-option label="song" value="song" />
           <el-option label="alias" value="alias" />
           <el-option label="cover" value="cover" />
         </el-select>
         <div class="admin-filter-actions">
-          <el-button @click="refresh()">筛选</el-button>
+          <el-button @click="refresh()">{{ adminText('筛选') }}</el-button>
         </div>
       </div>
     </el-card>
 
     <el-card class="admin-panel-card">
       <el-table :data="data.items" stripe>
-        <el-table-column label="时间" width="180">
+        <el-table-column :label="adminText('时间')" width="180">
           <template #default="{ row }">
             <span>{{ formatAdminDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="source" label="来源" width="120" />
-        <el-table-column prop="action" label="动作" width="92" />
-        <el-table-column prop="targetType" label="目标类型" width="140" />
-        <el-table-column prop="targetKey" label="目标键" min-width="220" />
-        <el-table-column label="操作者" min-width="160">
+        <el-table-column prop="source" :label="adminText('来源')" width="120" />
+        <el-table-column prop="action" :label="adminText('动作')" width="92" />
+        <el-table-column prop="targetType" :label="adminText('目标类型')" width="140" />
+        <el-table-column prop="targetKey" :label="adminText('目标键')" min-width="220" />
+        <el-table-column :label="adminText('操作者')" min-width="160">
           <template #default="{ row }">
             <div class="admin-title-pair">
               <strong>{{ row.actorName || row.actorId || row.actorType }}</strong>
@@ -114,9 +114,9 @@ const openDetail = (row: Record<string, any>) => {
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="详情" width="96" fixed="right">
+        <el-table-column :label="adminText('详情')" width="96" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row)">查看</el-button>
+            <el-button link type="primary" @click="openDetail(row)">{{ adminText('查看') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -133,7 +133,7 @@ const openDetail = (row: Record<string, any>) => {
       </div>
     </el-card>
 
-    <el-dialog v-model="detailDialogVisible" title="审计详情" width="960px">
+    <el-dialog v-model="detailDialogVisible" :title="adminText('审计详情')" width="960px">
       <div v-if="selectedRow" class="audit-detail-grid">
         <div class="audit-detail-meta">
           <strong>{{ selectedRow.action.toUpperCase() }} · {{ selectedRow.targetType }}</strong>

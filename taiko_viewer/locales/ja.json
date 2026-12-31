@@ -154,7 +154,7 @@
     "manageGoal": "目標を選ぶ",
     "states": {
       "waiting": "成績同期後のおすすめを準備中です。しばらくしてから再試行してください。",
-      "missing": "現在のおすすめがありません。まず Bot でおすすめを取得してください。",
+      "missing": "まだおすすめセットがありません。現在の成績からおすすめの楽曲を選べます。",
       "changed": "おすすめまたは楽曲データが変わりました。再読み込みしてください。",
       "unavailable": "おすすめを読み込めません。しばらくしてから再試行してください。",
       "unbound": "先に太鼓アカウントを連携してください。"
@@ -273,7 +273,7 @@
     "shortTitle": "Taiko Viewer",
     "homeTitle": "ホーム",
     "homeTagline": "次世代 Taiko Wiki {'|'} Taiko no Tatsujin / 太鼓の達人ゲームデータベース",
-    "defaultDescription": "Sakura Taiko Viewer は中国版太鼓の達人向けデータビューアーです。楽曲一覧、譜面攻略、段位情報、称号一覧、フォーラムを提供します。",
+    "defaultDescription": "Sakura Taiko Viewer で「太鼓の達人」の地域別の楽曲・譜面・段位を検索。ドンだーひろばや中国版の成績を取り込んで成長を振り返れます。",
     "keywordsBase": [
       "Sakura Taiko Viewer",
       "taiko viewer",
@@ -283,11 +283,15 @@
       "段位情報",
       "楽曲一覧",
       "称号一覧",
-      "フォーラム"
+      "フォーラム",
+      "ドンだーひろば",
+      "Hiroba",
+      "太鼓番",
+      "ドンだーひろば 成績取り込み"
     ],
     "alternateNames": ["taiko viewer", "太鼓の達人データビューアー"],
     "copyright": "Sakura Taiko Viewer © 2026 - Created by sigaer",
-    "manifestDescription": "Taiko data viewer, song list, guides, forum and tools."
+    "manifestDescription": "地域別の楽曲や譜面攻略を検索。ドンだーひろばの成績を取り込んで、上達を振り返れます。"
   },
   "locale": {
     "zh": "简体中文",
@@ -309,7 +313,6 @@
     "allDiscussions": "すべてのスレッド",
     "toolsGroup": "ツール",
     "accountSettings": "アカウント・設定",
-
     "home": "ホーム",
     "titles": "称号一覧",
     "forum": "コミュニティ",
@@ -317,7 +320,7 @@
     "songs": "楽曲一覧",
     "songsTab": "楽曲",
     "songsAvailable": "実装曲",
-    "songsRemoved": "中国版未収録曲",
+    "songsRemoved": "未収録・未確認の曲",
     "songsOther": "その他の楽曲",
     "v2Constants": "V2 定数",
     "grade": "段位情報",
@@ -366,7 +369,7 @@
       "explore": "コンテンツ",
       "community": "コミュニティ・サポート",
       "feedback": "ご意見・不具合報告",
-      "description": "中国版太鼓の達人のデータ、譜面攻略、プレイヤーコミュニティ。",
+      "description": "「太鼓の達人」の楽曲、譜面攻略、プレイヤーコミュニティ。",
       "copyright": "© {year} Sakura Taiko Viewer · Created by sigaer",
       "project": "太鼓の達人プレイヤーによるコミュニティプロジェクト",
       "disclaimer": "当サイトはプレイヤーが運営しており、バンダイナムコエンターテインメントとは関係ありません。「太鼓の達人」および関連素材の著作権は各権利者に帰属します。"
@@ -422,7 +425,7 @@
       }
     },
     "betaNotice": "ベータ公開中：現在も画面と機能を継続的に改善しているため、データや表示が更新で変わる場合があります。",
-    "tagline": "中国版太鼓の達人データビューアー · 楽曲一覧 · 譜面攻略 · 譜面ツール",
+    "tagline": "太鼓の達人 · 地域別の楽曲 · 譜面攻略 · 成績分析",
     "latestActivities": "最新イベント",
     "latestSongs": "最新楽曲",
     "latestSongsUnavailable": "最新楽曲は現在利用できません",
@@ -435,7 +438,7 @@
       "summaryUnavailable": "個人サマリーを利用できません",
       "viewScores": "自分の成績を見る",
       "unboundTitle": "太鼓データをつなぐ",
-      "unboundBody": "太鼓アカウントを連携すると、成績とおすすめがここに表示されます。",
+      "unboundBody": "ドンだーひろばの太鼓番または中国版の ID を連携すると、成績やおすすめの曲を確認できます。",
       "bindCta": "アカウントを連携",
       "emptyTitle": "アカウントを接続済み",
       "emptyBody": "成績を同期すると、ここに個人データが表示されます。",
@@ -824,7 +827,7 @@
     "searchPlaceholder": "楽曲名・分類で検索",
     "catalogDesc": "ジャケット、タイトル、分類情報を表示します。",
     "availableTitle": "実装曲",
-    "removedTitle": "中国版未収録曲",
+    "removedTitle": "未収録・未確認の曲",
     "version": "実装バージョン",
     "subtitle": "サブタイトル",
     "jpName": "日本語名",
@@ -1025,6 +1028,12 @@
     "supportReview": "サポート審査"
   },
   "page": {
+    "common": {
+      "noPermission": "このデータを表示する権限がありません。",
+      "notFoundFallback": "該当するデータが見つかりません。",
+      "badRequest": "入力内容を確認して、もう一度お試しください。",
+      "serviceUnavailable": "現在サービスを利用できません。しばらくしてからお試しください。"
+    },
     "scoreTokenGuide": { "title": "Web スコア token" },
     "more": {
       "desc": "段位、攻略、コミュニティ、ツール、アカウント設定への入口です。",
@@ -1044,21 +1053,21 @@
       "linksTitle": "マイ太鼓"
     },
     "home": {
-      "desc": "中国版太鼓の達人データビューアーのホーム。最新イベント、楽曲一覧、譜面攻略、段位情報への入口を提供します。",
+      "desc": "日本・アジア・韓国・中国版の楽曲と段位を検索。ドンだーひろばの成績を取り込んで Rating や成長記録を確認できます。",
       "eventColorfulStage": "プロジェクトセカイ カラフルステージ！ feat. 初音ミク × 太鼓の達人",
       "eventTouhou": "東方Project × 太鼓の達人 2026",
       "eventWinter": "2026 冬の豪華報酬イベント",
       "guest": {
-        "heroTitle": "中国版『太鼓の達人』の楽曲・譜面・プレイヤーデータツール",
-        "heroDescription": "まずは一曲検索。中国版の楽曲、譜面、段位を確認し、ログイン後は自分の成績へ進めます。",
-        "searchLabel": "中国版太鼓の達人の楽曲を検索",
+        "heroTitle": "太鼓の達人の楽曲検索と成績分析",
+        "heroDescription": "楽曲や譜面を調べて、ドンだーひろばや中国版の成績から Rating の推移を確認できます。",
+        "searchLabel": "太鼓の達人の楽曲を検索",
         "searchPlaceholder": "曲名、日本語名、分類、楽曲 ID を検索",
         "clearSearch": "楽曲検索をクリア",
         "searchFailed": "楽曲検索を利用できません。しばらくしてから再試行してください。",
         "searchEmpty": "一致する楽曲がありません。短い曲名や楽曲 ID をお試しください。",
         "browseSongs": "楽曲を見る",
         "accountCta": "マイ太鼓データを見る",
-        "scope": "中国版楽曲 · 譜面プレビュー · 段位 · Rating · 成績分析",
+        "scope": "日本版 · アジア版 · 韓国版 · 中国版",
         "currentEvents": "現在のトピック",
         "danTitle": "ニジイロ 2026 段位道場",
         "danDescription": "課題曲と赤・金合格条件",
@@ -1075,7 +1084,7 @@
     },
     "titles": {
       "title": "称号一覧",
-      "desc": "中国版太鼓の達人の称号一覧と獲得条件を確認できます。",
+      "desc": "太鼓の達人の称号・獲得条件と関連楽曲を一覧で確認できます。",
       "keyword": "太鼓の達人称号",
       "subtitle": "獲得可能な称号と入手条件の一覧",
       "loadFailed": "称号データの読み込みに失敗しました。しばらくしてから再試行してください。",
@@ -1090,15 +1099,15 @@
     "songs": {
       "available": {
         "title": "実装曲",
-        "desc": "中国版太鼓の達人の実装曲一覧。曲名、分類、難易度で検索できます。",
-        "keyword": "楽曲一覧",
+        "desc": "地域ごとの「太鼓の達人」の収録曲を曲名、ジャンル、難易度で検索できます。",
+        "keyword": "太鼓の達人 収録曲",
         "panelDesc": "現在利用可能な楽曲を表示します。デフォルトでは実装日の新しい順です。"
       },
       "removed": {
-        "title": "中国版未収録曲",
-        "desc": "中国版太鼓の達人の未収録曲と配信終了曲です。",
-        "keyword": "中国版未収録曲",
-        "panelDesc": "中国版の未収録曲・配信終了曲。"
+        "title": "未収録・未確認の曲",
+        "desc": "選択した地域の未収録曲、配信終了曲、収録状況が未確認の楽曲です。",
+        "keyword": "未収録曲",
+        "panelDesc": "この地域の未収録曲と収録状況が未確認の楽曲。"
       },
       "other": {
         "title": "その他の楽曲",
@@ -1108,7 +1117,7 @@
       },
       "all": {
         "title": "すべての楽曲",
-        "desc": "中国版太鼓の達人の全楽曲（実装曲・未収録曲・その他）。曲名、分類、ID で検索できます。",
+        "desc": "アーケード版、配信終了曲、家庭用を含む「太鼓の達人」の全楽曲を検索。",
         "keyword": "太鼓の達人 楽曲一覧"
       },
       "v1Constants": {
@@ -1161,22 +1170,22 @@
         }
       },
       "detail": {
-        "desc": "中国版太鼓の達人の楽曲詳細、試聴音源、譜面プレビューを確認します。"
+        "desc": "楽曲情報、試聴、譜面プレビューを確認できます。"
       }
     },
     "guide": {
       "index": {
-        "desc": "難易度と星数ごとに中国版太鼓の達人の譜面攻略入口を確認します。",
+        "desc": "収録地域・難易度・レベル別に太鼓の達人の譜面攻略を探せます。",
         "keyword": "譜面攻略入口",
         "heroTitle": "譜面攻略ハブ",
         "heroDesc": "難易度と定数から対応する攻略ページへ移動できます。各ページには独立 URL、canonical、構造化 breadcrumb を出力します。",
         "levelCount": "{count} 個の星数入口"
       },
       "detail": {
-        "desc": "難易度と星数ごとの中国版太鼓の達人譜面攻略を確認します。",
+        "desc": "選択した地域の譜面、難易度評価、練習のヒントを確認できます。",
         "descWithLevel": "{difficulty} {level}星の譜面攻略と分類統計を確認します。",
         "loadFailedSubtitle": "しばらくしてから再試行するか、攻略一覧へ戻ってください。",
-        "header": "中国版収録曲 / {difficulty} / {level}星",
+        "header": "{region} / {difficulty} / ★{level}",
         "summaryLabel": "難易度別曲数",
         "columns": {
           "tag": "タグ",
@@ -1199,7 +1208,7 @@
         "feedTitle": "最新の投稿",
         "empty": "まだ議論はありません",
         "heroTitle": "攻略、戦績、段位、交流をひとつの鼓面へ。",
-        "heroDesc": "中国版プレイヤーとドンダーひろば利用者向けに、従来型フォーラムの秩序と公式コミュニティの雰囲気を両立します。",
+        "heroDesc": "各地のプレイヤーと譜面や段位、プレイのコツを語り合いましょう。",
         "posterLabel": "ドンだー频道",
         "posterSuffix": "個の固定セクション",
         "sectionsTitle": "セクション一覧",
@@ -1220,7 +1229,7 @@
         "currentUser": "現在のユーザー",
         "joinCommunity": "コミュニティに参加",
         "myThreads": "自分の投稿",
-        "guestDesc": "ログインすると投稿、返信、いいねができ、ドンダーひろば称号をコミュニティカードに表示できます。",
+        "guestDesc": "ログインすると投稿、返信、いいねができ、プロフィールに称号を表示できます。",
         "announcements": "お知らせ",
         "noAnnouncements": "現在お知らせはありません",
         "tags": "人気タグ",
@@ -1273,19 +1282,19 @@
       "desc": "viewer のサポートチケットを送信し、対応状況の確認と運営との双方向コミュニケーションができます。"
     },
     "aliasLog": {
-      "desc": "中国版太鼓の達人の楽曲別名変更履歴を記録します。"
+      "desc": "太鼓の達人の楽曲別名変更履歴を記録します。"
     },
     "tools": {
       "index": {
-        "desc": "中国版太鼓の達人向け譜面ツール集。配置検索、ノーツ数検索、B30、おすすめ楽曲、Rating 推移、ワードクラウドを提供します。"
+        "desc": "太鼓の達人向け譜面ツール集。配置検索、ノーツ数検索、B30、おすすめ楽曲、Rating 推移、ワードクラウドを提供します。"
       },
       "chartConfig": {
-        "desc": "BPM、難易度、譜面パターン文字列から中国版太鼓の達人譜面を検索します。",
+        "desc": "BPM、難易度、音符の配置から太鼓の達人の譜面を検索します。",
         "queryLabel": "検索内容",
-        "placeholder": "例：16 oxxo 180 鬼10"
+        "placeholder": "例：16 oxxo 180 おに★10"
       },
       "noteCount": {
-        "desc": "ノーツ数から中国版太鼓の達人譜面を正確に検索します。",
+        "desc": "音符数が一致する太鼓の達人の譜面を検索します。",
         "hint": "対象ノーツ数（total）を入力すると、一致する譜面を最大 20 件まで表示します。",
         "summary": "合計 {total} 件見つかりました{suffix}",
         "truncated": "（先頭 20 件のみ表示）",
@@ -1309,7 +1318,7 @@
     },
     "account": {
       "profile": {
-        "desc": "アカウント情報、認証状態、連携中のドンダーひろば ID とマイドンを確認します。"
+        "desc": "ゲームアカウントの連携、認証状況、マイどんを管理できます。"
       },
       "login": {
         "desc": "Sakura Taiko Viewer にログインして、プロフィールと楽曲データを確認します。"
@@ -1324,7 +1333,7 @@
         "desc": "連携中のアカウントに応じて鼓衆広場またはドンだーひろばから成績を取得し、選択したサービスの成績と履歴を更新します。"
       },
       "versionSummary": {
-        "desc": "ログインすると、現在連携中の ID だけの 2026 太鼓物語を開き、きせかえ、好み、成長を振り返れます。"
+        "desc": "連携中のゲームアカウントのきせかえ、お気に入りの曲、2026 年の成長を振り返ります。"
       },
       "songs": {
         "desc": "現在連携中の ID のローカル楽曲成績データを閲覧・編集します。"
@@ -1344,7 +1353,8 @@
     "staticPoster": {"report": "年間レポート", "reflections": "今年の感想", "empty": "今年の感想はまだありません", "placeholder": "太鼓と過ごした一年の感想を入力", "sync": "コミュニティにも共有", "send": "感想を送信", "save": "画像を保存", "unavailable": "現在利用できません"},
     "name": "2026 太鼓の振り返り（更新中）",
     "common": {
-      "songCover": "曲のジャケット", "coverFallback": "ドン",
+      "songCover": "楽曲ジャケット",
+      "coverFallback": "ドン",
       "observed": "記録に残った旅",
       "archive": "今ここにいるあなた",
       "observedQualifier": "記録が、あなたの音をここまで残してくれました。",
@@ -1354,7 +1364,16 @@
       "unavailable": "十分な記録がありません",
       "defaultDon": "いつものどんちゃん",
       "defaultCover": "曲のイメージ",
-      "songWaiting": "次の好きな曲を待っています"
+      "songWaiting": "次の好きな曲を待っています",
+      "namedCover": "{title} のジャケット",
+      "axes": "6 項目のレーダーチャート、{summary}",
+      "ratingRank": "Rating B20 {rating}、ドンだーの {percentile} を上回っています",
+      "keywordTitle": "あなたのキーワード",
+      "noHigh": "今年のハイスコアはまだありません",
+      "noHighHelp": "次のプレイが今年の最初の記録になるかもしれません。",
+      "fastestSong": "最速の連打を記録した曲",
+      "fastestRoll": "最高連打速度",
+      "noRollHelp": "次の連打で、さらに速い記録を目指そう。"
     },
     "controls": {
       "settings": "ストーリー設定", "soundOn": "BGMと太鼓音をオン", "soundOff": "BGMと太鼓音をオフ", "progress": "年間ストーリーの進行", "pageNavigation": "ページ移動", "previous": "前のページ", "next": "次のページ", "start": "年間の振り返りを開く", "viewPoster": "年間ポスターを見る", "refresh": "もう一度整理", "share": "30 日間の共有を作成", "generatePoster": "現在の言語でポスターを生成", "download": "ポスターを保存", "webShare": "ポスターを共有", "renewShare": "30 日延長", "revokeShare": "共有を取り消す", "back": "年間の振り返りへ戻る", "settingsShort": "設定"
@@ -1383,7 +1402,7 @@
       "disclaimer": "同期済みの観測記録をもとに、同意された範囲の振り返りとして生成しています",
       "generatedBy": "generated by sakurabot",
       "period": "集計期間：{period}",
-      "consent": "このページの機能を使うことで、鼓众広場のデータ分析に同意したものとみなされます",
+      "consent": "この機能を利用すると、選択中のゲームアカウントのデータ分析に同意したものとみなされます。",
       "resultPage": "結果ページへ",
       "coverFlow": "中央の楽曲ジャケットカルーセル"
     },
@@ -1892,7 +1911,7 @@
       "poster": { "finalTitle": "年間称号", "favorite": "最愛曲", "keyword": "キーワード", "scan": "スキャンして振り返りを見る", "expires": "共有期限 {date}" }
     },
     "keywords": { "dimensions": {"big_song": "大音符力", "stamina": "体力", "speed": "高速処理", "accuracy": "精度力", "rhythm": "リズム処理", "complex": "複合処理"}, "titles": {"wall_breaker": "巨壁の突破者", "endless_drummer": "不休の太鼓打ち", "speed_runner": "疾風の走者", "precision_tuner": "精度の調律師", "rhythm_resonator": "リズムの共鳴者", "complex_hunter": "複合ハンター"}, "body": "{dimension} が鼓面の輪郭でいちばん明るく、今年のサインになりました。", "eyebrow": "鼓面キーワード", "lead": "この一年、鼓面はあなたの打ち方を覚えています。", "tagsLabel": "もっとも鮮やかな三つの鼓面軸", "beaconPrefix": "最初に灯ったのは", "closing": "これがあなたの一年の鼓面の印です。" },
-      "finalTitles": {
+    "finalTitles": {
         "final_archive_collector": {
           "title": "音を綴る",
           "body": "譜面を重ねるたび、記録のページが静かに増えていく。"
@@ -2074,7 +2093,7 @@
           "body": "流れを速めても、置くべき一打は静かに残った。"
         }
       },
-      "danPresentation": {
+    "danPresentation": {
         "dan_kanzui_gold": {
           "title": "高みで途切れず",
           "body": "高い場所まで進んでも、流れにはひとつの綻びもなかった。"
@@ -2110,8 +2129,8 @@
         "19": {"red": {"title": "達者のはじまり", "body": "達人は終わりではなく、立ってからの最初の一歩。"}, "red_rainbow": {"title": "紅色の極み", "body": "赤のまま、到達点の精度に触れる。"}, "gold": {"title": "律の頂へ", "body": "いちばん高い場所で、拍をしっかりと掴み直す。"}, "gold_rainbow": {"title": "天極の響", "body": "天井に触れて、そこから一音もこぼさない。"}}
       }
       },
-      "standingCompletion": {"1": "赤合格", "2": "赤合格フルコンボ", "3": "赤合格全良", "4": "金合格", "5": "金合格フルコンボ", "6": "金合格全良"},
-      "danCompletion": {
+    "standingCompletion": {"1": "赤合格", "2": "赤合格フルコンボ", "3": "赤合格全良", "4": "金合格", "5": "金合格フルコンボ", "6": "金合格全良"},
+    "danCompletion": {
         "0": "不合格",
         "1": "赤合格",
         "2": "赤合格フルコンボ",
@@ -2120,7 +2139,7 @@
         "5": "金合格フルコンボ",
         "6": "金合格全良"
       },
-      "finalEvidence": {
+    "finalEvidence": {
         "labels": {
           "dan": "年間の段位成果",
           "danHistory": "これまでの段位成果",
@@ -2152,7 +2171,7 @@
           "sparse_basic_no_days": "{plays} 回プレイ"
         }
       },
-      "breakthroughTitles": {
+    "breakthroughTitles": {
         "breakthrough_dan": {
           "title": "段位を登る人",
           "body": "段位が一段上がり、あなたも少し高い鼓面の前に立ちました。"
@@ -2301,8 +2320,8 @@
   },
   "toolsApi": {
     "chartConfig": {
-      "required": "検索内容を入力してください。例：16 oxxo 180 鬼10",
-      "invalidFormat": "形式が正しくありません。書式：查配置 [分音符] 配置 [BPM] [難度]。分音符省略時は 16 分扱いです。",
+      "required": "検索条件を入力してください。例：16 oxxo 180 おに★10",
+      "invalidFormat": "「分音符 配置 BPM 難易度」の順に入力してください。例：16 oxxo 180 おに★10",
       "noBpmMatch": "この BPM 条件に一致する楽曲は見つかりませんでした。",
       "songMatches": "一致した楽曲：",
       "bpmMatchCount": "【BPM一致】{count} 曲",
@@ -2498,7 +2517,6 @@
       "next": "次の週",
       "range": "{from} — {to}"
     },
-    "nextLanguage": "中",
     "exampleSong": "千本桜",
     "exampleCategory": "ナムコ",
     "aliasMatch": "別名",
@@ -2579,7 +2597,7 @@
       },
       "title": {
         "available": "実装曲",
-        "removed": "中国版未収録曲",
+        "removed": "未収録・未確認の曲",
         "other": "その他の楽曲",
         "all": "すべての楽曲"
       },
@@ -2623,7 +2641,7 @@
     },
     "gate": {
       "loginTitle": "ログインすると表示されます",
-      "bindingTitle": "ドンダーひろば ID を連携すると表示されます",
+      "bindingTitle": "ゲームアカウントを連携すると表示されます",
       "login": "ログイン",
       "register": "新規登録",
       "bind": "連携する"
@@ -2777,7 +2795,7 @@
       "binding": "現在の連携",
       "manualSource": "手動入力",
       "hiroba": "ドンだーひろば",
-      "wahlap": "华立 / Wahlap",
+      "wahlap": "鼓衆広場（中国版）",
       "hintSynced": "ロックした譜面は今後の同期で上書きされません。",
       "hintManual": "手動入力の成績は編集・削除できます。",
       "search": "曲名または ID を検索",
@@ -2799,7 +2817,7 @@
         "actions": "操作"
       },
       "judgeText": "良 {good}、可 {ok}、不可 {ng}",
-      "removed": "削除済み",
+      "removed": "未収録・未確認",
       "custom": "手動追加",
       "locked": "ロック中",
       "lock": "ロック",
@@ -2880,6 +2898,7 @@
       "imageAlt": "Rating 推移グラフ"
     },
     "progressTool": {
+      "individual": "個人差",
       "kind": "進捗タイプ",
       "kinds": {
         "dani": "段位",
@@ -3043,7 +3062,7 @@
         "navigationFailed": "投稿は公開済みですが、ページを開けませんでした。"
       },
       "me": {
-        "bound": "連携中の ID",
+        "bound": "ゲームアカウント連携済み",
         "unbound": "未連携",
         "threadCount": "投稿数",
         "unread": "未読通知",
@@ -3259,17 +3278,17 @@
         "changeAvatar": "アバターを変更",
         "resetAvatar": "デフォルトに戻す",
         "emailVerified": "メール認証",
-        "taikoVerified": "ドンダーひろば ID 認証",
+        "taikoVerified": "ゲームアカウント認証",
         "verified": "認証済み",
         "unverified": "未認証",
         "currentBinding": "現在の連携 ID",
-        "taikoIdLabel": "ドンダー ID",
+        "taikoIdLabel": "ゲーム ID",
         "currentTitle": "現在の称号",
         "createdAt": "登録日時",
         "unbound": "未連携",
-        "bindTitle": "ドンダーひろば ID を連携",
-        "bindDesc": "新しい ID を入力すると現在の称号を記録します。称号変更後に確認すると連携が完了します。",
-        "bindPlaceholder": "鼓衆広場の ID またはニックネーム",
+        "bindTitle": "ゲームアカウントを連携",
+        "bindDesc": "中国版の ID またはニックネームを入力してください。認証を開始したら鼓衆広場で称号を変更し、この画面に戻って確認します。",
+        "bindPlaceholder": "ID またはニックネーム",
         "bindInputLabel": "鼓衆広場の ID またはニックネーム",
         "legacyBindingNotice": "連携を再認証してください。ID または現在のニックネームを入力して認証を開始できます。",
         "manualTitle": "手動スコアアカウント",
@@ -3279,8 +3298,8 @@
         "manualClaimPlaceholder": "8 桁の引き継ぎコード",
         "manualClaim": "手動アカウントを引き継ぐ",
         "manualStamp": "手動",
-        "cnStamp": "CN",
-        "jpStamp": "JP",
+        "cnStamp": "中国版",
+        "jpStamp": "Hiroba",
         "manualRename": "名前変更",
         "manualClaimCode": "引き継ぎコード",
         "manualDetach": "この端末から解除",
@@ -3289,25 +3308,25 @@
         "manualClaimed": "手動アカウントを引き継ぎました",
         "manualCodeReady": "引き継ぎコード（10 分・1 回のみ）",
         "manualActionFailed": "手動アカウントの操作に失敗しました",
-        "onboardTitle": "鼓衆広場 ID がまだ未登録です",
-        "onboardDesc": "登録すると成績・年間まとめ・称号が同期されます。",
-        "onboardCta": "今すぐ登録",
+        "onboardTitle": "ゲームアカウントが未連携です",
+        "onboardDesc": "ドンだーひろば、または中国版の鼓衆広場を連携して成績を同期できます。",
+        "onboardCta": "連携する",
         "startVerify": "認証開始",
-        "pendingId": "確認待ち ID",
+        "pendingId": "認証する ID",
         "pendingTitle": "記録した称号",
         "emptyTitle": "（空）",
         "expiresAt": "有効期限",
         "confirmBinding": "称号変更済み。今すぐ確認",
-        "noBindings": "認証済みのドンダーひろば ID はまだありません",
+        "noBindings": "認証済みのゲームアカウントはありません",
         "currentUsing": "現在使用中",
         "switchCurrent": "現在の ID に切り替え",
         "deleteBinding": "連携を削除",
         "myDon": "マイドン",
-        "myDonNeedBinding": "先にドンダーひろば ID を連携してください",
+        "myDonNeedBinding": "先にゲームアカウントを連携してください",
         "myDonFailed": "マイドンの生成に失敗しました。しばらくしてから再試行してください。",
         "showcaseTitle": "マイドン称号展示",
         "showcaseDesc": "現在の成績から推定できる楽曲称号の範囲内で、表示する 5 枠の並びを手動指定できます。保存後は既定の優先度順ではなく、ここで選んだ順序を優先して表示します。",
-        "showcaseNeedBinding": "先にドンダーひろば ID を連携してください",
+        "showcaseNeedBinding": "先にゲームアカウントを連携してください",
         "showcaseNeedUserdata": "現在の連携 ID にローカル成績データがありません。先に同期または更新してください。",
         "showcaseEmpty": "現在の成績から選べる楽曲称号がありません",
         "showcaseLoadFailed": "マイドン称号候補の読み込みに失敗しました。しばらくしてから再試行してください。",
@@ -3348,13 +3367,13 @@
         "deleteSuccess": "連携を削除しました",
         "deleteFailed": "連携削除に失敗しました",
         "deleteConfirmTitle": "連携削除",
-        "deleteConfirm": "ドンダーひろば ID {id} の連携を削除しますか？",
+        "deleteConfirm": "ゲームアカウント {id} の連携を解除しますか？",
         "deleteConfirmButton": "削除",
         "lastBindingTitle": "再確認",
-        "lastBindingConfirm": "これは最後のドンダーひろば ID です。削除すると現在の連携、マイドン、楽曲データ入口が未連携になります。削除しますか？",
+        "lastBindingConfirm": "最後のゲームアカウントです。解除するとマイどんと成績が表示されなくなります。連携を解除しますか？",
         "lastBindingButton": "最後の連携を削除",
         "qqTitle": "QQ 連携",
-        "qqDesc": "QQ メールで本人確認します。過去の Bot 連携がある場合はドンダー ID を移行します。",
+        "qqDesc": "QQ メールアドレスを認証すると、その QQ で Bot と連携したゲームアカウントを移行できます。",
         "qqPlaceholder": "QQ 番号を入力",
         "qqStartVerify": "認証コードを取得",
         "qqCodeReady": "認証コードを QQ メールに送信しました（10 分間有効）。",
@@ -3403,7 +3422,23 @@
         "songPrefix": "曲：",
         "signOut": "ログアウト",
         "signOutFailed": "ログアウトできませんでした。もう一度お試しください。",
-        "qqNumberLabel": "QQ："
+        "qqNumberLabel": "QQ：",
+        "provider": "連携先",
+        "wahlap": "中国版 · 鼓衆広場",
+        "hiroba": "ドンだーひろば",
+        "hirobaInput": "太鼓番",
+        "hirobaPlaceholder": "先頭の 0 を含む 12 桁の番号",
+        "hirobaDesc": "マイページで太鼓番を確認してください。認証中はプロフィールを公開し、完了後に元の設定に戻せます。",
+        "hirobaReady": "表示された仮の名前に変更してください。",
+        "hirobaCode": "仮のドンだーネーム",
+        "hirobaStep": "ドンだーひろばの「マイページ → ドンだーネーム変更」で上のひらがな 5 文字に変更し、保存してからここで確認してください。認証後は元の名前に戻してから成績を取り込んでください。",
+        "hirobaOpen": "マイページを開く",
+        "hirobaSuccess": "連携しました。ドンだーネームを元に戻してから成績を取り込んでください。",
+        "wahlapReady": "現在の称号を記録しました。称号を変更してから確認してください。",
+        "copyName": "一時ネームをコピー",
+        "nameCopied": "一時ネームをコピーしました",
+        "copyManually": "上のネームを長押しするか選択してコピーしてください。",
+        "confirmHiroba": "ネームの変更を確認"
       },
       "settings": {
         "theme": "テーマ設定",
@@ -3514,14 +3549,15 @@
         "indicator": {
           "label": "同期：{state}",
           "running": "同期中",
-          "unbound": "未連携",
+          "unbound": "ゲームアカウント未連携",
           "attention": "対応が必要",
           "never": "まだ同期していません",
           "failed": "前回の同期に失敗",
           "partial": "前回は一部成功",
           "ok": "前回の同期に成功",
           "manual": "手動アカウント"
-        }
+        },
+        "wahlapTarget": "鼓衆広場から現在のアカウントの成績を取得し、成績と履歴を更新します。"
       },
       "developer": {
         "title": "開発者権限",
@@ -3791,7 +3827,7 @@
       "result": "検索結果",
       "examples": "例",
       "chartConfig": {
-        "note": "分音符を省略すると 16 分として扱います"
+        "note": "分音符の初期値は16分です。おには裏譜面を含み、「裏」で裏譜面のみに絞れます。"
       },
       "rt": {
         "song": "楽曲",
@@ -3894,5 +3930,63 @@
       "exited": "練習を終了しました。",
       "ready": "プレイヤー内で開始してください。"
     }
+  },
+  "arcade": {
+    "import": "ドンだーひろばの成績を取り込む",
+    "nav": "Hiroba 成績取込",
+    "region": "収録地域",
+    "names": {
+      "cn": "中国版",
+      "jp": "日本版",
+      "asia": "アジア版",
+      "kr": "韓国版"
+    },
+    "evidence": "海外版の収録情報は Taiko Wiki を参考にしています。実際の収録曲は各地の筐体でご確認ください。",
+    "status": {
+      "available": "配信中",
+      "candidate": "収録見込み",
+      "unavailable": "未収録",
+      "restricted": "地域制限",
+      "unknown": "未確認",
+      "other": "その他"
+    },
+    "bind": "太鼓番を連携する",
+    "firstVisit": "初めての方はメールアドレスで Viewer に登録し、太鼓番を連携してください。QQ は不要です。公開中の成績は直接同期でき、ブラウザーからも下の手順で取り込めます。",
+    "sync": "連携済みの成績を同期",
+    "error": {
+      "hiroba-name-mismatch": "仮の名前を確認できません。変更を保存し、プロフィールを公開してから再度お試しください。",
+      "hiroba-invalid-card": "先頭の 0 を含む 12 桁の太鼓番を入力してください。",
+      "hiroba-unavailable": "現在ドンだーひろばのプロフィールを取得できません。しばらくしてからお試しください。",
+      "hiroba-busy": "認証の間隔を空けてからもう一度お試しください。",
+      "hiroba-private": "プロフィールを公開してから確認してください。認証後に元の設定へ戻せます。",
+      "hiroba-changed": "認証が無効になりました。最初からやり直してください。",
+      "hiroba-provider-conflict": "連携先が一致しません。選択したサービスと ID をご確認ください。",
+      "hiroba-wrong-card": "このカードを確認できません。太鼓番をご確認ください。"
+    },
+    "switchLanguage": "中国語に切り替える",
+    "allCharts": "全譜面（配信終了含む）",
+    "cnDate": "中国版配信日",
+    "cnSort": "中国版配信日順",
+    "discover": "ピックアップ",
+    "guide": {
+      "unrated": "未評価",
+      "partial": "一部の攻略を読み込めないため、該当する譜面を「未評価」に表示しています。",
+      "practice": "練習のヒント",
+      "original": "攻略の原文を見る（中国語）",
+      "noComment": "攻略はまだありません"
+    },
+    "recommendNow": "現在の成績からおすすめを作成",
+    "portfolioOriginal": "おすすめ理由の原文を見る（中国語）",
+    "gradeTitle": "ニジイロ {year} 段位道場",
+    "gradeDesc": "太鼓の達人 ニジイロ {year} の段位道場で課題曲、合格条件、攻略を確認できます。",
+    "gradeLevelDesc": "{grade}の課題曲、合格条件、攻略の抜粋です。",
+    "titles": {
+      "label": "称号一覧",
+      "cn": "中国版",
+      "hiroba": "海外版",
+      "reference": "海外版の参考資料には歴代の称号が含まれます。イベントの開催時期や地域によっては獲得できない場合があります。",
+      "emptyCondition": "獲得条件は未登録です"
+    },
+    "noCourse": "この地域で登録できる譜面がありません。他の曲を選んでください。"
   }
 }

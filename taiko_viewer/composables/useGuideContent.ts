@@ -24,12 +24,13 @@ export const useGuideContent = (
   level: MaybeRefOrGetter<number>
 ) => {
   const apiFetch = useViewerApiFetch();
+  const { region } = useViewerRegion();
+  const { locale } = useI18n();
   return useAsyncData(
-    () => `content-guide-${toValue(difficulty)}-${toValue(level)}`,
-    () => apiFetch<GuidePagePayload>(`/api/content/guide/${toValue(difficulty)}/${toValue(level)}`),
+    () => `content-guide-${region.value}-${locale.value}-${toValue(difficulty)}-${toValue(level)}`,
+    () => apiFetch<GuidePagePayload>(`/api/content/guide/${toValue(difficulty)}/${toValue(level)}`, { query: { region: region.value } }),
     {
-      default: createGuidePageDefault,
-      watch: [() => toValue(difficulty), () => toValue(level)]
+      default: createGuidePageDefault
     }
   );
 };

@@ -35,6 +35,7 @@ const s = (key: string) => t(`rework.account.settings.${key}`);
           <NuxtLink v-for="item in languages" :key="item.code" class="rset__lang" :to="item.to" :lang="item.lang" :aria-current="locale === item.code ? 'true' : undefined">{{ item.label }}</NuxtLink>
         </div>
       </div>
+      <div class="rset__row"><ReworkRegionSelect /></div>
     </ReworkPanel>
 
     <ReworkPanel :title="s('cache')" class="cache-panel">

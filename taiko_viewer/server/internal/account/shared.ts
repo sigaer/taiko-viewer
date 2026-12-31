@@ -1,3 +1,4 @@
+import { verificationMail, type MailPurpose } from './verification-mail.ts';
 import { wahlapSearch } from "../../infrastructure/da2/account-channel.ts";
 import { readSongLocks } from "../../infrastructure/da2/song-locks.ts";
 import { identity } from "../../infrastructure/da2/identity.ts";
@@ -7,11 +8,12 @@ import { selectBindingPlayer } from "./binding-player.ts";
 import type { BindingRow } from "./binding-read.ts";
 export type { BindingRow } from "./binding-read.ts";
 import { execFile } from "node:child_process";
-import { createHash, randomBytes, scrypt as nodeScrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scrypt as nodeScrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { createOssClient, getOssRuntimeConfig } from "../../infrastructure/oss.ts";
 import type { H3Event, MultiPartData } from "h3";
 import { createError, getCookie, getHeader, readMultipartFormData } from "h3";
+import { regionalShelf, regionalLevel, regionalStatus, type ArcadeRegion } from "../../../utils/arcadeRegion.ts";
 import { getIndexedSongCatalog as getSongCatalog } from "~/server/services/content/songs";
 import { getDomainScoreReader } from "../../services/taiko-domain/read.ts";
 import { withDomainScoreRead, withDomainScoreWrite } from "../../services/taiko-domain/publication.ts";
@@ -91,6 +93,7 @@ export type DeveloperTokenRow = {
 };
 
 export type SongMeta = {
+  arcade_availability?: import("../../../types/content").SongCatalogItem["arcade_availability"];
   id: number;
   song_name: string;
   song_name_jp?: string;
@@ -217,7 +220,7 @@ export const verifyPasswordHash = async (password: string, stored: string) => {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 
-export const createCode = () => String(Math.floor(100000 + Math.random() * 900000));
+export const createCode = () => String(randomInt(100000, 1000000));
 export const createSessionToken = () => randomBytes(32).toString("hex");
 
 export const getSecureCookieFlag = (event: H3Event) => {
@@ -334,24 +337,8 @@ export const requireConfiguredOss = () => {
 
 export const getOssClient = () => createOssClient(requireConfiguredOss());
 
-export const sendMailCode = async (email: string, code: string, purpose: "register" | "reset" | "qq_bind") => {
-  if (purpose === "qq_bind") {
-    await sendAccountMail({
-      to: email,
-      subject: "Sakura Taiko Viewer QQ 绑定验证码",
-      text: `你的 QQ 绑定验证码是 ${code}，10 分钟内有效。如非本人操作，请忽略此邮件。`,
-      html: `<div style="font-family: sans-serif; line-height: 1.6;"><p>你的 QQ 绑定验证码是：</p><p style="font-size: 24px; font-weight: 700; letter-spacing: 0.2em;">${code}</p><p>验证码 10 分钟内有效。如非本人操作，请忽略此邮件。</p></div>`
-    });
-    return;
-  }
-  const subject = purpose === "register" ? "Sakura Taiko Viewer 注册验证码" : "Sakura Taiko Viewer 找回密码验证码";
-  const label = purpose === "register" ? "注册" : "重置密码";
-  await sendAccountMail({
-    to: email,
-    subject,
-    text: `你的${label}验证码是 ${code}，10 分钟内有效。`,
-    html: `<div style="font-family: sans-serif; line-height: 1.6;"><p>你的 ${label} 验证码是：</p><p style="font-size: 24px; font-weight: 700; letter-spacing: 0.2em;">${code}</p><p>验证码 10 分钟内有效。</p></div>`
-  });
+export const sendMailCode = async (email: string, code: string, purpose: MailPurpose, locale = 'zh') => {
+  await sendAccountMail({ to: email, ...verificationMail(code, purpose, locale) });
 };
 
 export const fetchBindPlayerProfile = async (taikoIdInput: unknown, allowNickname = false) => {
@@ -460,7 +447,7 @@ const resolveSongTitle = (song: UserdataSong, meta: SongMeta | undefined) => {
   return `ID ${song.song_no}`;
 };
 
-export const toSongRow = (song: UserdataSong, meta: SongMeta | undefined, lockedKeys: Set<string>) => ({
+export const toSongRow = (song: UserdataSong, meta: SongMeta | undefined, lockedKeys: Set<string>, region: ArcadeRegion = "cn") => ({
   songNo: Number(song.song_no),
   level: Number(song.level),
   levelLabel: getSongLevelLabel(Number(song.level)),
@@ -472,10 +459,11 @@ export const toSongRow = (song: UserdataSong, meta: SongMeta | undefined, locked
   version: stringifySongMetaValue(meta?.version),
   artists: stringifySongMetaValue(meta?.artists),
   maxCombo: Array.isArray(meta?.max_combo) ? meta?.max_combo?.[Number(song.level) - 1] || "" : meta?.max_combo || "",
-  starLevel: meta ? meta[`level_${Number(song.level)}` as keyof SongMeta] || "" : "",
+  starLevel: meta ? regionalLevel(meta, Number(song.level), region) || "" : "",
+  regionStatus: meta ? regionalStatus(meta, region) : undefined,
   shelfStatus: meta?.shelf_status === undefined || meta?.shelf_status === null || meta?.shelf_status === ""
     ? null
-    : Number(meta.shelf_status),
+    : regionalShelf(meta, region),
   isCustom: !meta && Boolean(String(song.song_name || "").trim()),
   isLocked: lockedKeys.has(`${song.song_no}:${song.level}`),
   highScore: parsePositiveInt(song.high_score),

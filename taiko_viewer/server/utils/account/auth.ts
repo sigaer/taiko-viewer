@@ -28,17 +28,17 @@ const createAndSetSession = async (event: H3Event, user: AccountRow) => {
   return session;
 };
 
-const sendCode = async (emailInput: unknown, purpose: "register" | "reset") => {
+const sendCode = async (emailInput: unknown, purpose: "register" | "reset", locale: string) => {
   const email = normalizeEmail(emailInput);
   ensureNonEmpty(email, "请输入邮箱");
   ensureValidEmail(email);
   const code = createCode();
   return sendVerification(email, purpose, sha256(code), new Date(Date.now() + EMAIL_CODE_TTL_MS),
-    () => sendMailCode(email, code, purpose));
+    () => sendMailCode(email, code, purpose, locale));
 };
 
-export const sendRegisterCode = (email: unknown) => sendCode(email, "register");
-export const sendPasswordResetCode = (email: unknown) => sendCode(email, "reset");
+export const sendRegisterCode = (email: unknown, locale = "zh") => sendCode(email, "register", locale);
+export const sendPasswordResetCode = (email: unknown, locale = "zh") => sendCode(email, "reset", locale);
 
 export const registerAccount = async (payload: { username: unknown; email: unknown; password: unknown; code: unknown }) => {
   const username = normalizeUsername(payload.username);

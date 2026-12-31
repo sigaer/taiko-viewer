@@ -77,7 +77,10 @@ const fields = WEEKLY_TOTAL_FIELDS;
 .wh-range {
   color: var(--ink-2);
   font-size: var(--fs-16);
-  white-space: nowrap;
+  min-width: 0;
+  word-break: keep-all;
+  text-align: center;
+  text-wrap: balance;
 }
 .wh-theme {
   margin: 0;
@@ -120,6 +123,7 @@ const fields = WEEKLY_TOTAL_FIELDS;
   overflow-wrap: anywhere;
 }
 @media (max-width: 767px) {
+  .wh-range { font-size: var(--fs-14); }
   .wh-totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

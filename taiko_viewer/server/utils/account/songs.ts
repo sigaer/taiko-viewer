@@ -1,3 +1,4 @@
+import { accountRegion, arcadeRegion, regionalLevel } from "../../../utils/arcadeRegion.ts";
 import { findCatalogSong, getScoreChart, getImportCatalog, resolveCatalogSongId } from "../../services/content/songs";
 import { withWriteOwner } from "../../infrastructure/da2/account-channel";
 import { currentScoreScope } from "../../services/taiko-domain/publication";
@@ -47,8 +48,11 @@ import {
 
 export const hasEffectiveScoreRecord = hasLegacyScoreEvidence;
 
-const assertCatalogChartExists = (meta: SongMeta | undefined, level: number) => {
+const assertCatalogChartExists = (meta: SongMeta | undefined, level: number, source: string) => {
   if (!meta) return;
+  // Historical scores can refer to a removed chart. Accept any known course,
+  // including charts documented only in the Hiroba catalogue.
+  if (source === "hiroba" && Number(regionalLevel(meta, level, "jp")) > 0) return;
   const levelValue = meta[`level_${level}` as keyof SongMeta];
   if (levelValue === undefined || levelValue === null || String(levelValue).trim() === "") {
     throw createError({ statusCode: 400, statusMessage: "该歌曲未收录所选难度" });
@@ -57,7 +61,7 @@ const assertCatalogChartExists = (meta: SongMeta | undefined, level: number) => 
 
 export const listAccountSongs = async (
   userId: number,
-  query: { keyword?: unknown; level?: unknown; page?: unknown; pageSize?: unknown; scoreOnly?: unknown }
+  query: { keyword?: unknown; level?: unknown; page?: unknown; pageSize?: unknown; scoreOnly?: unknown; region?: unknown }
 ) => {
   const binding = await getCurrentBindingRow(userId);
   if (!binding) {
@@ -75,9 +79,10 @@ export const listAccountSongs = async (
   const pageSize = Math.min(100, Math.max(10, Number(query.pageSize || 25)));
   const scoreOnly = query.scoreOnly === true || String(query.scoreOnly || "") === "1";
 
+  const region = accountRegion(binding.source, arcadeRegion(query.region));
   const rows = (userdata.songs || [])
     .filter((song) => !scoreOnly || hasEffectiveScoreRecord(song))
-    .map((song) => toSongRow(song, catalog.map.get(Number(song.song_no)), lockedKeys));
+    .map((song) => toSongRow(song, catalog.map.get(Number(song.song_no)), lockedKeys, region));
   const filtered = rows.filter((row) => {
     if (levelFilter > 0 && row.level !== levelFilter) return false;
     if (!keyword) return true;
@@ -124,7 +129,7 @@ export const getAccountSongScores = async (userId: number, songNoInput: unknown)
   const meta = songMeta ?? undefined;
   const items = userdata.songs
     .filter((song) => Number(song.song_no) === userdata.songNo)
-    .map((song) => toSongRow(song, meta, lockedKeys))
+    .map((song) => toSongRow(song, meta, lockedKeys, accountRegion(binding.source)))
     .sort((a, b) => a.level - b.level);
 
   return { items };
@@ -169,7 +174,7 @@ export const updateAccountSong = async (
     }
 
     const lockedKeys = await getLockMap(userId, binding.taiko_id);
-    return toSongRow(target, meta, lockedKeys);
+    return toSongRow(target, meta, lockedKeys, accountRegion(binding.source));
   });
 };
 
@@ -203,7 +208,7 @@ export const createAccountSong = async (
       throw createError({ statusCode: 409, statusMessage: "该谱面记录已存在，请直接编辑现有成绩" });
     }
 
-    assertCatalogChartExists(meta, level);
+    assertCatalogChartExists(meta, level, binding.source);
     if (!meta && !customTitle) {
       throw createError({ statusCode: 400, statusMessage: "未收录曲目请至少填写一个曲名" });
     }
@@ -228,7 +233,7 @@ export const createAccountSong = async (
 
     const lockedKeys = await getLockMap(userId, binding.taiko_id);
     if (binding.source !== "manual") lockedKeys.add(`${songNo}:${level}`);
-    return toSongRow(newSong, meta, lockedKeys);
+    return toSongRow(newSong, meta, lockedKeys, accountRegion(binding.source));
   });
 };
 
@@ -262,7 +267,7 @@ export const importAccountSongs = async (userId: number, payload: unknown, crede
       continue;
     }
     if (browser && !catalog.map.has(songNo)) { skipped++; continue; }
-    if (browser) assertCatalogChartExists(catalog.map.get(songNo), level);
+    if (browser) assertCatalogChartExists(catalog.map.get(songNo), level, binding.source);
     const values = browser ? browserScore(item) : scoreValues(item, true);
     if (!Object.keys(values).length) {
       skipped++;

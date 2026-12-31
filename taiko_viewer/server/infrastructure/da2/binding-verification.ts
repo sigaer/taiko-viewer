@@ -9,7 +9,8 @@ const errors: Record<string, [number, string]> = {
   TB401: [400, '手动账号请使用认领码绑定'],
   TB402: [400, '手动账号请使用“从 viewer 解绑”或“永久删除”'],
   TB404: [404, '未找到该绑定记录'],
-  TB409: [409, '该鼓众 ID 已被其他账号绑定'],
+  TB409: [409, '该游戏账号已被其他账号绑定'],
+  TB413: [409, 'hiroba-provider-conflict'],
   TB410: [409, '绑定验证记录已变化，请重新开始验证'],
   TB412: [409, '绑定账号数量已达上限'],
   TB411: [409, '这是最后一个绑定 ID，请再次确认后再删除'],
@@ -39,15 +40,27 @@ function titleInfo({ title, titleplateId }: Title) {
   return { title, titleplateId };
 }
 
+export async function prepareHirobaVerification(user: number, taikoId: string, name: string, ttl: number) {
+  validate(user, taikoId);
+  const verificationId = await write(async sql => {
+    const [row] = await sql`SELECT identity.prepare_hiroba_binding(${user},${taikoId},${name},${ttl}) AS id`;
+    return numericId(row.id);
+  });
+  return { verificationId, taikoId, source: 'hiroba', challengeName: name };
+}
+
 export async function prepareViewerBindingVerification(user: number, taikoId: string, read: ReadTitle, ttl: number) {
   validate(user, taikoId);
-  await write(async sql => { await sql`SELECT * FROM identity.viewer_binding_target(${user},${taikoId})`; });
+  await write(async sql => {
+    const [target] = await sql`SELECT * FROM identity.viewer_binding_target(${user},${taikoId})`;
+    if (target?.provider && target.provider !== 'wahlap') reject(...errors.TB413);
+  });
   const { title, titleplateId } = titleInfo(await read(taikoId));
   const verificationId = await write(async sql => {
     const [row] = await sql`SELECT identity.prepare_viewer_binding(${user},${taikoId},${title},${titleplateId},${ttl}) AS id`;
     return numericId(row.id);
   });
-  return { verificationId, taikoId, originalTitle: title, originalTitleplateId: titleplateId,
+  return { verificationId, taikoId, source: 'wahlap', originalTitle: title, originalTitleplateId: titleplateId,
     message: `已记录当前称号「${title || '（空）'}」，请前往鼓众广场修改称号后再回来确认。` };
 }
 
@@ -55,14 +68,16 @@ export async function prepareViewerBindingVerification(user: number, taikoId: st
 // its confirmation receipt. Replaying never makes a different binding current.
 async function snapshot(sql: Tx, run: string, user: number, taikoId: string) {
   const [target] = await sql`SELECT * FROM identity.viewer_binding_target(${user},${taikoId})`;
-  const [pending] = await sql`SELECT id,original_title,original_titleplate_id,
+  const [pending] = await sql`SELECT id,provider,challenge_name,original_title,original_titleplate_id,
       expires_at AT TIME ZONE 'Asia/Shanghai' AS expires_at, expires_at>localtimestamp AS active
     FROM identity.web_taiko_binding_verifications WHERE run_id=${run} AND user_id=${user} AND taiko_id=${taikoId}`;
   if (pending?.active) {
     const id = numericId(pending.id);
     const original = titleInfo({ title: pending.original_title, titleplateId: Number(pending.original_titleplate_id) });
-    const challenge = digest([id,user,taikoId,original.title,original.titleplateId,pending.expires_at.getTime()]);
-    return { id, original, challenge, target };
+    const provider = pending.provider;
+    if (!['wahlap', 'hiroba'].includes(provider) || (target.provider && target.provider !== provider)) reject(...errors.TB413);
+    const challenge = digest([id,user,taikoId,provider,pending.challenge_name,original.title,original.titleplateId,pending.expires_at.getTime()]);
+    return { id, original, challenge, target, provider };
   }
   if (!pending && target.binding_id) {
     const [saved] = await sql`SELECT c.verification_id,c.verified_hash,c.challenge_hash,b.verified_title,b.verified_titleplate_id
@@ -77,7 +92,8 @@ async function snapshot(sql: Tx, run: string, user: number, taikoId: string) {
   return reject(400, '未找到有效的绑定验证记录，请重新开始验证');
 }
 
-export async function confirmViewerBindingVerification(user: number, taikoId: string, read: ReadTitle, verificationId?: unknown) {
+export async function confirmViewerBindingVerification(user: number, taikoId: string, read: ReadTitle, verificationId?: unknown,
+  verifyHiroba?: (taikoId: string, verification: number) => Promise<Title>) {
   validate(user, taikoId);
   const initial = await write((sql, run) => snapshot(sql, run, user, taikoId));
   // Old pages have only the Taiko ID. A newer tab must never confirm a
@@ -85,8 +101,10 @@ export async function confirmViewerBindingVerification(user: number, taikoId: st
   if (verificationId !== undefined && String(verificationId) !== String(initial.id)) reject(...errors.TB410);
   if (initial.receipt) return { ok: true };
   // Do not hold any transaction while the external service is consulted.
-  const { title, titleplateId } = titleInfo(await read(taikoId));
-  if (title === initial.original.title && titleplateId === initial.original.titleplateId)
+  const overseas = initial.provider === 'hiroba';
+  if (overseas && (!verifyHiroba || verificationId !== initial.id)) reject(...errors.TB410);
+  const { title, titleplateId } = titleInfo(overseas ? await verifyHiroba!(taikoId, initial.id) : await read(taikoId));
+  if (!overseas && title === initial.original.title && titleplateId === initial.original.titleplateId)
     reject(400, '称号尚未变化，请修改后再确认');
   const verified = digest([title,titleplateId]);
   await write(async (sql, run) => {
@@ -97,7 +115,7 @@ export async function confirmViewerBindingVerification(user: number, taikoId: st
     }
     if (initial.id !== current.id || initial.challenge !== current.challenge) reject(...errors.TB410);
     await sql`SELECT identity.confirm_viewer_binding(${user},${taikoId},${initial.id},${initial.target.binding_id},
-      ${initial.target.provider},${title},${titleplateId},${initial.challenge},${verified})`;
+      ${initial.provider},${title},${titleplateId},${initial.challenge},${verified})`;
   });
   return { ok: true };
 }

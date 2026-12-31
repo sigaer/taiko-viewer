@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { accountRegion, regionalSong } from "~/utils/arcadeRegion";
 import { computed, onDeactivated, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { buildPageDescription } from "~/utils/seo";
@@ -70,6 +71,7 @@ type SongRow = {
   maxCombo: string | number;
   starLevel: string | number;
   shelfStatus: number | null;
+  regionStatus?: import("~/utils/arcadeRegion").ArcadeStatus;
   isCustom: boolean;
   isLocked: boolean;
   highScore: number;
@@ -119,12 +121,14 @@ const { data: songCatalogData, error: catalogError, status: catalogStatus, refre
   { lazy: true, default: () => ({ songs: [] }) }
 );
 
+const { region } = useViewerRegion();
 const loadSongs = async (_app: unknown, { signal }: { signal: AbortSignal }) => {
     const context = identity.value;
     const result = await apiFetch<SongsPayload>("/api/account/songs", {
       signal,
       retry: 0,
       query: {
+        region: region.value,
         page: page.value,
         pageSize: pageSize.value,
         keyword: keyword.value,
@@ -136,6 +140,7 @@ const loadSongs = async (_app: unknown, { signal }: { signal: AbortSignal }) => 
 
 const songsRead = useAsyncData<SongsPayload>(`account-songs:${identity.value}`, loadSongs, {
   lazy: true,
+  watch: [region],
   default: () => ({ currentBinding: null as unknown as BindingSummary, total: 0, page: 1, pageSize: 25, items: [] })
 });
 const { data: songsData, error: songsError, status: songsStatus, refresh: refreshSongs, clear: clearSongs } = songsRead;
@@ -148,9 +153,13 @@ const total = computed(() => resultReady.value ? songsData.value?.total || 0 : 0
 const rows = computed(() => resultReady.value ? songsData.value?.items || [] : []);
 // During SSR the async payload may settle after setup. Derive link eligibility
 // from that payload on both renderers, keeping the last result during refresh.
-const songCatalog = computed<SongCatalogPayload["songs"]>((previous) =>
+const rawCatalog = computed<SongCatalogPayload["songs"]>((previous) =>
   catalogStatus.value === "success" ? songCatalogData.value?.songs || [] : previous || []
 );
+const songCatalog = computed(() => {
+  const market = accountRegion(currentBinding.value?.source, region.value);
+  return rawCatalog.value.map(song => regionalSong(song, market));
+});
 const catalogSongIds = computed(() => new Set(songCatalog.value.map(song => Number(song.id))));
 const readError = ref("");
 watch([profileError, songsError], async () => {

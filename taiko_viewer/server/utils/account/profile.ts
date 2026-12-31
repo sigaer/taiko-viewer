@@ -41,7 +41,8 @@ export async function getAccountProfile(userId: number) {
   return {
     user: { ...sanitizePublicUser(account), titles: titles.get(userId) || [] },
     bindings, currentBinding,
-    pendingBinding: pending ? { verificationId: Number(pending.id), taikoId: pending.taiko_id, originalTitle: pending.original_title,
+    pendingBinding: pending ? { source: pending.provider, challengeName: pending.challenge_name,
+      verificationId: Number(pending.id), taikoId: pending.taiko_id, originalTitle: pending.original_title,
       originalTitleplateId: pending.original_titleplate_id, expiresAt: toIso(pending.expires_at) } : null,
     qqBinding: qq ? { qqNumber: qq.qq_number, status: qq.status,
       verifiedAt: qq.verified_at ? toIso(qq.verified_at) : null, createdAt: toIso(qq.created_at) } : null,

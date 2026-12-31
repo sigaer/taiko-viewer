@@ -1,7 +1,8 @@
 type ViewerApiFetchOptions = Parameters<typeof $fetch>[1];
 
-const createLocaleHeaders = (baseHeaders: HeadersInit | undefined, locale: string) => {
+const createLocaleHeaders = (baseHeaders: HeadersInit | undefined, locale: string, extra?: HeadersInit) => {
   const headers = new Headers(baseHeaders || {});
+  new Headers(extra).forEach((value, key) => headers.set(key, value));
   headers.set("x-viewer-locale", locale);
   return headers;
 };
@@ -20,7 +21,7 @@ export const useViewerApiFetch = () => {
   return async <T>(request: Parameters<typeof $fetch<T>>[0], options: ViewerApiFetchOptions = {}) => {
     const result = await $fetch<T>(request, {
       ...options,
-      headers: createLocaleHeaders(options.headers || requestHeaders, locale.value)
+      headers: createLocaleHeaders(requestHeaders, locale.value, options.headers)
     });
     if (typeof request === "string" && options.method && String(options.method).toUpperCase() !== "GET") {
       if (import.meta.client && ["/api/account/auth/login", "/api/account/auth/logout", "/api/account/auth/reset-password"].includes(request)) {

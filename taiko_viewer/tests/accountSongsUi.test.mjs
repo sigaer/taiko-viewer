@@ -11,12 +11,12 @@ const hirobaFile=()=>({format:'sakura-hiroba-scores',version:1,taikoNo:'12345678
  exportedAt:new Date().toISOString(),scope:{genres:[1,2,3,4,5,6,7,8],levels:[4,5]},expectedCharts:1,
  songs:[{song_no:1,level:4,high_score:900000}]});
 async function fixture(fn){
- const keys=['useNuxtApp','useState','useI18n','useLocalePath','useViewerApiFetch','useViewerSeo','definePageMeta','useAsyncData','useAccountRequestGuard','__batch2Messages','useAccountDataRefresh'];const before=new Map(keys.map(k=>[k,globalThis[k]]));
+ const keys=['useViewerRegion','useNuxtApp','useState','useI18n','useLocalePath','useViewerApiFetch','useViewerSeo','definePageMeta','useAsyncData','useAccountRequestGuard','__batch2Messages','useAccountDataRefresh'];const before=new Map(keys.map(k=>[k,globalThis[k]]));
  const states=new Map([['account-user',ref({id:1})],['account-binding-generation',ref(0)]]),pending=[],messages=[],emits=[],readCalls=[],readRequests=[],held=new Set();
  let firstProfileHook=null;
  let confirmResolve,failRead=false,failCatalog=false,current={id:1,taikoId:'synthetic-A',isManual:false,source:'wahlap'};
  const row={songNo:1455,level:4,title:'Synthetic',titleJp:'Synthetic',highScore:980000,bestScoreRank:5,goodCnt:700,okCnt:7,ngCnt:1,poundCnt:25,stageCnt:12,clearCnt:10,fullComboCnt:3,dondafulComboCnt:0,comboCnt:700,isLocked:false};
- Object.assign(globalThis,{useAccountDataRefresh,useState:(k,init)=>{if(!states.has(k))states.set(k,ref(init?.()));return states.get(k);},useNuxtApp:()=>({}),useI18n:()=>({t:k=>k,locale:ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},__batch2Messages:{ElMessage:{success:m=>messages.push(['success',m]),error:m=>messages.push(['error',m])},ElMessageBox:{confirm:()=>new Promise(resolve=>{confirmResolve=resolve;})}}});
+ Object.assign(globalThis,{useViewerRegion:()=>({region:ref('cn')}),useAccountDataRefresh,useState:(k,init)=>{if(!states.has(k))states.set(k,ref(init?.()));return states.get(k);},useNuxtApp:()=>({}),useI18n:()=>({t:k=>k,locale:ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},__batch2Messages:{ElMessage:{success:m=>messages.push(['success',m]),error:m=>messages.push(['error',m])},ElMessageBox:{confirm:()=>new Promise(resolve=>{confirmResolve=resolve;})}}});
  globalThis.useViewerApiFetch=()=>async(path,options={})=>{
   if(options.method)return new Promise((resolve,reject)=>pending.push({path,options,resolve,reject}));
   readCalls.push(path);
@@ -30,7 +30,10 @@ async function fixture(fn){
  const raw=(await readFile(new URL('../composables/useAccountRequestGuard.ts',import.meta.url),'utf8')).replace('"vue"',JSON.stringify(new URL('../node_modules/vue/dist/vue.runtime.esm-bundler.js',import.meta.url).href));
  globalThis.useAccountRequestGuard=(await import('data:text/javascript,'+encodeURIComponent(ts.transpileModule(raw,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText))).useAccountRequestGuard;
  let app;
- try{await fn({mount:async(path,props)=>{app=await mount(await component(path),props);return app.model;},close:()=>{app?.close();app=null;},states,pending,messages,emits,row,onFirstProfile:fn=>{firstProfileHook=fn;},readCalls,readRequests,held,deactivate:()=>app.deactivate(),activate:()=>app.activate(),confirm:()=>confirmResolve(),binding:b=>{current=b;},fail:value=>{failRead=value;},catalogFail:value=>{failCatalog=value;}});}
+ try{await fn({mount:async(path,props)=>{if (path.startsWith('components/account/')) {
+   props.bindingId ??= 1;props.taikoId ??= 'synthetic-A';
+  }
+  app=await mount(await component(path),props);return app.model;},close:()=>{app?.close();app=null;},states,pending,messages,emits,row,onFirstProfile:fn=>{firstProfileHook=fn;},readCalls,readRequests,held,deactivate:()=>app.deactivate(),activate:()=>app.activate(),confirm:()=>confirmResolve(),binding:b=>{current=b;},fail:value=>{failRead=value;},catalogFail:value=>{failCatalog=value;}});}
  finally{app?.close();for(const [key,value] of before){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
 }
 test('Hiroba import preview rejects another card and posts against the displayed binding',async()=>fixture(async({mount,pending,messages})=>{
@@ -161,4 +164,18 @@ test('leaving scores cancels only its GET; catalog and a submitted score write s
  catalogRead.resolve({ songs: [] }); await catalog;
  activate(); await settle();
  assert.equal(readRequests.filter(r => r.path === '/api/account/songs').length, 2, 'cancelled GET resumes once');
+}));
+
+test('manual chart selection uses the active language and excludes unavailable courses',async()=>fixture(async({mount,pending,messages})=>{
+ const locale=ref('ja');
+ globalThis.useI18n=()=>({locale,t:key=>key==='difficulty.5'?(locale.value==='ja'?'おに（裏）':'里谱'):key});
+ const song={id:1455,song_name:'Synthetic',level_1:0,level_2:'-',level_3:11,level_5:'10'};
+ const missing={id:1456,song_name:'No courses',level_4:'-'};
+ const m=await mount('components/account/AccountSongEditorDialog.vue',{modelValue:true,mode:'create',songCatalog:[song,missing],isManual:true});
+ m.handleCatalogSelect({song});await settle();
+ assert.deepEqual(m.availableLevelOptions,[{value:5,label:'おに（裏） ★10'}]);
+ assert.equal(m.form.level,5);
+ locale.value='zh';await settle();assert.equal(m.availableLevelOptions[0].label,'里谱 ★10');
+ m.handleCatalogSelect({song:missing});await settle();await m.submit();
+ assert.equal(pending.length,0);assert.equal(messages.at(-1)[1],'arcade.noCourse');
 }));

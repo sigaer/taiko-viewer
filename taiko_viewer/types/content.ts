@@ -2,8 +2,19 @@ export type SongCatalogItem = {
   id: number;
   legacy_ids?: number[];
   category?: string;
+  region_status?: import('../utils/arcadeRegion').ArcadeStatus;
   arcade_availability?: {
+    overseas?: {
+      source?: string;
+      snapshot_sha256?: string;
+      status: "available_candidate" | "removed_candidate" | "unknown" | "not_applicable";
+      freshness?: "live" | "cache" | "unavailable";
+      observed_at?: string | null;
+      levels?: Record<string, string | number>;
+      matches?: Array<{ accepted: boolean; isDeleted: number | null; isAsiaBanned: number | null; isKrBanned: number | null }>;
+    };
     cn?: {
+      levels?: Record<string, string | number>;
       status: "available" | "absent" | "unknown" | "not_applicable";
       observed_at?: string | null;
       last_seen_at?: string;
@@ -178,6 +189,7 @@ export type TitleCatalogItem = {
   name: string;
   rarity: number;
   condition: string;
+  originalCondition?: string;
   songIds: number[];
 };
 
@@ -216,10 +228,14 @@ export type GuidePagePayload = {
   difficultyLabel: string;
   level: number;
   tags: GuideTagSummary[];
-  summary: GuideSummaryTable;
+  summary: GuideSummaryTable & { unrated?: number };
+  editorialIncomplete?: boolean;
 };
 
 export type GuideTagItem = {
+  course?: number;
+  genre?: string;
+  original?: string;
   id: number;
   rowKey: string;
   title: string;

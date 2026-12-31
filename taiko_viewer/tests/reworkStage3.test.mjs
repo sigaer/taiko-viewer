@@ -182,7 +182,7 @@ test("reads and writes are the same requests as before", async () => {
   assert.match(composer, /apiFetch<\{ id: number \}>\("\/api\/forum\/threads", \{\s*method: "POST",\s*retry: 0,\s*body: \{\s*sectionSlug: form\.sectionSlug,\s*threadType: form\.threadType,\s*title: form\.title,\s*locale: locale\.value,\s*summary: form\.summary,/);
   assert.match(composer, /:http-request="uploadImage" :before-upload="validateImageFile"/);
   // The picker uses the shared catalog contract and asks for the same songs as before (released, catalog order).
-  assert.match(composer, /catalogRequestFor\(\{ q: keyword, shelf: "available", sort: "catalog", page: 1 \}, 8\)/);
+  assert.match(composer, /catalogRequestFor\(\{ region: region\.value, q: keyword, shelf: "available", sort: "catalog", page: 1 \}, 8\)/);
   assert.deepEqual(catalogRequestFor({ q: "x", shelf: "available", sort: "catalog", page: 1 }, 8), { view: "list", page: 1, pageSize: 8, keyword: "x", sort: "catalog", shelfStatus: 0 });
   const notifications = await read("pages/forum/notifications.vue");
   assert.match(notifications, /body: \{ ids: \[item\.id\] \}, retry: 0/);

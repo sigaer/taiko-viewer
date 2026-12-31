@@ -12,7 +12,7 @@ const PLATE_CATEGORIES: Record<number, TitleCategory> = {
 
 /** One category per title, based on acquisition conditions rather than the number of linked IDs. */
 export function titleCategory(title: TitleCatalogItem): TitleCategory {
-  const condition = normalize(title.condition || '');
+  const condition = normalize(title.originalCondition || title.condition || '');
   const names = [...condition.matchAll(/《([^》]+)》/g)].map((match) => match[1]);
   // Words inside song names cannot describe the acquisition method (e.g. AI TO JOUZAI NO MORI).
   const rule = condition.replace(/《[^》]+》/g, '');
@@ -25,11 +25,11 @@ export function titleCategory(title: TitleCatalogItem): TitleCategory {
   const namedCombination = new Set(names).size > 1 && !alternatives;
   const restrictedCredit = !names.length && /1\s*(?:pc|プレイ|次游玩)/.test(rule)
     && /仅(?:游玩|选择)|僅(?:遊玩|選擇)|のみ/.test(rule);
-  if (namedCombination || restrictedCredit) return 'combination';
+  if (namedCombination || restrictedCredit || (title.id < 0 && title.songIds.length > 1)) return 'combination';
 
   const plate = PLATE_CATEGORIES[title.rarity];
   if (plate) return plate;
-  if (!names.length && !title.songIds.length) return 'other';
+  if (!names.length && !title.songIds.length && title.id >= 0) return 'other';
   if (/全良|ドンダフルコンボ|all\s*perfect/.test(rule)) return 'allPerfect';
   if (/全连|全連|フルコンボ|full\s*combo/.test(rule)) return 'fullCombo';
   if (/通关|通關|过关|過關|クリア|clear/.test(rule)) return 'clear';
@@ -39,5 +39,6 @@ export function titleCategory(title: TitleCatalogItem): TitleCategory {
 
 export const titleMatchesKeyword = (title: TitleCatalogItem, keyword: string): boolean => {
   const q = normalize(keyword.trim());
-  return !q || normalize(title.name).includes(q) || normalize(title.condition || '').includes(q) || String(title.rarity) === q;
+  return !q || normalize(title.name).includes(q) || normalize(title.condition || '').includes(q) ||
+    normalize(title.originalCondition || '').includes(q) || (title.rarity > 0 && String(title.rarity) === q);
 };

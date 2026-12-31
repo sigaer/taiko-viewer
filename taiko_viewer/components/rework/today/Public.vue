@@ -29,6 +29,7 @@ const { t } = useI18n();
       :retry-label="t('home.growth.recent.retry')"
       @retry="emit('retry')"
     />
+    <ReworkHirobaLink />
     <div class="tp-grid">
       <ReworkTodayLatestSongs :songs="latestSongs" :pending="contentPending" :failed="contentFailed" />
       <ReworkTodayEvents :events="events" />

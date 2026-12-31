@@ -2,7 +2,7 @@
 import { reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 
-defineI18nRoute(false);
+const adminText = useAdminText();
 
 definePageMeta({
   layout: "admin-taiko",
@@ -10,7 +10,7 @@ definePageMeta({
 });
 
 useHead({
-  title: "封面管理"
+  title: adminText('封面管理')
 });
 
 type CoverListPayload = {
@@ -75,7 +75,7 @@ const handleFileChange = (event: Event) => {
 
 const submitUpload = async () => {
   if (!selectedFile.value) {
-    ElMessage.warning("请先选择图片文件");
+    ElMessage.warning(adminText('请先选择图片文件'));
     return;
   }
   loading.value = true;
@@ -88,11 +88,11 @@ const submitUpload = async () => {
       method: "POST",
       body
     });
-    ElMessage.success("封面已上传");
+    ElMessage.success(adminText('封面已上传'));
     showUploadDialog.value = false;
     await refresh();
   } catch (error: any) {
-    ElMessage.error(error?.data?.statusMessage || error?.message || "上传失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('上传失败'));
   } finally {
     loading.value = false;
   }
@@ -100,18 +100,18 @@ const submitUpload = async () => {
 
 const removeCover = async (row: CoverListPayload["items"][number]) => {
   try {
-    await ElMessageBox.confirm(`确定删除歌曲 ${row.title} 的封面吗？`, "删除确认", { type: "warning" });
+    await ElMessageBox.confirm(adminText('确定删除歌曲 {0} 的封面吗？', row.title), adminText('删除确认'), { type: "warning" });
     await apiFetch("/api/admin/covers/delete", {
       method: "POST",
       body: {
         songId: row.songId
       }
     });
-    ElMessage.success("封面已删除");
+    ElMessage.success(adminText('封面已删除'));
     await refresh();
   } catch (error: any) {
     if (error === "cancel") return;
-    ElMessage.error(error?.data?.statusMessage || error?.message || "删除失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('删除失败'));
   }
 };
 </script>
@@ -120,42 +120,42 @@ const removeCover = async (row: CoverListPayload["items"][number]) => {
   <div class="admin-page-stack">
     <el-card class="admin-panel-card">
       <div class="admin-filter-grid">
-        <el-input v-model="filters.keyword" placeholder="按歌曲名 / ID 检索" clearable @keyup.enter="refresh()" />
-        <el-select v-model="filters.hasCover" clearable placeholder="封面状态">
-          <el-option label="已有封面" value="1" />
-          <el-option label="缺失封面" value="0" />
+        <el-input v-model="filters.keyword" :placeholder="adminText('按歌曲名 / ID 检索')" clearable @keyup.enter="refresh()" />
+        <el-select v-model="filters.hasCover" clearable :placeholder="adminText('封面状态')">
+          <el-option :label="adminText('已有封面')" value="1" />
+          <el-option :label="adminText('缺失封面')" value="0" />
         </el-select>
         <div class="admin-filter-actions">
-          <el-button @click="refresh()">筛选</el-button>
-          <el-button type="primary" @click="openUploadDialog()">上传封面</el-button>
+          <el-button @click="refresh()">{{ adminText('筛选') }}</el-button>
+          <el-button type="primary" @click="openUploadDialog()">{{ adminText('上传封面') }}</el-button>
         </div>
       </div>
     </el-card>
 
     <el-card class="admin-panel-card">
       <el-table :data="data.items" stripe>
-        <el-table-column prop="songId" label="歌曲 ID" width="100" />
-        <el-table-column label="封面" width="120">
+        <el-table-column prop="songId" :label="adminText('歌曲 ID')" width="100" />
+        <el-table-column :label="adminText('封面')" width="120">
           <template #default="{ row }">
             <div class="cover-thumb">
               <img v-if="row.hasCover" :src="row.coverUrl" :alt="row.title" />
-              <span v-else>缺失</span>
+              <span v-else>{{ adminText('缺失') }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="title" label="曲名" min-width="220" />
-        <el-table-column prop="titleJp" label="日文名" min-width="220" />
-        <el-table-column prop="type" label="分类" width="140" />
-        <el-table-column label="状态" width="110">
+        <el-table-column prop="title" :label="adminText('曲名')" min-width="220" />
+        <el-table-column prop="titleJp" :label="adminText('日文名')" min-width="220" />
+        <el-table-column prop="type" :label="adminText('分类')" width="140" />
+        <el-table-column :label="adminText('状态')" width="110">
           <template #default="{ row }">
-            <el-tag :type="row.hasCover ? 'success' : 'warning'">{{ row.hasCover ? "已上传" : "待补全" }}</el-tag>
+            <el-tag :type="row.hasCover ? 'success' : 'warning'">{{ row.hasCover ? adminText('已上传') : adminText('待补全') }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column :label="adminText('操作')" width="200" fixed="right">
           <template #default="{ row }">
             <div class="admin-table-actions">
-              <el-button link type="primary" @click="openUploadDialog(row)">{{ row.hasCover ? "替换" : "上传" }}</el-button>
-              <el-button v-if="row.hasCover" link type="danger" @click="removeCover(row)">删除</el-button>
+              <el-button link type="primary" @click="openUploadDialog(row)">{{ row.hasCover ? adminText('替换') : adminText('上传') }}</el-button>
+              <el-button v-if="row.hasCover" link type="danger" @click="removeCover(row)">{{ adminText('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
@@ -173,25 +173,25 @@ const removeCover = async (row: CoverListPayload["items"][number]) => {
       </div>
     </el-card>
 
-    <el-dialog v-model="showUploadDialog" title="上传 / 替换封面" width="520px">
+    <el-dialog v-model="showUploadDialog" :title="adminText('上传 / 替换封面')" width="520px">
       <el-form label-position="top">
-        <el-form-item label="歌曲 ID">
+        <el-form-item :label="adminText('歌曲 ID')">
           <el-input v-model="uploadForm.songId" />
         </el-form-item>
-        <el-form-item label="允许替换">
+        <el-form-item :label="adminText('允许替换')">
           <el-switch v-model="uploadForm.replace" />
         </el-form-item>
-        <el-form-item label="封面文件">
+        <el-form-item :label="adminText('封面文件')">
           <input ref="fileInput" class="hidden-file-input" type="file" accept="image/*" @change="handleFileChange" />
           <div class="file-picker-row">
-            <el-button @click="pickFile">选择图片</el-button>
-            <span>{{ selectedFile?.name || "未选择文件" }}</span>
+            <el-button @click="pickFile">{{ adminText('选择图片') }}</el-button>
+            <span>{{ selectedFile?.name || adminText('未选择文件') }}</span>
           </div>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showUploadDialog = false">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="submitUpload">上传</el-button>
+        <el-button @click="showUploadDialog = false">{{ adminText('取消') }}</el-button>
+        <el-button type="primary" :loading="loading" @click="submitUpload">{{ adminText('上传') }}</el-button>
       </template>
     </el-dialog>
   </div>

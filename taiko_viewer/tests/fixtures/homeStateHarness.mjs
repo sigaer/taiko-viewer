@@ -22,7 +22,7 @@ export async function load(path,sfc=false,inlineTemplate=false){
 }
 const renderer=Vue.createRenderer({createElement:()=>({}),insert:()=>{},remove:()=>{},setElementText:()=>{},patchProp:()=>{},parentNode:()=>null,nextSibling:()=>null,createText:()=>({}),createComment:()=>({}),setText:()=>{},setComment:()=>{}});
 export async function fixture(fn){
- const keys=[...Object.keys(Vue),'useState','useNuxtApp','useI18n','useLocalePath','useViewerSeo','definePageMeta','$fetch','useAccountAuthStatus','useAccountState','useHomeState','useViewerApiFetch','usePlayerGrowth','useRecentGrowth','useAccountDataRefresh'];
+ const keys=[...Object.keys(Vue),'useViewerRegion','useState','useNuxtApp','useI18n','useLocalePath','useViewerSeo','definePageMeta','$fetch','useAccountAuthStatus','useAccountState','useHomeState','useViewerApiFetch','usePlayerGrowth','useRecentGrowth','useAccountDataRefresh'];
  const saved=new Map(keys.map(k=>[k,globalThis[k]]));
  const cleanup=[],states=new Map(),nuxt={vueApp:{onUnmount:fn=>cleanup.push(fn)}},apps=[],requests=[],controlled=new Set();
  const user={id:1,username:'Synthetic account A'},binding={id:1,taikoId:'synthetic-A',source:'manual'};
@@ -31,7 +31,7 @@ export async function fixture(fn){
  const state=(k,init)=>{if(!states.has(k))states.set(k,Vue.ref(init?.()));return states.get(k);};
  state('account-user',()=>user);state('account-user-loaded',()=>true);
  const payload=path=>path.endsWith('/auth/me')?{authenticated:Boolean(states.get('account-user').value),user:states.get('account-user').value}:path==='/api/account/bindings'?{bindings:[binding],currentBinding:binding}:path==='/api/account/growth/summary'?{profileId:String(binding.id),hasScores:true,playerState:structuredClone(overview.playerState)}:path.endsWith('/overview')?structuredClone(overview):path.endsWith('/recent')?structuredClone(recent):{};
- Object.assign(globalThis,Vue,{useState:state,useNuxtApp:()=>nuxt,useI18n:()=>({t:k=>k,locale:Vue.ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},$fetch:(url,options={})=>{
+ Object.assign(globalThis,Vue,{useViewerRegion:()=>({region:Vue.ref("cn")}),useState:state,useNuxtApp:()=>nuxt,useI18n:()=>({t:k=>k,locale:Vue.ref('zh')}),useLocalePath:()=>x=>x,useViewerSeo:()=>{},definePageMeta:()=>{},$fetch:(url,options={})=>{
    const path=url.split('?')[0];
    return controlled.has(path)||options.method?new Promise((resolve,reject)=>requests.push({path,options,resolve,reject})):Promise.resolve(payload(path));
  }});

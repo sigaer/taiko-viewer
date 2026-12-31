@@ -1,3 +1,4 @@
+import { viewerPreferences } from "~/server/internal/account/presentation";
 import { getQuery, setHeader } from "h3";
 import { requireAccountUser } from "~/server/utils/account";
 import { getProgressImageBuffer } from "~/server/services/account/progress";
@@ -14,7 +15,7 @@ export default defineEventHandler(async (event) => {
     star: Number(query.star),
     name: String(query.name || ""),
     page: query.page === undefined ? undefined : Number(query.page)
-  });
+  }, viewerPreferences(event));
   setHeader(event, "Content-Type", "image/jpeg");
   setHeader(event, "Cache-Control", "no-store");
   setHeader(event, "Content-Disposition", "inline; filename=taiko-progress.jpg");

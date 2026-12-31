@@ -37,7 +37,7 @@ useViewerSeo(() => ({
 <template>
   <div class="rw-stack">
     <ReworkPageHeader :title="t('rework.guide')">
-      <template #actions><img src="/optimized/guide-makina-160.webp" alt="" width="72" height="72" decoding="async" /></template>
+      <template #actions><ReworkRegionSelect /><img src="/optimized/guide-makina-160.webp" alt="" width="72" height="72" decoding="async" /></template>
     </ReworkPageHeader>
     <ReworkGuideEntry :groups="GUIDE_DIFFICULTY_OPTIONS" />
   </div>

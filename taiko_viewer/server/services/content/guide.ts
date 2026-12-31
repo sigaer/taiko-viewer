@@ -1,3 +1,6 @@
+import { isArcadeRegion, type ArcadeRegion } from "../../../utils/arcadeRegion.ts";
+import { regionalGuide, UNRATED } from "./regionalGuide";
+import { getSongCatalog } from "./songs";
 import { readGuideTag, saveGuideTag } from '../../infrastructure/da2/guide-cache.ts';
 import type {
   GuidePagePayload,
@@ -163,26 +166,44 @@ const fetchGuideTagItems = async (difficulty: number, level: number, tagId: numb
   return refreshGuideTagItems(cacheKey, difficulty, level, tagId, normalizedLocale, tag.label);
 };
 
-export const getGuidePageContent = async (difficulty: number, level: number, locale = "zh"): Promise<GuidePagePayload> => {
+async function guideForMarket(difficulty: number, level: number, locale: string, market: ArcadeRegion) {
+  const [songs, sections] = await Promise.all([
+    getSongCatalog(),
+    Promise.allSettled(GUIDE_TAGS.map(tag => fetchGuideTagItems(difficulty, level, tag.id, locale)))
+  ]);
+  const entries = sections.map((section, index) => {
+    if (section.status === "fulfilled") return section.value;
+    const tag = GUIDE_TAGS[index];
+    return { difficulty, level, tagId: tag.id, tagLabel: getGuideTagLabel(locale, tag.id, tag.label), items: [] };
+  });
+  const other = translateServerMessage(locale, "arcade.guide.unrated");
+  return {
+    tags: regionalGuide(songs, market, difficulty, level, locale, entries, other),
+    incomplete: sections.some(section => section.status === "rejected")
+  };
+}
+
+export const getGuidePageContent = async (difficulty: number, level: number, locale = "zh", market?: unknown): Promise<GuidePagePayload> => {
   const normalizedLocale = normalizeViewerLocale(locale);
   const option = ensureGuideRouteParams(difficulty, level, normalizedLocale);
   const cacheKey = `${normalizedLocale}:${difficulty}:${level}`;
   const now = Date.now();
   const cached = guideSummaryCache.get(cacheKey);
-  if (cached && cached.expiresAt > now) {
+  if (!isArcadeRegion(market) && cached && cached.expiresAt > now) {
     return cached.data;
   }
 
-  const tagPayloads = await Promise.all(
+  const projected = isArcadeRegion(market) ? await guideForMarket(difficulty, level, normalizedLocale, market) : null;
+  const tagPayloads = projected?.tags ?? await Promise.all(
     GUIDE_TAGS.map((tag) => fetchGuideTagItems(difficulty, level, tag.id, normalizedLocale))
   );
-  const summary = GUIDE_SUMMARY_KEYS.reduce<GuideSummaryTable>((acc, key) => {
+  const summary: GuidePagePayload["summary"] = GUIDE_SUMMARY_KEYS.reduce<GuideSummaryTable>((acc, key) => {
     acc[key] = 0;
     return acc;
   }, {} as GuideSummaryTable);
 
   for (const item of tagPayloads) {
-    const summaryKey = GUIDE_SUMMARY_KEY_BY_TAG_ID[item.tagId];
+    const summaryKey = item.tagId === UNRATED ? "unrated" : GUIDE_SUMMARY_KEY_BY_TAG_ID[item.tagId];
     if (!summaryKey) {
       continue;
     }
@@ -195,13 +216,14 @@ export const getGuidePageContent = async (difficulty: number, level: number, loc
     difficultyLabel: getDifficultyLabel(normalizedLocale, difficulty, option.label),
     level,
     summary,
+    ...(projected ? { editorialIncomplete: projected.incomplete } : {}),
     tags: tagPayloads.map((item) => ({
       id: item.tagId,
       label: item.tagLabel,
       count: item.items.length
     }))
   };
-  guideSummaryCache.set(cacheKey, {
+  if (!projected) guideSummaryCache.set(cacheKey, {
     fetchedAt: now,
     expiresAt: now + getGuideCacheTtlMs(),
     data: payload
@@ -209,4 +231,13 @@ export const getGuidePageContent = async (difficulty: number, level: number, loc
   return payload;
 };
 
-export const getGuideTagItemsContent = fetchGuideTagItems;
+export const getGuideTagItemsContent = async (difficulty: number, level: number, tagId: number, locale = "zh", market?: unknown) => {
+  const language = normalizeViewerLocale(locale);
+  ensureGuideRouteParams(difficulty, level, language);
+  if (!isArcadeRegion(market)) return fetchGuideTagItems(difficulty, level, tagId, language);
+  if (!Number.isInteger(tagId) || tagId < 1 || tagId > UNRATED) {
+    throw createError({ statusCode: 400, statusMessage: translateServerMessage(language, "guide.invalidTag") });
+  }
+  const { tags } = await guideForMarket(difficulty, level, language, market);
+  return tags.find(tag => tag.tagId === tagId)!;
+};

@@ -15,7 +15,8 @@ type TreeRow = {
 };
 
 const route = useRoute();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const { region } = useViewerRegion();
 const localePath = useLocalePath();
 const difficulty = computed(() => Number(route.params.difficulty || 0));
 const level = computed(() => Number(route.params.level || 0));
@@ -57,6 +58,7 @@ const summaryColumns = computed(() => [
   { prop: "weak", label: t("guide.summaryColumns.weak") },
   { prop: "under", label: t("guide.summaryColumns.under") },
   { prop: "underMinus", label: t("guide.summaryColumns.underMinus") },
+  { prop: "unrated", label: t("arcade.guide.unrated") },
   { prop: "total", label: t("guide.summaryColumns.total") }
 ]);
 const tagRows = computed<TreeRow[]>(() =>
@@ -75,6 +77,15 @@ const detailErrors = reactive<Record<number, boolean>>({});
 const isTagLoading = (tagId: number) => loadingTagIds.value.includes(tagId);
 const isTagExpanded = (tagId: number) => expandedTagIds.value.includes(tagId);
 
+let revision = 0;
+watch([region, locale, difficulty, level], () => {
+  ++revision;
+  loadingTagIds.value = [];
+  expandedTagIds.value = [];
+  for (const id of Object.keys(detailCache)) delete detailCache[Number(id)];
+  for (const id of Object.keys(detailErrors)) delete detailErrors[Number(id)];
+}, { flush: "sync" });
+
 const ensureTagItemsLoaded = async (row: TreeRow, force = false) => {
   if (!force && (detailCache[row.id] || isTagLoading(row.id))) {
     return;
@@ -82,21 +93,24 @@ const ensureTagItemsLoaded = async (row: TreeRow, force = false) => {
   if (force) {
     delete detailCache[row.id];
   }
+  const current = revision;
   delete detailErrors[row.id];
   loadingTagIds.value = [...loadingTagIds.value, row.id];
   try {
     const payload = await viewerApiFetch<GuideTagItemsPayload>(
-      `/api/content/guide/${difficulty.value}/${level.value}/tag/${row.id}`
+      `/api/content/guide/${difficulty.value}/${level.value}/tag/${row.id}`, { query: { region: region.value } }
     );
+    if (revision !== current) return;
     detailCache[row.id] = payload;
     if (!payload.items.length) {
       ElMessage.warning(t("guide.empty"));
     }
   } catch {
+    if (revision !== current) return;
     detailErrors[row.id] = true;
     ElMessage.error(t("guide.loadFailed"));
   } finally {
-    loadingTagIds.value = loadingTagIds.value.filter((tagId) => tagId !== row.id);
+    if (revision === current) loadingTagIds.value = loadingTagIds.value.filter((tagId) => tagId !== row.id);
   }
 };
 
@@ -125,10 +139,12 @@ const levelCount = computed(() => fallbackDifficulty.value?.max || 0);
 
 <template>
   <div class="rw-stack">
-    <ReworkPageHeader :title="t('page.guide.detail.header', { difficulty: difficultyLabel, level })">
+    <ReworkPageHeader :title="t('page.guide.detail.header', { region: t(`arcade.names.${region}`), difficulty: difficultyLabel, level })">
       <!-- both illustrations in one row beside the title (they used to flank it); decorative, empty alt as before -->
       <template #lead><span style="display: flex; gap: 4px"><img src="/optimized/guide-makina-160.webp" alt="" width="56" height="56" decoding="async" /><img src="/optimized/guide-miku-160.webp" alt="" width="56" height="56" decoding="async" /></span></template>
+      <template #actions><ReworkRegionSelect /></template>
     </ReworkPageHeader>
+    <p v-if="guideContent.editorialIncomplete" class="rw-alert rw-alert--warn" role="status">{{ t("arcade.guide.partial") }}</p>
 
     <ReworkState v-if="pending" kind="loading" :lines="8" />
     <ReworkState
@@ -142,6 +158,7 @@ const levelCount = computed(() => fallbackDifficulty.value?.max || 0);
     </ReworkState>
     <ReworkGuideLevel
       v-else
+      :key="[region, locale, difficulty, level].join('-')"
       :difficulty="difficulty"
       :level="level"
       :levels="levelCount"

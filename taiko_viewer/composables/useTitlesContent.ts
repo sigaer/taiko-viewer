@@ -5,10 +5,11 @@ const createDefaultPayload = (): TitlesPagePayload => ({
   total: 0
 });
 
-// The fetcher is created in setup (slice F, as useGuideContent): refresh() from the retry works. Same request and key.
-export const useTitlesContent = () => {
+export const useTitlesContent = (catalog: Ref<"cn" | "hiroba">) => {
+  const { locale } = useI18n();
   const apiFetch = useViewerApiFetch();
-  return useAsyncData("content-titles-page", () => apiFetch<TitlesPagePayload>("/api/content/titles"), {
+  return useAsyncData(() => `content-titles-page-${catalog.value}-${locale.value}`,
+    () => apiFetch<TitlesPagePayload>("/api/content/titles", { query: { catalog: catalog.value } }), {
     default: createDefaultPayload
   });
 };

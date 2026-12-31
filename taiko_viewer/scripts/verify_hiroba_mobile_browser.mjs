@@ -11,11 +11,14 @@ const viewer = 'https://viewer.sakura-bot.cn', hiroba = 'https://donderhiroba.jp
 const selected = process.argv.slice(2).find(value => !value.startsWith('--')) || 'all';
 const profiles = selected === 'all' ? Object.keys(hirobaBrowserProfiles) : [selected];
 const checkGuide = process.argv.includes('--guide');
+const japanese = process.argv.includes('--ja');
+const prefix = japanese ? '/ja' : '';
+const language = japanese ? 'ja-JP' : 'zh-CN';
 const script = await readFile(process.env.HIROBA_USERSCRIPT_PATH || new URL('../public/userscripts/hiroba-export.user.js', import.meta.url), 'utf8');
 const user = { id: 1900000001, username: 'hiroba-mobile-qa', email: 'synthetic@example.invalid', emailVerified: true,
   avatarUrl: '', createdAt: '2026-01-01T00:00:00Z', annualSummaryAccess: false };
 const binding = { id: 1, taikoId: id, isCurrent: true, verifiedTitle: null, source: 'hiroba', displayName: '合成验收账号', isManual: false, canExternalSync: true };
-const evidence = name => assertQaEvidencePath(resolve(process.env.QA_EVIDENCE_DIR, name));
+const evidence = name => assertQaEvidencePath(resolve(process.env.QA_EVIDENCE_DIR, japanese ? 'ja-' + name : name));
 await mkdir(process.env.QA_EVIDENCE_DIR, { recursive: true });
 
 for (const name of profiles) {
@@ -25,7 +28,7 @@ for (const name of profiles) {
     const errors = [], layoutNotifications = [];
     let authenticated = false, imports = 0, logins = 0;
     try {
-      const context = await browser.newContext({ ...profile.context, serviceWorkers: 'block' });
+      const context = await browser.newContext({ ...profile.context, locale: language, serviceWorkers: 'block' });
       await context.addInitScript(() => {
         const D = Date;
         window.Date = class extends D {
@@ -78,42 +81,42 @@ for (const name of profiles) {
       await receiver.waitForURL(/\/account\/login\?redirect=/);
       await receiver.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.config.globalProperties.$nuxt?.isHydrating === false);
       const target = new URL(receiver.url()).searchParams.get('redirect');
-      assert.ok(target.startsWith('/account/hiroba-import?channel=')); assert.equal(imports, 0);
+      assert.ok(target.startsWith(prefix + '/account/hiroba-import?channel=')); assert.equal(imports, 0);
       await receiver.locator('#login-identifier').fill(user.username);
       await receiver.locator('#login-password').fill('Synthetic-Hiroba-QA-Only!');
       await receiver.locator('form button[type=submit]').tap();
-      await receiver.getByText('成绩导入完成', { exact: true }).waitFor({ timeout: 20000 });
-      await source.bringToFront(); await panel.getByText(/导入完成：新增 0，更新 1/).waitFor();
+      await receiver.getByText(japanese ? '成績をインポートしました' : '成绩导入完成', { exact: true }).waitFor({ timeout: 20000 });
+      await source.bringToFront(); await panel.getByText(japanese ? /取り込み完了。追加 0、更新 1/ : /导入完成：新增 0，更新 1/).waitFor();
       await receiver.bringToFront();
       assert.equal(imports, 1); assert.equal(logins, 1); assert.equal(state.locks.size, 0);
       assert.equal((await service.readUserdata(id)).songs[0].high_score, 987654);
       await receiver.screenshot({ path: evidence(`receiver-${name}.png`) });
       await source.screenshot({ path: evidence(`sender-${name}.png`) });
       if (checkGuide) {
-        const guide = await context.newPage(); await guide.goto(viewer + '/docs/hiroba-import');
+        const guide = await context.newPage(); await guide.goto(viewer + prefix + '/docs/hiroba-import');
         await guide.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.config.globalProperties.$nuxt?.isHydrating === false);
-        await guide.getByRole('heading', { name: 'Hiroba 成绩导入', exact: true }).waitFor();
+        await guide.getByRole('heading', { name: japanese ? 'Hiroba 成績のインポート' : 'Hiroba 成绩导入', exact: true }).waitFor();
         const expected = name.startsWith('iphone') ? 'iPhone / iPad' : 'Android';
         await guide.getByRole('button', { name: expected, exact: true }).waitFor();
         assert.equal(await guide.getByRole('button', { name: expected, exact: true }).getAttribute('aria-pressed'), 'true');
         await guide.getByRole('button', { name: 'iPhone / iPad', exact: true }).tap();
-        await guide.getByText(/只看到代码时，也从这个菜单操作/).waitFor();
+        await guide.getByText(japanese ? /コードが表示されるだけの場合/ : /只看到代码时，也从这个菜单操作/).waitFor();
         for (const width of [320, 390, 430]) {
           await guide.setViewportSize({ width, height: 844 });
           assert.equal(await guide.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
         }
         await guide.setViewportSize({ width: 390, height: 844 });
-        assert.equal(await guide.getByRole('link', { name: '安装／更新 Hiroba 脚本' }).getAttribute('href'), '/userscripts/hiroba-export.user.js');
+        assert.equal(await guide.getByRole('link', { name: japanese ? 'Hiroba スクリプトをインストール／更新' : '安装／更新 Hiroba 脚本' }).getAttribute('href'), '/userscripts/hiroba-export.user.js');
         await guide.screenshot({ path: evidence(`guide-${name}.png`), fullPage: true });
       }
       assert.deepEqual(errors, []);
-      await writeFile(evidence(`mobile-${name}.json`), JSON.stringify({ profile: name, description: profile.description,
+      await writeFile(evidence(`mobile-${name}.json`), JSON.stringify({ profile: name, language, description: profile.description,
         browserVersion: browser.version(), physicalDevice: false, extensionInstallationTested: false,
         assets: 'production Viewer frontend; source userscript unless HIROBA_USERSCRIPT_PATH is set',
         identity: 'synthetic login API; real login form and return navigation', publication: 'isolated actual importer',
         loginReturnPreservedChannel: true, logins, imports, newLocks: state.locks.size, resultReturnedToHiroba: true,
         productionBusinessWrites: 0, guideChecked: checkGuide, pageErrors: errors, layoutNotifications }, null, 2));
-      console.log(`${name}: login form, cross-tab import and result passed${checkGuide ? '; guide passed' : ''} (${profile.description})`);
+      console.log(`${language} ${name}: login form, cross-tab import and result passed${checkGuide ? '; guide passed' : ''} (${profile.description})`);
     } finally { await browser.close(); }
   }, { identity: id, source: 'hiroba' });
 }

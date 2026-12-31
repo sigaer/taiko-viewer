@@ -1,3 +1,4 @@
+import { accountRegion } from '../../../utils/arcadeRegion.ts';
 import { hasLegacyScoreEvidence } from '@sakura-taiko/contract';
 import { dailyHighlights, readLedger } from '~/utils/dailyProgress';
 import { buildPlayerGrowthState, growthCalendarDay } from '~/utils/playerGrowth';
@@ -49,7 +50,7 @@ async function build(key: BuildKey, binding: Binding) {
     const titles = new Map(catalog.map(song => [Number(song.id), song.song_name]));
     const title = (song: typeof songs[number]) => titles.get(Number(song.song_no)) || song.song_name || '#' + song.song_no;
     const [computed, { state, filesRead }] = await Promise.all([
-      computeGrowth(source, songs.length ? 'SNAPSHOT_LIMITED' : 'INSUFFICIENT', modelRevision).result,
+      computeGrowth(source, songs.length ? 'SNAPSHOT_LIMITED' : 'INSUFFICIENT', modelRevision, accountRegion(binding.source)).result,
       advanceHistory(source, title, data)
     ]);
     const mode = state.ledger.full ? 'FULL_HISTORY' : songs.length ? 'SNAPSHOT_LIMITED' : 'INSUFFICIENT';
@@ -63,7 +64,7 @@ async function build(key: BuildKey, binding: Binding) {
     } satisfies PlayerGrowthOverview;
     const report = reportState(state, songs, title);
     const summary = {
-      hasScores: songs.some(hasLegacyScoreEvidence), overview, dimensions,
+      hasScores: songs.some(hasLegacyScoreEvidence), planRegion: accountRegion(binding.source), overview, dimensions,
       recent: projectRecent(user, binding, report, cursor)
     };
     const checkpoint = await encodeCheckpoint(report);

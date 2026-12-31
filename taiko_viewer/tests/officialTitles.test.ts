@@ -38,7 +38,7 @@ test("page keeps official inventory and IDs while restoring local conditions and
   assert.deepEqual(official.titles[0], item(134, "765の達人", 2));
   // slice F: the table markup moved from pages/titles.vue to its presentation component (same cell)
   const page = readFileSync(new URL("../components/rework/titles/List.vue", import.meta.url), "utf8");
-  assert.match(page, /<td>\{\{ title.condition \}\}<\/td>/);
+  assert.match(page, /<td v-else>\{\{ title.condition \}\}<\/td>/);
 });
 
 test("local details win per field; API fills missing rows and fields without adding local-only titles", () => {

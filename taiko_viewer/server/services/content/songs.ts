@@ -10,18 +10,13 @@ import { getSongBranchAudioVariants } from "./songBranchAudio";
 import { getSongTjaBundleUrl } from "./songTjaBundle";
 import { getSongAliasIndex } from "./songAliases";
 import { matchSongs, orderMatches } from "./songSearch";
+import { regionalShelf, regionalSong, type ArcadeRegion } from '../../../utils/arcadeRegion.ts';
 import { openDayParts } from "../../../utils/openDay.ts";
 import { createHash } from "node:crypto";
 
 const parseOpenDay = (input?: string) => {
   const parts = openDayParts(input);
   return parts ? new Date(parts.year, parts.month - 1, parts.day).getTime() : 0;
-};
-
-const normalizeShelfStatus = (value: SongCatalogItem["shelf_status"]) => {
-  if (value === undefined || value === null || value === "") return 0;
-  const parsed = Number(value);
-  return Number.isNaN(parsed) ? 0 : parsed;
 };
 
 export const getSongCatalog = async () => {
@@ -80,13 +75,13 @@ export async function getImportCatalog() {
   };
 }
 
-export const getSongCatalogPayload = async (shelfStatus?: number): Promise<SongCatalogPayload> => {
+export const getSongCatalogPayload = async (shelfStatus?: number, region: ArcadeRegion = "cn"): Promise<SongCatalogPayload> => {
   const songs = await getSongCatalog();
   const filtered =
     shelfStatus === undefined
       ? songs
-      : songs.filter((song) => normalizeShelfStatus(song.shelf_status) === shelfStatus);
-  return { songs: filtered };
+      : songs.filter((song) => regionalShelf(song, region) === shelfStatus);
+  return { songs: filtered.map(song => regionalSong(song, region)) };
 };
 
 let serialized: { songs: SongCatalogItem[]; body: string; etag: string } | undefined;
@@ -102,6 +97,7 @@ export const getSerializedSongCatalog = async () => {
 };
 
 type SongCatalogPageOptions = {
+  region?: ArcadeRegion;
   shelfStatus?: number;
   keyword?: string;
   page?: number;
@@ -128,6 +124,7 @@ const toSongListItem = (song: SongCatalogItem): SongCatalogItem => ({
   type: String(song.type || ""),
   bpm: song.bpm === undefined || song.bpm === null ? undefined : String(song.bpm),
   shelf_status: song.shelf_status,
+  region_status: song.region_status,
   level_1: song.level_1,
   level_2: song.level_2,
   level_3: song.level_3,
@@ -141,8 +138,9 @@ export const getSongCatalogPagePayload = async (options: SongCatalogPageOptions)
   const pageSize = Math.min(60, Math.max(12, Math.floor(Number(options.pageSize) || 24)));
   const keyword = String(options.keyword || "").trim();
 
+  const region = options.region ?? "cn";
   let filtered = songs.filter(
-    (song) => options.shelfStatus === undefined || normalizeShelfStatus(song.shelf_status) === options.shelfStatus
+    (song) => options.shelfStatus === undefined || regionalShelf(song, region) === options.shelfStatus
   );
 
   if (options.sort === "open-day-desc") {
@@ -171,7 +169,7 @@ export const getSongCatalogPagePayload = async (options: SongCatalogPageOptions)
     page,
     pageSize,
     songs: matches.slice(start, start + pageSize).map(({ song, matchedAlias }) =>
-      matchedAlias ? { ...toSongListItem(song), matchedAlias } : toSongListItem(song)
+      ({ ...toSongListItem(regionalSong(song, region)), ...(matchedAlias ? { matchedAlias } : {}) })
     )
   };
 };
@@ -186,15 +184,15 @@ export const getSongDetailPayload = async (songId: number): Promise<SongDetailPa
   return { song, ratingEntries, branchAudioVariants, tjaBundleUrl };
 };
 
-export const getHomeContent = async (): Promise<HomeContentPayload> => {
+export const getHomeContent = async (region: ArcadeRegion = "cn"): Promise<HomeContentPayload> => {
   const songs = await getSongCatalog();
   const latestSongs = [...songs]
-    .filter((song) => normalizeShelfStatus(song.shelf_status) === 0)
+    .filter((song) => regionalShelf(song, region) === 0)
     .sort((a, b) => {
       const dateDiff = parseOpenDay(b.open_day) - parseOpenDay(a.open_day);
       if (dateDiff !== 0) return dateDiff;
       return Number(b.id || 0) - Number(a.id || 0);
     })
-    .slice(0, 6);
+    .slice(0, 6).map(song => regionalSong(song, region));
   return { latestSongs };
 };

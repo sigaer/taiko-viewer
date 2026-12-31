@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isArcadeRegion, regionalSong } from "~/utils/arcadeRegion";
 import { computed, ref, watch } from "vue";
 import type { AccountSongScoresPayload } from "~/types/account-song";
 import type { RatingContentItem, SongCatalogItem, V2ConstantsItem } from "~/types/content";
@@ -79,7 +80,9 @@ const {
   reportTip: reportChartUgcTip,
   goToLogin: goToChartUgcLogin
 } = chartUgcState;
-const song = computed<SongCatalogItem | null>(() => songDetail.value.song);
+const { region } = useViewerRegion();
+const selectedRegion = computed(() => isArcadeRegion(route.query.region) ? route.query.region : region.value);
+const song = computed<SongCatalogItem | null>(() => songDetail.value.song ? regionalSong(songDetail.value.song, selectedRegion.value) : null);
 const { data: accountScores, pending: accountScoresPending } = useLazyAsyncData<
   AccountSongScoresPayload & { unavailable?: boolean }
 >(
@@ -115,7 +118,7 @@ const normalizedShelfStatus = (value: SongCatalogItem["shelf_status"]) => {
   return Number.isNaN(parsed) ? 0 : parsed;
 };
 const songListShelf = computed(() => detailFallbackShelf(route.query.list, song.value?.shelf_status));
-const songListPath = computed(() => locationHref(catalogLocation({ shelf: songListShelf.value })));
+const songListPath = computed(() => locationHref(catalogLocation({ shelf: songListShelf.value, region: isArcadeRegion(route.query.region) ? route.query.region : undefined })));
 // "Back to list" returns to the library state this tab came from; otherwise the song's shelf.
 const songListReturn = useLibraryReturn(() => localePath(songListPath.value));
 const songListLabelKey = computed(() => {
@@ -314,18 +317,18 @@ const pageDescription = computed(() => {
   if (subtitle) {
     return buildPageDescription(
       locale.value === "ja"
-        ? `${songName} の中国版太鼓の達人楽曲詳細です。${subtitle}${detailText ? `、${detailText}` : ""}。`
-        : `${songName} 太鼓达人国行歌曲详情：${subtitle}${detailText ? `，${detailText}` : ""}。`
+        ? `${songName} の「太鼓の達人」の楽曲情報です。${subtitle}${detailText ? `、${detailText}` : ""}。`
+        : `${songName} 《太鼓之达人》歌曲详情：${subtitle}${detailText ? `，${detailText}` : ""}。`
     );
   }
   return buildPageDescription(
     locale.value === "ja"
       ? detailText
-        ? `${songName} の中国版太鼓の達人楽曲詳細です。${detailText}。`
-        : `${songName} の中国版太鼓の達人楽曲詳細です。`
+        ? `${songName} の「太鼓の達人」の楽曲情報です。${detailText}。`
+        : `${songName} の「太鼓の達人」の楽曲情報です。`
       : detailText
-        ? `${songName} 太鼓达人国行歌曲详情，${detailText}。`
-        : `${songName} 太鼓达人国行歌曲详情。`
+        ? `${songName} 《太鼓之达人》歌曲详情，${detailText}。`
+        : `${songName} 《太鼓之达人》歌曲详情。`
   );
 });
 

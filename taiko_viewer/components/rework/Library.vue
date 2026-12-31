@@ -12,6 +12,7 @@ import {
   keywordSwitch,
   pageCount,
   pageSwitch,
+  regionSwitch,
   sameCatalogState,
   shelfOf,
   shelfSwitch,
@@ -36,13 +37,16 @@ const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const api = useViewerApiFetch();
 
-const state = shallowRef<CatalogState>(catalogState(route.query));
+const { region } = useViewerRegion();
+const state = shallowRef<CatalogState>(catalogState(route.query, region.value));
 const active = ref(true);
 const heading = ref<HTMLElement>();
-const keyOf = (value: CatalogState) => JSON.stringify(catalogRequestFor(value));
+const edition = computed(() => state.value.region ?? region.value);
+const request = (value: CatalogState) => catalogRequestFor({ ...value, region: value.region ?? region.value });
+const keyOf = (value: CatalogState) => JSON.stringify(request(value));
 const currentKey = computed(() => keyOf(state.value));
 const fetchPage = (value: CatalogState, signal?: AbortSignal) =>
-  api<SongCatalogPagePayload>("/api/content/songs", { query: catalogRequestFor(value), signal, timeout: 10000 });
+  api<SongCatalogPagePayload>("/api/content/songs", { query: request(value), signal, timeout: 10000 });
 
 // ---------- Data: SSR first page, then own requests ----------
 type Entry = { key: string; shelf: CatalogShelf; data: SongCatalogPagePayload };
@@ -97,7 +101,7 @@ watch(currentKey, (key) => {
 // ---------- Route: follow only this page's own query while active ----------
 function syncFromRoute() {
   if (!active.value || !isLibraryPath(route.path)) return;
-  const next = catalogState(route.query);
+  const next = catalogState(route.query, region.value);
   if (!sameCatalogState(next, state.value)) state.value = next;
 }
 function remember() {
@@ -214,7 +218,7 @@ const summary = computed(() => {
 });
 // Rows (and their column set and links) belong to the shelf they were loaded for, also while stale.
 const rowsShelf = computed(() => shown.value?.shelf ?? state.value.shelf);
-const showShelf = computed(() => rowsShelf.value === "all");
+const showShelf = computed(() => rowsShelf.value === "all" || (edition.value !== "cn" && rowsShelf.value === "removed"));
 const rows = computed(() =>
   songs.value.map((song) => {
     const genre = genreKey(song.type);
@@ -222,13 +226,13 @@ const rows = computed(() =>
     return {
       song,
       names: songNames(song, locale.value),
-      to: localePath(songDetailLocation(Number(song.id), rowsShelf.value)),
+      to: localePath(songDetailLocation(Number(song.id), rowsShelf.value, state.value.region)),
       genre,
       genreLabel: genre ? t(`rework.library.genre.${genre}`) : String(song.type || "") || "—",
       slots: ([1, 2, 3, 4, 5] as const).map((difficulty) => levels.find((level) => level.difficulty === difficulty) ?? { difficulty, star: "" }),
       bpm: song.bpm ? String(song.bpm) : "—",
       openDay: formatOpenDay(song.open_day) ?? "—",
-      shelf: t(`rework.library.shelf.${shelfOf(song.shelf_status)}`)
+      shelf: song.region_status ? t(`arcade.status.${song.region_status}`) : t(`rework.library.shelf.${shelfOf(song.shelf_status)}`)
     };
   })
 );
@@ -264,6 +268,7 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
           <ReworkIcon name="close" />
         </button>
       </form>
+      <ReworkRegionSelect :current="edition" @change="region => router.push(href(regionSwitch(state, region)))" />
       <nav class="facet facet--shelf" :aria-label="t('rework.library.shelfLabel')">
         <div class="opts">
           <NuxtLink v-for="shelf in CATALOG_SHELVES" :key="shelf" v-slot="{ href: to, navigate }" :to="shelfHref(shelf)" custom>
@@ -278,11 +283,12 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
         <div class="opts">
           <NuxtLink v-for="sort in CATALOG_SORTS" :key="sort" v-slot="{ href: to, navigate }" :to="sortHref(sort)" custom>
             <a class="opt" :href="to" :aria-current="state.sort === sort ? 'page' : undefined" @click="navigate">{{
-              t(`rework.library.sort.${sort}`)
+              sort === "open-day-desc" && edition !== "cn" ? t("arcade.cnSort") : t(`rework.library.sort.${sort}`)
             }}</a>
           </NuxtLink>
         </div>
       </nav>
+      <p v-if="edition !== 'cn'" class="region-note">{{ t('arcade.evidence') }}</p>
     </section>
 
     <section class="lib-results" :aria-busy="busy">
@@ -307,7 +313,7 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
           <span class="c-genre">{{ t("rework.library.columns.genre") }}</span>
           <span class="c-diffs">{{ t("rework.library.columns.difficulty") }}</span>
           <span class="c-bpm">{{ t("rework.library.columns.bpm") }}</span>
-          <span class="c-date">{{ t("rework.library.columns.openDay") }}</span>
+          <span class="c-date">{{ t(edition === "cn" ? "rework.library.columns.openDay" : "arcade.cnDate") }}</span>
           <span v-if="showShelf" class="c-shelf">{{ t("rework.library.columns.shelf") }}</span>
         </div>
         <ul v-if="view === 'loading'" class="rows" role="list">
@@ -343,7 +349,7 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
               </span>
             </span>
             <span class="c-bpm"><span class="k">BPM </span><span class="n">{{ row.bpm }}</span></span>
-            <span class="c-date"><span class="vh">{{ t("rework.library.columns.openDay") }} </span><span class="n">{{ row.openDay }}</span></span>
+            <span class="c-date"><span class="vh">{{ t(edition === "cn" ? "rework.library.columns.openDay" : "arcade.cnDate") }} </span><span class="n">{{ row.openDay }}</span></span>
             <span v-if="showShelf" class="c-shelf"><span class="vh">{{ t("rework.library.columns.shelf") }} </span>{{ row.shelf }}</span>
           </li>
         </ul>
@@ -358,6 +364,7 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
 <style scoped>
 .lib {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
   min-width: 0;
   font-family: var(--font-ui);
@@ -409,6 +416,7 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
   border-radius: var(--r-panel);
   background: var(--surface);
 }
+.region-note { flex-basis:100%; margin:0; font-size:var(--fs-13); line-height:var(--lh-body); color:var(--ink-2); }
 .lib-search {
   position: relative;
   flex: 1 1 260px;
@@ -735,6 +743,9 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
   outline-offset: 2px;
 }
 /* 1100–1239: no release date column */
+@media (max-width: 420px) {
+  .facet--sort .facet-h { display: none; }
+}
 @media (max-width: 1239px) {
   .cols,
   .row {
@@ -787,6 +798,11 @@ const skeletonRows = Array.from({ length: 24 }, (_, index) => index);
     flex: 1 1 0;
     min-width: 0;
     padding: 0 var(--sp-2);
+  }
+  .facet--sort .opt {
+    flex-basis: auto;
+    white-space: normal;
+    text-align: center;
   }
   .cols {
     display: none;

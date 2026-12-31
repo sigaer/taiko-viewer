@@ -47,16 +47,16 @@ const messageFromStatus = (status: number | undefined, fallback: string, t: Erro
     return t("errors.pleaseLogin");
   }
   if (status === 403) {
-    return t("page.common.noPermission", "暂无权限查看该数据");
+    return t("page.common.noPermission");
   }
   if (status === 404) {
-    return t("page.common.notFoundFallback", "未找到相关成绩数据，请先在个人档案绑定鼓众 ID，并通过「多端同步」更新数据");
+    return t("page.common.notFoundFallback");
   }
   if (status === 400) {
-    return t("page.common.badRequest", "请求参数有误，请检查后重试");
+    return t("page.common.badRequest");
   }
   if (status && status >= 500) {
-    return t("page.common.serviceUnavailable", "服务暂时不可用，请稍后再试");
+    return t("page.common.serviceUnavailable");
   }
   return fallback;
 };

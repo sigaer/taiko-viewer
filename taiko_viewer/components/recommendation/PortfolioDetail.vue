@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { portfolioLabel, portfolioExplanation } from "~/utils/portfolioDisplay";
 import { computed } from 'vue';
 import type { PortfolioDetail } from '~/types/recommendation-portfolio';
 import { portfolioEvidenceRows, portfolioFactGroups } from '~/utils/portfolioEvidence';
@@ -20,7 +21,7 @@ const evidenceValue = (key: string, value: string | number | boolean | null) => 
   if (key === 'dimension') return dimension(String(value));
   if (typeof value === 'boolean') return t(value ? 'portfolio.yes' : 'portfolio.no');
   if (translated.includes(String(value))) return t(`portfolio.values.${value}`);
-  return typeof value === 'number' ? numeric(value) : String(value);
+  return typeof value === 'number' ? numeric(value) : portfolioLabel(String(value), locale.value);
 };
 </script>
 
@@ -35,8 +36,8 @@ const evidenceValue = (key: string, value: string | number | boolean | null) => 
         <div><dt>{{ t('portfolio.scoreGap') }}</dt><dd class="num">{{ numeric(detail.card.scoreGap) }}</dd></div>
       </template>
       <template v-else-if="detail.card.module === 'specialist'">
-        <div><dt>{{ t('portfolio.currentStatus') }}</dt><dd>{{ detail.card.status }}</dd></div>
-        <div><dt>{{ t('portfolio.targetStatus') }}</dt><dd>{{ detail.card.goal }}</dd></div>
+        <div><dt>{{ t('portfolio.currentStatus') }}</dt><dd>{{ portfolioLabel(detail.card.status, locale) }}</dd></div>
+        <div><dt>{{ t('portfolio.targetStatus') }}</dt><dd>{{ portfolioLabel(detail.card.goal, locale) }}</dd></div>
       </template>
     </dl>
     <h4>{{ t(`portfolio.legacyBasis.${detail.card.module}`) }}</h4>
@@ -62,10 +63,15 @@ const evidenceValue = (key: string, value: string | number | boolean | null) => 
     </div>
     <details class="portfolio-detail__reason">
       <summary>{{ t('portfolio.reason') }}</summary>
-      <p>{{ detail.reason || t('portfolio.availability.missing') }}</p>
+      <p>{{ locale === 'ja' ? portfolioExplanation(detail) : detail.reason || t('portfolio.availability.missing') }}</p>
+      <details v-if="locale === 'ja' && (detail.reason || detail.summary)">
+        <summary>{{ t('arcade.portfolioOriginal') }}</summary>
+        <p lang="zh-CN">{{ detail.reason }}</p>
+        <p v-if="detail.summary" lang="zh-CN">{{ detail.summary }}</p>
+      </details>
       <p>{{ t('portfolio.versionInfo', { model: detail.modelVersion || t('portfolio.availability.missing'),
         revision: detail.evidenceRevision.format }) }}</p>
-      <p v-if="detail.summary">{{ detail.summary }}</p>
+      <p v-if="locale !== 'ja' && detail.summary">{{ detail.summary }}</p>
       <p v-if="detail.confidence">{{ t('portfolio.confidence') }}：{{ evidenceValue('confidence', detail.confidence) }}</p>
     </details>
   </div>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-defineI18nRoute(false);
+const localePath = useLocalePath();
 
 definePageMeta({
   middleware: "admin-auth"
 });
 
-await navigateTo("/admin/taiko/dashboard", { replace: true });
+await navigateTo(localePath("/admin/taiko/dashboard"), { replace: true });
 </script>
 
 <template>

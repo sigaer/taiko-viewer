@@ -21,13 +21,13 @@ watch(
   }
 );
 useViewerSeo(() => {
-  const { shelf, sort, page, q } = seoState.value;
+  const { shelf, sort, page, q, region } = seoState.value;
   return {
     title: t(`page.songs.${shelf}.title`),
     description: buildPageDescription(t(`page.songs.${shelf}.desc`)),
     path: "/songs",
     // Keyword results are not advertised as their own pages: canonical without q, and noindex.
-    query: catalogQuery({ shelf, sort, page }),
+    query: catalogQuery({ shelf, sort, page, region }),
     robots: q ? "noindex, follow" : undefined,
     keywords: [t(`page.songs.${shelf}.title`), t(`page.songs.${shelf}.keyword`)],
     breadcrumbs: [

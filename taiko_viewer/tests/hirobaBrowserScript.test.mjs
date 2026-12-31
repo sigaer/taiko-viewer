@@ -23,7 +23,7 @@ before(async()=>{
  const {descriptor}=parse(await readFile(new URL('../pages/account/hiroba-import.vue',import.meta.url),'utf8'));
  const component=compileScript(descriptor,{id:'receiver-fixture',inlineTemplate:true}).content;
  const entry=`import {createApp,ref,h} from 'vue';import Receiver from 'receiver-fixture';
- window.definePageMeta=()=>{};window.useHead=()=>{};window.useI18n=()=>({locale:ref('zh')});window.useLocalePath=()=>p=>p;
+ window.definePageMeta=()=>{};window.useHead=()=>{};const ja=location.pathname.startsWith('/ja/');window.useI18n=()=>({locale:ref(ja?'ja':'zh'),t:k=>k});window.useLocalePath=()=>p=>ja?'/ja'+p:p;
  window.useAccountRequestGuard=()=>({capture:()=>1,current:()=>true});window.useViewerApiFetch=()=>window.__hirobaApi;
  createApp(Receiver).component('NuxtLink',{props:['to'],setup(p,{slots}){return()=>h('a',{href:p.to},slots.default?.())}}).mount('#app');`;
  const bundle=(await build({absWorkingDir:root,stdin:{contents:entry,resolveDir:root},bundle:true,format:'iife',write:false,alias:{'~':root},
@@ -32,8 +32,8 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();});
 
-async function fixture(fn, receiver) {
- const context=await browser.newContext({...browserProfile.context,acceptDownloads:true});
+async function fixture(fn, receiver, locale = 'zh-CN') {
+ const context=await browser.newContext({...browserProfile.context,locale,acceptDownloads:true});
  const page=await context.newPage(), calls=[];
  let profileCalls=0, malformed=false, switchCard=false, slow=false;
  await page.addInitScript(()=>{
@@ -164,4 +164,52 @@ test('crown parsing handles responsive filenames and resolves unfamiliar linked 
   assert.deepEqual(result.crowns,['gold','gold','dondaful']);assert.equal(result.tasks,1);assert.equal(result.score,987654);
   assert.equal(result.unplayed,0);assert.equal(result.plainNone,0);assert.equal(result.excluded,0);assert.match(result.diagnostic,/crown_button_newstyle_640\.png/);
  }finally{await page.close();}
+});
+
+test('Japanese mobile UI, locale switch and popup keep the same scores without exposing them in links', async () => {
+ let imports = 0;
+ await fixture(async ({page, panel}) => {
+  await panel.getByRole('button', {name:'成績を読み込む'}).click();
+  await panel.locator('[data-send]:enabled').waitFor();
+  assert.match(await panel.locator('[data-label=guide]').getAttribute('href'), /\/ja\/docs\/hiroba-import$/);
+  await panel.getByRole('button', {name:'パネルを閉じる'}).click();
+  assert.equal(await panel.locator('[data-send]').isVisible(),false);
+  assert.equal(await panel.locator('[data-fold]').getAttribute('aria-expanded'),'false');
+  assert.ok((await panel.locator('section').boundingBox()).height < 72);
+  await panel.getByRole('button', {name:'Hiroba の取り込みを開く'}).click();
+  assert.ok(await panel.locator('[data-send]').isEnabled());
+  await panel.getByRole('button', {name:'中文'}).click();
+  await panel.getByText(/张谱面已读取/).waitFor();
+  await panel.getByRole('button', {name:'日本語'}).click();
+  if (process.env.QA_EVIDENCE_DIR) await page.screenshot({path:process.env.QA_EVIDENCE_DIR+'/hiroba-ja-'+(process.env.HIROBA_BROWSER_PROFILE || 'chromium')+'.png'});
+  const opened = page.waitForEvent('popup');
+  await panel.getByRole('button', {name:'送信して取り込む'}).click();
+  const receiver = await opened;
+  await receiver.getByText('成績をインポートしました',{exact:true}).waitFor();
+  assert.equal(new URL(receiver.url()).pathname,'/ja/account/hiroba-import');
+  assert.equal(receiver.url().includes(id),false);
+  await panel.getByText(/取り込み完了。追加 1/).waitFor();
+  assert.equal(imports, 1);
+ }, (path, options) => {
+  if (path.startsWith('/api/account/bindings')) return {currentBinding:{id:1,taikoId:id,source:'hiroba'}};
+  assert.equal(options.body.taikoNo,id);
+  imports++;
+  return {created:1};
+ }, 'ja-JP');
+});
+
+test('Japanese card mismatch prevents submission and keeps JSON downloadable', async () => {
+ await fixture(async ({page, panel}) => {
+  await panel.locator('[data-start]').click();
+  await panel.locator('[data-send]:enabled').waitFor();
+  const opened = page.waitForEvent('popup');
+  await panel.locator('[data-send]').click();
+  const receiver = await opened;
+  await receiver.getByText(/太鼓番.*一致しません/).waitFor();
+  await panel.getByText(/送信できませんでした.*一致しません/).waitFor();
+  assert.equal(await panel.locator('[data-download]').isDisabled(),false);
+ }, path => {
+  assert.ok(path.startsWith('/api/account/bindings'));
+  return {currentBinding:{id:1,taikoId:other,source:'hiroba'}};
+ }, 'ja-JP');
 });

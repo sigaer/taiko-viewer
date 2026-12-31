@@ -1,3 +1,6 @@
+import { getSongCatalog } from "../content/songs";
+import { chartCollection, courseNumber } from "../content/regionCharts";
+import { isArcadeRegion } from "../../../utils/arcadeRegion.ts";
 import { publicDataset } from "../../infrastructure/da2/publication-catalog.ts";
 import { normalizeViewerLocale } from "~/server/utils/locale";
 import { translateServerMessage } from "~/server/utils/server-messages";
@@ -32,7 +35,7 @@ export type NoteCountResult = {
   truncated: boolean;
 };
 
-export const queryNoteCount = async (count: number, locale = "zh"): Promise<NoteCountResult> => {
+export const queryNoteCount = async (count: number, locale = "zh", region?: unknown): Promise<NoteCountResult> => {
   const normalizedLocale = normalizeViewerLocale(locale);
   if (!Number.isFinite(count) || count < 0) {
     throw createError({
@@ -42,6 +45,8 @@ export const queryNoteCount = async (count: number, locale = "zh"): Promise<Note
   }
 
   const data = await loadNoteCountData();
+  const regional = isArcadeRegion(region);
+  const charts = regional || normalizedLocale === "ja" ? chartCollection(await getSongCatalog(), region) : null;
   const hits: Array<{ title: string; course: string }> = [];
 
   for (const [title, courses] of Object.entries(data)) {
@@ -53,12 +58,15 @@ export const queryNoteCount = async (count: number, locale = "zh"): Promise<Note
         continue;
       }
       if (Number(value) === count) {
-        hits.push({ title, course });
+        const song = charts?.byTitle([title], courseNumber(courseKey));
+        if (regional && !song) continue;
+        const name = normalizedLocale === "ja" ? song?.song_name_jp || title : song?.song_name || title;
+        hits.push({ title: name, course });
       }
     }
   }
 
-  hits.sort((a, b) => a.title.localeCompare(b.title) || a.course.localeCompare(b.course));
+  hits.sort((a, b) => a.title.localeCompare(b.title, normalizedLocale) || a.course.localeCompare(b.course));
 
   if (!hits.length) {
     return { total: 0, items: [], truncated: false };

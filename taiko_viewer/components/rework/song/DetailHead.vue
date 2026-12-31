@@ -4,6 +4,7 @@
 // actions on the right (`actions` slot; stacked under the text from 768 to 1099 px, in the phone dock below). Only
 // catalog fields.
 import type { SongCatalogItem } from "~/types/content";
+import { isArcadeRegion, regionalStatus } from "~/utils/arcadeRegion";
 import { formatOpenDay, genreKey, shelfOf, songNames } from "~/utils/rework/catalog";
 
 const props = defineProps<{ song: SongCatalogItem }>();
@@ -17,6 +18,11 @@ const titleParts = computed(() => {
 const genre = computed(() => genreKey(props.song.type));
 const genreLabel = computed(() => (genre.value ? t(`rework.library.genre.${genre.value}`) : String(props.song.type || "")));
 const shelf = computed(() => shelfOf(props.song.shelf_status));
+const route = useRoute();
+const { region } = useViewerRegion();
+const market = computed(() => isArcadeRegion(route.query.region) ? route.query.region : region.value);
+const overseas = computed(() => market.value === "cn" ? "jp" : market.value);
+const status = computed(() => regionalStatus(props.song, overseas.value));
 const cn = computed(() => props.song.arcade_availability?.cn);
 const cnStatus = computed(() => {
   const proof = cn.value;
@@ -42,15 +48,18 @@ const openDay = computed(() => formatOpenDay(props.song.open_day) || "—");
       </template>
       <template #eyebrow>
         <span v-if="genreLabel" class="chip genre"><i v-if="genre" class="dot" :class="`g-${genre}`" aria-hidden="true" />{{ genreLabel }}</span>
-        <span v-if="cn" class="chip tag" :class="`is-${shelf}`">{{ t(`rework.songDetail.cn.${cnStatus}`) }}</span>
-        <span v-else class="chip tag" :class="`is-${shelf}`">{{ t(`rework.library.shelf.${shelf}`) }}</span>
+        <span v-if="cn" class="chip tag" :class="cnStatus === 'available' ? 'is-available' : 'is-removed'">{{ t(`rework.songDetail.cn.${cnStatus}`) }}</span>
+        <span v-else-if="market === 'cn' || shelf === 'other'" class="chip tag" :class="`is-${shelf}`">{{ t(`rework.library.shelf.${shelf}`) }}</span>
+        <span v-if="song.arcade_availability?.overseas && status !== 'other'" class="chip tag" :class="status === 'candidate' ? 'is-available' : 'is-removed'">
+          {{ t(`arcade.names.${overseas}`) }} · {{ t(`arcade.status.${status}`) }}
+        </span>
       </template>
       <template #title>{{ titleParts.name }}<wbr v-if="titleParts.suffix" /><span v-if="titleParts.suffix" class="title-suffix">{{ titleParts.suffix }}</span></template>
       <p v-if="names.subtitle" class="other-name" :lang="names.subtitleLang">{{ names.subtitle }}</p>
       <dl class="facts">
         <div><dt>{{ t("rework.songDetail.facts.artists") }}</dt><dd>{{ artists }}</dd></div>
         <div><dt>BPM</dt><dd class="num">{{ song.bpm || "—" }}</dd></div>
-        <div><dt>{{ t("rework.songDetail.facts.openDay") }}</dt><dd class="num">{{ openDay }}</dd></div>
+        <div><dt>{{ t(market === "cn" ? "rework.songDetail.facts.openDay" : "arcade.cnDate") }}</dt><dd class="num">{{ openDay }}</dd></div>
         <div><dt>ID</dt><dd class="num">{{ song.id }}</dd></div>
         <div v-if="checkedAt && cn?.status !== 'not_applicable'">
           <dt>Wahlap</dt>

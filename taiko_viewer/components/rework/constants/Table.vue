@@ -257,7 +257,7 @@ const view = computed(() => {
                 <tr v-for="row in items" :key="getRowKey(row)" :class="{ 'is-sel': isSelected(row), 'is-implicit': !selectedKey }">
                   <td class="c-song">
                     <button type="button" class="row-btn" :aria-pressed="Boolean(selectedKey) && isSelected(row)" :aria-label="rowLabel(row)" @click="pick(row)">
-                      <DsSongCell :song-id="row.id" :title="row.songName" title-lang="zh-CN" cover-size="sm" />
+                      <DsSongCell :song-id="row.id" :title="row.songName" :title-lang="locale === 'ja' ? 'ja' : 'zh-CN'" cover-size="sm" />
                     </button>
                     <small v-if="row.matchedAlias" class="ct-alias">{{ t("rework.aliasMatch") }} · <span>{{ row.matchedAlias }}</span></small>
                   </td>

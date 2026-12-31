@@ -3,10 +3,14 @@ import StoryPlayer from "~/components/account/version-summary/StoryPlayer.vue";
 import AnnualScene from "~/components/account/version-summary/AnnualScene.vue";
 import { normalizeAnnualSummary } from "~/utils/annualSummary";
 import type { AnnualSummaryV4 } from "~/types/account-version-summary";
-defineI18nRoute(false); definePageMeta({ layout: "story", middleware: "admin-auth", mobileNav: false });
+const adminText = useAdminText();
+
+const localePath = useLocalePath();
+
+definePageMeta({ layout: "story", middleware: "admin-auth", mobileNav: false });
 const route = useRoute(); const apiFetch = useAdminApiFetch(); const started = ref(false); const { t, locale } = useI18n();
 const summaryId = String(route.params.summaryId || "");
-const backToAdmin = () => navigateTo('/admin/taiko/annual-summaries');
+const backToAdmin = () => navigateTo(localePath('/admin/taiko/annual-summaries'));
 const { data, error, refresh, pending } = await useAsyncData(`admin-annual-${summaryId}`, () => apiFetch<{summary:AnnualSummaryV4}>(`/api/admin/annual-summaries/${encodeURIComponent(summaryId)}`));
 const summary = computed(() => data.value?.summary ? normalizeAnnualSummary(data.value.summary, locale.value === "ja" ? "ja" : "zh", (key, params) => t(key, params || {})) : null);
 const loadErrorText = computed(() => {
@@ -21,12 +25,12 @@ const retry = async () => { started.value = false; await refresh(); };
     <div class="admin-annual-view__state" role="status">
       <p class="admin-annual-view__message">{{ loadErrorText }}</p>
       <div class="admin-annual-view__actions">
-        <button type="button" :disabled="pending" @click="retry">{{ pending ? '加载中…' : '重新加载' }}</button>
-        <button type="button" @click="backToAdmin">返回管理</button>
+        <button type="button" :disabled="pending" @click="retry">{{ pending ? adminText('加载中…') : adminText('重新加载') }}</button>
+        <button type="button" @click="backToAdmin">{{ adminText('返回管理') }}</button>
       </div>
     </div>
   </AnnualScene>
-  <button v-if="summary" class="admin-annual-view__back" type="button" @click="backToAdmin">返回管理</button>
+  <button v-if="summary" class="admin-annual-view__back" type="button" @click="backToAdmin">{{ adminText('返回管理') }}</button>
 </template>
 <style scoped>
 .admin-annual-view{min-height:100dvh;background:#07111e;color:#fff}

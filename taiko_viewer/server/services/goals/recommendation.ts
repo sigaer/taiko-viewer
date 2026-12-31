@@ -1,3 +1,4 @@
+import { accountRegion, regionalSong, type ArcadeRegion } from '../../../utils/arcadeRegion.ts';
 import { growthModel } from '../../infrastructure/da2/catalog.ts';
 import { chartLocked, type GoalConnection, type PlayerDb } from './store.ts';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -13,7 +14,7 @@ import { goalBaseline, goalChartAvailable, goalOptions } from '../../../utils/pl
 // Short-lived intent, not a cache or a credential. A restart requires a fresh
 // recommendation. The owner, binding, source, inputs and ordered position are signed.
 const key = randomBytes(32);
-type Receipt = { userId: number; profileId: string; account: string; source: string; songId: number; difficultyType: number; basis: string; rank: number; revision: string; inputs: string; generatedAt: string; expires: number };
+type Receipt = { region?: ArcadeRegion; userId: number; profileId: string; account: string; source: string; songId: number; difficultyType: number; basis: string; rank: number; revision: string; inputs: string; generatedAt: string; expires: number };
 export const recommendationInputRevision = async (catalog: unknown, modelRevision?: string) => {
   const hash = createHash('sha256').update(JSON.stringify(catalog)).update(modelRevision || await getGrowthModelRevision());
   const registered=await growthModel();
@@ -40,13 +41,14 @@ export async function validateRecommendation(userId: number, binding: {id:number
   if (receipt.userId !== userId || receipt.profileId !== String(binding.id) || receipt.account !== binding.taiko_id || receipt.source !== binding.source) throw createError({statusCode:409,statusMessage:'profile-changed'});
   const [snapshot, catalog] = await Promise.all([readGoalSnapshot(binding.taiko_id, true), getSongCatalog()]);
   if (receipt.revision !== snapshot.revision || receipt.inputs !== await recommendationInputRevision(catalog, modelRevision)) throw createError({statusCode:409,statusMessage:'recommendation-changed'});
-  const song = catalog.find(s => Number(s.id) === receipt.songId);
+  const raw = catalog.find(s => Number(s.id) === receipt.songId);
+  const song = raw && regionalSong(raw, accountRegion(binding.source, receipt.region));
   const lockedChart = await chartLocked(connection,binding.taiko_id,receipt.songId,receipt.difficultyType);
   const baseline = goalBaseline(snapshot.current.songs?.find(r => Number(r.song_no) === receipt.songId && Number(r.level) === receipt.difficultyType), snapshot.revision, snapshot.capturedAt, snapshot.provenance ? 'complete' : 'unknown');
   baseline.provenance = lockedChart ? null : snapshot.provenance;
   // The current evaluator needs a present baseline record for causal evidence.
   // Unplayed recommendations remain browsable without promising an unfinishable goal.
-  const options = baseline.provenance && baseline.recordPresent ? goalOptions(baseline, binding.source, goalChartAvailable(song,receipt.difficultyType)) : [];
+  const options = baseline.provenance && baseline.recordPresent ? goalOptions(baseline, binding.source, goalChartAvailable(song,receipt.difficultyType,binding.source,receipt.region)) : [];
   return {receipt, baseline, options, song};
 }
 export const previewRecommendationGoal = (userId: number, token: unknown) => withPersonalScoreRead(userId, async binding => {

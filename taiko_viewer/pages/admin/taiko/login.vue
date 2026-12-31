@@ -3,7 +3,10 @@ import { computed, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
 import type { AdminAuthPayload } from '~/types/admin';
 
-defineI18nRoute(false);
+const { locale } = useI18n();
+const adminText = useAdminText();
+
+const localePath = useLocalePath();
 
 definePageMeta({
   layout: false,
@@ -11,7 +14,8 @@ definePageMeta({
 });
 
 useHead({
-  title: "Taiko Admin 登录",
+  htmlAttrs: { lang: () => locale.value === "ja" ? "ja" : "zh-CN" },
+  title: () => adminText('Taiko Admin 登录'),
   meta: [{ name: "robots", content: "noindex,nofollow" }]
 });
 
@@ -24,12 +28,12 @@ const form = reactive({
 });
 
 const copy = computed(() => ({
-  heading: "Taiko 管理后台",
-  intro: "使用已授权的 taiko 管理账号登录后台。",
-  username: "管理员账号",
-  password: "密码",
-  submit: "登录后台",
-  hint: "仅授权人员可访问。"
+  heading: adminText('Taiko 管理后台'),
+  intro: adminText('使用已授权的 taiko 管理账号登录后台。'),
+  username: adminText('管理员账号'),
+  password: adminText('密码'),
+  submit: adminText('登录后台'),
+  hint: adminText('仅授权人员可访问。')
 }));
 
 const submit = async () => {
@@ -41,11 +45,11 @@ const submit = async () => {
       retry: 0,
       body: form
     });
-    if (!acceptAdminAuthPayload(payload)) throw new Error('管理员身份确认失败，请重试');
-    ElMessage.success("管理员登录成功");
-    await navigateTo("/admin/taiko/dashboard");
+    if (!acceptAdminAuthPayload(payload)) throw new Error(adminText('管理员身份确认失败，请重试'));
+    ElMessage.success(adminText('管理员登录成功'));
+    await navigateTo(localePath("/admin/taiko/dashboard"));
   } catch (error: any) {
-    ElMessage.error(error?.data?.statusMessage || error?.message || "登录失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('登录失败'));
   } finally {
     submitting.value = false;
   }
@@ -61,7 +65,7 @@ const submit = async () => {
 
     <el-card class="admin-login-card">
       <div class="admin-login-card__head">
-        <h2>{{ copy.heading }}</h2>
+        <div class="login-heading"><h2>{{ copy.heading }}</h2><ReworkLanguageLink /></div>
         <p>{{ copy.hint }}</p>
       </div>
       <el-form label-position="top" @submit.prevent="submit">
@@ -80,6 +84,7 @@ const submit = async () => {
 </template>
 
 <style scoped>
+.login-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .admin-login-page {
   min-height: 100vh;
   display: grid;

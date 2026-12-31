@@ -24,6 +24,7 @@ const leafSrc = computed(() => props.index % 2 === 0 ? "/monthly/leaf_1_11.png" 
 const handleCoverError = () => {
   coverFailed.value = true;
 };
+const { t } = useI18n();
 </script>
 
 <template>
@@ -45,14 +46,14 @@ const handleCoverError = () => {
           v-if="!coverFailed"
           class="monthly-leaf-item__cover-image"
           :src="item.song.coverUrl"
-          :alt="`${item.song.name} 封面`"
+          :alt="t('annualSummary.common.namedCover', { title: item.song.name })"
           width="40"
           height="40"
           loading="lazy"
           decoding="async"
           @error="handleCoverError"
         >
-        <AnnualArtworkFallback v-else class="monthly-leaf-item__cover-fallback" :label="`${item.song.name} 封面`" />
+        <AnnualArtworkFallback v-else class="monthly-leaf-item__cover-fallback" :label="t('annualSummary.common.namedCover', { title: item.song.name })" />
       </div>
     </div>
 

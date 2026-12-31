@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SongCatalogItem, SongCatalogPagePayload } from "~/types/content";
-import { catalogLocation, searchAllState, songSearchRequest, songTitle } from "~/utils/rework/catalog";
+import { catalogLocation, songDetailLocation, searchAllState, songSearchRequest, songTitle } from "~/utils/rework/catalog";
 import { COMMON_FEATURES, FEATURES } from "~/utils/rework/navigation";
 import { searchSelection } from "~/utils/rework/search";
 import { constantQueryVocabulary, constantRangeText, constantsLocation, parseConstantQuery } from "~/utils/rework/constantQuery";
@@ -8,6 +8,7 @@ const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ close: [navigate?: string] }>();
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
+const region = useSearchRegion();
 const api = useViewerApiFetch();
 const dialog = ref<HTMLDialogElement>();
 const input = ref<HTMLInputElement>();
@@ -29,6 +30,7 @@ const normalize = (value: string) =>
 const actions = computed(() => {
   const q = normalize(query.value);
   return (q ? FEATURES : COMMON_FEATURES)
+    .filter((x) => !q || [t(x.labelKey), ...(x.aliases ?? [])].some(term => normalize(term).includes(q)))
     .map((x) => ({
       id: "page-" + x.key,
       label: t(x.labelKey),
@@ -37,8 +39,7 @@ const actions = computed(() => {
       icon: x.icon,
       group: x.groupKey ? t(x.groupKey) : t("rework.page"),
       song: null,
-    }))
-    .filter((x) => !q || normalize(x.label).includes(q));
+    }));
 });
 // A range query ("定数 10-10.5", "手速 11+", "体力 <8") adds one row that opens the constants table filtered.
 const rangeVocabulary = computed(() => constantQueryVocabulary((key) => t(key)));
@@ -66,7 +67,7 @@ const viewAll = computed(() =>
         {
           id: "all-results",
           label: t("rework.viewAll", { count: total.value }),
-          to: catalogLocation(searchAllState(query.value.trim()), localePath),
+          to: catalogLocation(searchAllState(query.value.trim(), region.value), localePath),
           kind: "all",
           icon: "songs",
           group: "",
@@ -80,10 +81,12 @@ const results = computed(() => [
   ...shownSongs.value.map((song) => ({
     id: "song-" + song.id,
     label: songTitle(song, locale.value),
-    to: localePath("/songs/" + song.id),
+    to: localePath(songDetailLocation(Number(song.id), "all", region.value)),
     kind: "song",
     icon: "music",
-    group: t("rework.song"),
+    group: song.region_status
+      ? [t(`arcade.names.${region.value}`), t(`arcade.status.${song.region_status}`)].join(" · ")
+      : t("rework.song"),
     song,
   })),
   ...actions.value,
@@ -109,7 +112,7 @@ function search() {
     controller = new AbortController();
     try {
       const payload = await api<SongCatalogPagePayload>("/api/content/songs", {
-        query: songSearchRequest(query.value.trim()),
+        query: songSearchRequest(query.value.trim(), region.value),
         signal: controller.signal,
         timeout: 8000,
       });
@@ -126,7 +129,7 @@ function search() {
     }
   }, 160);
 }
-watch([query, locale], search);
+watch([query, locale, region], search);
 function sizeViewport() {
   const v = window.visualViewport;
   viewport.value = v

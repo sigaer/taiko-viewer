@@ -1,3 +1,4 @@
+import type { Presentation } from "../../internal/account/presentation.ts";
 import { createError } from "h3";
 import type { LegacyScorePayload } from "../../domain/score-read-contract";
 import type { rankRandomPlays } from "./randomV2Calculation";
@@ -30,7 +31,7 @@ function encodeCard(play: Ranking["winners"][number]) {
 }
 
 let rendering = false;
-export async function renderRandomB20(ranking: Ranking, profile: LegacyScorePayload["profile"], capturedAt: string, sourceId: string) {
+export async function renderRandomB20(ranking: Ranking, profile: LegacyScorePayload["profile"], capturedAt: string, sourceId: string, view?: Presentation) {
   if (rendering) throw createError({ statusCode: 503, statusMessage: "B20 renderer busy" });
   rendering = true;
   try {
@@ -42,7 +43,7 @@ export async function renderRandomB20(ranking: Ranking, profile: LegacyScorePayl
       String(ranking.winners.length),
       ...ranking.winners.map(encodeCard),
       ...ranking.originalTop.map(p => JSON.stringify([p.songId, p.level, p.rating]))
-    ]);
+    ], undefined, view);
   } finally {
     rendering = false;
   }

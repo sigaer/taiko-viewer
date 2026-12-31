@@ -1,12 +1,19 @@
+import { getSongCatalog } from "../content/songs";
+import { chartCollection, courseNumber } from "../content/regionCharts";
+import { isArcadeRegion } from "../../../utils/arcadeRegion.ts";
 import { publicDataset } from "../../infrastructure/da2/publication-catalog.ts";
 import { normalizeViewerLocale } from "~/server/utils/locale";
 import { translateServerMessage } from "~/server/utils/server-messages";
 
 const BPM_RE = /^\d+(?:-\d+)?$/;
 const PATTERN_RE = /^[ox]+$/i;
-const LEVEL_RE = /^[鬼松竹梅]\d+$/;
+const LEVEL_RE = /^[鬼裏松竹梅](?:[1-9]|10)$/;
+const COURSE_ALIASES: Record<string, string> = {
+  かんたん: "梅", ふつう: "竹", むずかしい: "松", おに: "鬼", 裏譜面: "裏", 里: "裏"
+};
 
 const LEVEL_MAP: Record<string, string> = {
+  裏: "dit",
   松: "ard",
   竹: "mal",
   梅: "asy"
@@ -38,7 +45,7 @@ type PatternData = {
   by_bpm: Record<string, string[]>;
   by_level: Record<string, string[]>;
   by_tag: Record<string, string[]>;
-  song_meta: Record<string, { song_name?: string; song_name_jp?: string }>;
+  song_meta: Record<string, { id?: number; song_name?: string; song_name_jp?: string }>;
 };
 
 export type ChartConfigResult = {
@@ -51,7 +58,9 @@ const loadPatternData = async (): Promise<PatternData> => {
 };
 
 export const parseChartConfigQuery = (commandText: string): ParsedQuery | null => {
-  const argsText = commandText.replace(/^查配置\s*/i, "").trim();
+  const argsText = commandText.normalize("NFKC").replace(/^(?:查配置|配置検索)\s*/i, "").trim()
+    .replace(/(かんたん|ふつう|むずかしい|おに|裏譜面|里|[鬼裏松竹梅])\s*[★☆]?\s*(?=\d)/gu,
+      (_, name: string) => COURSE_ALIASES[name] ?? name);
   if (!argsText) {
     return null;
   }
@@ -133,11 +142,8 @@ const collectBpmIds = (byBpm: Record<string, string[]>, bpmRange: [number, numbe
     return new Set<string>();
   }
   const ids = new Set<string>();
-  for (let bpm = bpmRange[0]; bpm <= bpmRange[1]; bpm += 1) {
-    const list = byBpm[String(bpm)];
-    if (list) {
-      list.forEach((id) => ids.add(id));
-    }
+  for (const [bpm, list] of Object.entries(byBpm)) {
+    if (Number(bpm) >= bpmRange[0] && Number(bpm) <= bpmRange[1]) list.forEach(id => ids.add(id));
   }
   return ids;
 };
@@ -158,9 +164,9 @@ const collectLevelIds = (byLevel: Record<string, string[]>, level?: string) => {
   return new Set(targetDiff.filter((id) => id.slice(-3) === suffix));
 };
 
-const resolveSongName = (songMeta: PatternData["song_meta"], title: string) => {
+const resolveSongName = (songMeta: PatternData["song_meta"], title: string, locale: string) => {
   const meta = songMeta[title] || {};
-  return meta.song_name || meta.song_name_jp || title;
+  return locale === "ja" ? meta.song_name_jp || title : meta.song_name || meta.song_name_jp || title;
 };
 
 const sampleItems = <T>(items: T[], limit = 10) => {
@@ -178,10 +184,10 @@ const sampleItems = <T>(items: T[], limit = 10) => {
 const formatItems = (ids: string[], songMeta: PatternData["song_meta"], locale: string) =>
   ids.map((songId) => {
     const [title, course] = songId.split("||", 2);
-    return `${resolveSongName(songMeta, title)} ${LETTER_MAP[locale]?.[course] || LETTER_MAP.zh[course] || course}`;
+    return `${resolveSongName(songMeta, title, locale)} ${LETTER_MAP[locale]?.[course] || LETTER_MAP.zh[course] || course}`;
   });
 
-export const queryChartConfig = async (queryText: string, locale = "zh"): Promise<ChartConfigResult> => {
+export const queryChartConfig = async (queryText: string, locale = "zh", region?: unknown): Promise<ChartConfigResult> => {
   const normalizedLocale = normalizeViewerLocale(locale);
   const parsed = parseChartConfigQuery(queryText.trim());
   if (!parsed) {
@@ -198,18 +204,34 @@ export const queryChartConfig = async (queryText: string, locale = "zh"): Promis
 
   const patternData = await loadPatternData();
   const { by_bpm: byBpm, by_level: byLevel, by_tag: byTag, song_meta: songMeta } = patternData;
-  const bpmRange = parseBpmRange(
-    parsed.mode === "pattern" ? parsed.bpmStr : parsed.bpmStr
-  );
+  const bpmRange = parseBpmRange(parsed.bpmStr);
+  const charts = isArcadeRegion(region) ? chartCollection(await getSongCatalog(), region) : null;
+  const regionalMatch = (id: string, level?: string) => {
+    if (!charts) return true;
+    const [title, course] = id.split("||", 2);
+    if (!course) return false;
+    const difficulty = courseNumber(course);
+    const meta = songMeta[title];
+    const song = meta?.id ? charts.byId.get(Number(meta.id)) : charts.byTitle([title, meta?.song_name, meta?.song_name_jp], difficulty);
+    const star = charts.star(song, difficulty);
+    if (!level) return star > 0;
+    return star === Number(level.slice(1)) && (level[0] === "鬼" ? difficulty >= 4 : course.endsWith(LEVEL_MAP[level[0]]));
+  };
+  const match = (ids: Set<string>, level?: string) => {
+    if (charts) return new Set([...ids].filter(id => regionalMatch(id, level)));
+    if (!level) return ids;
+    const pool = collectLevelIds(byLevel, level);
+    return new Set([...ids].filter(id => pool.has(id)));
+  };
 
   if (parsed.mode === "bpm_only") {
-    const bpmIds = collectBpmIds(byBpm, bpmRange);
+    const bpmIds = match(collectBpmIds(byBpm, bpmRange));
     if (!bpmIds.size) {
       return {
         lines: [translateServerMessage(normalizedLocale, "toolsApi.chartConfig.noBpmMatch", undefined, "未找到满足该 BPM 条件的歌曲。")]
       };
     }
-    const songNames = [...new Set([...bpmIds].map((id) => resolveSongName(songMeta, id.split("||", 1)[0])))].sort();
+    const songNames = [...new Set([...bpmIds].map((id) => resolveSongName(songMeta, id.split("||", 1)[0], normalizedLocale)))].sort();
     const songShow = sampleItems(songNames, 10);
     const lines = [
       translateServerMessage(normalizedLocale, "toolsApi.chartConfig.songMatches", undefined, "为您找到以下歌曲："),
@@ -223,7 +245,7 @@ export const queryChartConfig = async (queryText: string, locale = "zh"): Promis
   }
 
   if (parsed.mode === "bpm_level_only") {
-    const matchedIds = [...collectBpmIds(byBpm, bpmRange)].filter((id) => collectLevelIds(byLevel, parsed.level).has(id));
+    const matchedIds = [...match(collectBpmIds(byBpm, bpmRange), parsed.level)];
     if (!matchedIds.length) {
       return {
         lines: [
@@ -286,11 +308,7 @@ export const queryChartConfig = async (queryText: string, locale = "zh"): Promis
       const bpmIds = collectBpmIds(byBpm, bpmRange);
       filtered = new Set([...filtered].filter((id) => bpmIds.has(id)));
     }
-    if (parsed.level) {
-      const levelIds = collectLevelIds(byLevel, parsed.level);
-      filtered = new Set([...filtered].filter((id) => levelIds.has(id)));
-    }
-    return [...filtered];
+    return [...match(filtered, parsed.level)];
   };
 
   const exactRes = applyFilters(exactSet);

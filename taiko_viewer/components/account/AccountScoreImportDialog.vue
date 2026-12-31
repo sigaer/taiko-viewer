@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hirobaMessage } from '~/utils/hirobaMessages';
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { parseHirobaBrowserExport, HIROBA_EXPORT_MAX_BYTES } from '~/utils/hirobaBrowserExport';
@@ -19,7 +20,7 @@ const copy = computed(() => locale.value === "ja" ? {
   paste: "JSON データ", choose: "ファイルを選択", hint: "Hiroba / songscore.json（JSON）", count: "件の有効な記録",
   invalid: "JSON を確認してください", empty: "有効な scoreInfo がありません", cancel: "キャンセル", submit: "インポート",
   success: "成績をインポートしました", added: "追加", changed: "更新", same: "変更なし", skipped: "無効", duplicates: "重複", failed: "インポートに失敗しました"
-  , install: "Hiroba エクスポートスクリプトをインストール", tutorial: "スマートフォンの設定・使い方", guide: "Hiroba で成績を読み込み「发送并导入」を押すと、直接インポートできます。JSON ファイルも選択できます。",
+  , install: "Hiroba エクスポートスクリプトをインストール", tutorial: "スマートフォンの設定・使い方", guide: "Hiroba で成績を読み込み「送信して取り込む」を押すと、直接インポートできます。JSON ファイルも選択できます。",
   browserHint: "自己ベストと累計回数をマージします。ロック済みの譜面は保持し、新たなロックは設定しません。", locked: "ロック保持",
   tooLarge: "ファイルは 10 MiB 以下にしてください", readFailed: "ファイルを読み込めませんでした", wrongTarget: "ファイルと現在の Hiroba アカウントが一致しません", emptyBrowser: "プレイ済みの譜面はありません。既存の成績は保持されます。"
 } : {
@@ -45,7 +46,7 @@ const parsed = computed<{ value: any; count: number; error?: string; browser?: R
     const root = value?.data && typeof value.data === "object" ? value.data : value;
     const rows = Array.isArray(root?.scoreInfo) ? root.scoreInfo : Array.isArray(root?.songs) ? root.songs : Array.isArray(value) ? value : [];
     return { value, browser, count: rows.filter((item: any) => Number.isInteger(Number(item?.song_no ?? item?.songNo)) && Number(item?.level) >= 1 && Number(item?.level) <= 5).length };
-  } catch (error) { return { value: null, count: 0, error: locale.value === 'ja' ? copy.value.invalid : (error as Error).message }; }
+  } catch (error) { return { value: null, count: 0, error: hirobaMessage((error as Error).message, locale.value, copy.value.invalid) }; }
 });
 
 watch(() => props.modelValue, (open) => { if (open) { text.value = ""; fileError.value = ''; importing.value = false; } });

@@ -106,7 +106,7 @@ test('recommendation reasons: fit from the API deviation, the strict band, progr
 });
 
 test('the 成绩 tabs list every page of the group at its current address', async () => {
-  assert.deepEqual(PLAY_TABS.map((t) => t.to), ['/account/songs', '/tools/b30', '/tools/trend', '/tools/progress', '/tools/recommend']);
+  assert.deepEqual(PLAY_TABS.map((t) => t.to), ['/account/songs', '/docs/hiroba-import', '/tools/b30', '/tools/trend', '/tools/progress', '/tools/recommend']);
   for (const tab of PLAY_TABS) {
     assert.equal(activeDestination(tab.to), 'scores', tab.to);
     assert.equal(activeDestination('/ja' + tab.to), 'scores');
@@ -118,7 +118,7 @@ test('the 成绩 tabs list every page of the group at its current address', asyn
   assert.match(shell, /scores: \[\.\.\.SCORES_TABS\]/);
   for (const lang of ['zh', 'ja']) {
     const m = await locale(lang);
-    for (const tab of PLAY_TABS) assert.equal(typeof m.rework[tab.key], 'string', `${lang} rework.${tab.key}`);
+    for (const tab of PLAY_TABS) assert.equal(typeof get(m, tab.labelKey), 'string', `${lang} rework.${tab.key}`);
     assert.equal(m.rework.b30, get(m, 'tools.b30'), 'tab name = page title');
     assert.equal(m.rework.trend, get(m, 'tools.trend'));
     assert.equal(m.rework.progress, get(m, 'tools.progress'));
@@ -280,8 +280,8 @@ test('slice C: the 成长 tabs are the two growth pages, named like their own <h
 
 test('slice C: the guest search uses the global search contract and the same "view all" into the library', async () => {
   const source = await read('components/rework/today/SongSearch.vue');
-  assert.match(source, /songSearchRequest\(keyword\)/);
-  assert.match(source, /catalogLocation\(searchAllState\(q\), localePath\)/);
+  assert.match(source, /songSearchRequest\(keyword, region\.value\)/);
+  assert.match(source, /catalogLocation\(searchAllState\(q, region\.value\), localePath\)/);
   assert.doesNotMatch(source, /shelfStatus|pageSize/, 'no second query semantics');
   assert.deepEqual(songSearchRequest('天狗'), { view: 'list', page: 1, pageSize: 8, keyword: '天狗', sort: 'catalog' });
   assert.deepEqual(catalogLocation(searchAllState('天狗')), { path: '/songs', query: { q: '天狗', shelf: 'all' } });
@@ -322,7 +322,7 @@ test('slice C: charts draw only values the APIs return', async () => {
   assert.match(hero, /props\.rating\.toFixed\(2\)/);
   assert.doesNotMatch(hero, /<svg|<DsCharts|sourceGeneratedAt|observedAt/, 'no change figure, sparkline or last-sync time the overview does not return');
   const surface = await read('components/home/PlayerGrowthSurface.vue');
-  assert.match(surface, /<ReworkTodayHero :rating="pending \|\| failed \? null : overview\.playerState\.overallRating" \/>/);
+  assert.match(surface, /<ReworkTodayHero :rating="failed \? null : player\.overallRating" \/>/);
   const value = await read('components/rework/today/AccountValue.vue');
   assert.doesNotMatch(value, /12,840|--bar/, 'no invented Rating card on the guest home');
   for (const path of ['components/rework/today/Board.vue', 'components/rework/weekly/Hero.vue']) assert.doesNotMatch(await read(path), /<DsLane|ReworkLane/, path + ': no lane without per-day data');

@@ -64,7 +64,7 @@ const highlightKey = computed(() => {
 });
 const keywordTitle = computed(() => cleanText(
   profileKeyword.value?.title,
-  cleanText(props.summary.finalTitle.title, "鼓面关键词")
+  cleanText(props.summary.finalTitle.title, t("annualSummary.common.keywordTitle"))
 ));
 const dimensionLabel = computed(() => cleanText(
   profileKeyword.value?.dimensionLabel,

@@ -1,3 +1,5 @@
+import { playerPresentation, type Presentation } from "../../internal/account/presentation.ts";
+import { getIndexedSongCatalog } from "../content/songs";
 import { createError } from "h3";
 import { getCurrentBindingRow } from "~/server/internal/account/shared";
 import { captureBindingIdentity, assertBindingIdentity } from "../../internal/account/binding-identity.ts";
@@ -31,24 +33,31 @@ export const getPersonalRatingSummary = (userId: number): Promise<PlayerRatingIn
   return { ...payload, current: payload.overallRating, scoreCount: payload.sampleCount };
 });
 
-export const getPersonalRecommendations = (userId: number): Promise<PersonalRecommendationPayload> => withPersonalScoreRead(userId, async binding => {
-  const payload = (await runPythonJson(["ordinary", binding.taiko_id, "--basis", "rating", "--limit", "3"])) as OrdinaryRecommendationsPayload;
+async function localTitles<T extends { songId: number; title: string }>(items: T[], preferences?: Presentation) {
+  if (preferences?.locale !== "ja" || !items.length) return items;
+  const { map } = await getIndexedSongCatalog();
+  return items.map(item => ({ ...item, title: map.get(item.songId)?.song_name_jp || item.title }));
+}
+
+export const getPersonalRecommendations = (userId: number, preferences?: Presentation): Promise<PersonalRecommendationPayload> => withPersonalScoreRead(userId, async binding => {
+  const payload = (await runPythonJson(["ordinary", binding.taiko_id, "--basis", "rating", "--limit", "3"], playerPresentation(binding.source, preferences))) as OrdinaryRecommendationsPayload;
   return {
     ...payload,
-    items: payload.items.map((item) => ({ ...item, song_id: item.songId, is_unplayed: item.isUnplayed }))
+    items: (await localTitles(payload.items, preferences)).map((item) => ({ ...item, song_id: item.songId, is_unplayed: item.isUnplayed }))
   };
 });
 
-export const getPersonalDimensionRecommendations = (userId: number, dimension: string): Promise<PersonalRecommendationPayload> => withPersonalScoreRead(userId, async binding => {
-  const payload = (await runPythonJson(["ordinary", binding.taiko_id, "--basis", dimension, "--limit", "3"])) as OrdinaryRecommendationsPayload;
+export const getPersonalDimensionRecommendations = (userId: number, dimension: string, preferences?: Presentation): Promise<PersonalRecommendationPayload> => withPersonalScoreRead(userId, async binding => {
+  const payload = (await runPythonJson(["ordinary", binding.taiko_id, "--basis", dimension, "--limit", "3"], playerPresentation(binding.source, preferences))) as OrdinaryRecommendationsPayload;
   return {
     ...payload,
-    items: payload.items.map((item) => ({ ...item, song_id: item.songId, is_unplayed: item.isUnplayed }))
+    items: (await localTitles(payload.items, preferences)).map((item) => ({ ...item, song_id: item.songId, is_unplayed: item.isUnplayed }))
   };
 });
 
-export const getTargetRecommendations = (userId: number, target: TargetRecommendationKey, star?: string): Promise<TargetRecommendationsPayload> => withPersonalScoreRead(userId, async binding => {
+export const getTargetRecommendations = (userId: number, target: TargetRecommendationKey, star?: string, preferences?: Presentation): Promise<TargetRecommendationsPayload> => withPersonalScoreRead(userId, async binding => {
   const args = ["target", binding.taiko_id, "--target", target, "--limit", "20"];
   if (star) args.push("--star", star);
-  return (await runPythonJson(args)) as TargetRecommendationsPayload;
+  const payload = await runPythonJson(args, playerPresentation(binding.source, preferences)) as TargetRecommendationsPayload;
+  return { ...payload, items: await localTitles(payload.items, preferences) };
 });

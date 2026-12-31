@@ -27,6 +27,7 @@ export type ScoreRow = {
   maxCombo: string | number;
   starLevel: string | number;
   shelfStatus: number | null;
+  regionStatus?: import("~/utils/arcadeRegion").ArcadeStatus;
   isCustom: boolean;
   isLocked: boolean;
   highScore: number;
@@ -228,7 +229,7 @@ const setLevel = (value: number | undefined) => {
                     </NuxtLink>
                     <DsSongCell v-else class="sr-nolink" :song-id="row.isCustom ? null : row.songNo" v-bind="titles(row)" cover-size="sm" />
                     <span v-if="row.shelfStatus === 1 || row.isCustom || row.isLocked" class="sr-tags">
-                      <span v-if="row.shelfStatus === 1" class="tag">{{ t("rework.scoreList.removed") }}</span>
+                      <span v-if="row.shelfStatus === 1" class="tag">{{ row.regionStatus ? t("arcade.status." + row.regionStatus) : t("rework.scoreList.removed") }}</span>
                       <span v-if="row.isCustom" class="tag">{{ t("rework.scoreList.custom") }}</span>
                       <span v-if="row.isLocked" class="tag is-lock"><ReworkIcon name="lock" />{{ t("rework.scoreList.locked") }}</span>
                     </span>
@@ -756,9 +757,12 @@ td.c-ops {
   }
   .sl :deep(.rw-head__actions) {
     flex-wrap: nowrap;
+    min-width: 0;
   }
-  .sl-act {
-    flex: 1 1 0;
+  .sl .rw-btn.sl-act {
+    flex: 1 1 auto;
+    white-space: normal;
+    gap: var(--sp-1);
     min-width: 0;
     padding: 0 var(--sp-2);
     font-size: var(--fs-13);
@@ -781,6 +785,7 @@ td.c-ops {
     white-space: nowrap;
   }
   .sl-search {
+    min-width: 0;
     flex-basis: 0;
     max-width: none;
   }
@@ -889,5 +894,14 @@ td.c-ops {
   .c-judge .is-narrow {
     display: none;
   }
+}
+@media (max-width: 440px) {
+  .sl-binding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--sp-2);
+  }
+  .sl-binding select { grid-area: 2 / 1 / 3 / -1; width: 100%; }
+  .sl-source { grid-area: 1 / 2; }
 }
 </style>

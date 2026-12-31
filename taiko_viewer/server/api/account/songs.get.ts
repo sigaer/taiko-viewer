@@ -5,6 +5,7 @@ export default defineEventHandler(async (event) => {
   const user = await requireAccountUser(event);
   const query = getQuery(event);
   return listAccountSongs(user.id, {
+    region: query.region,
     keyword: query.keyword,
     level: query.level,
     page: query.page,

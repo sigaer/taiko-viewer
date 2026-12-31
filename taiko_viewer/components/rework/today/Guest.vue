@@ -49,6 +49,7 @@ onMounted(() => {
             @click="trackViewerEvent('home_browse_songs_click', { home_state: homeState, source: 'hero' })"
           >{{ t("page.home.guest.browseSongs") }}</NuxtLink>
         </div>
+        <ReworkHirobaLink />
         <p class="tg-scope">{{ t("page.home.guest.scope") }}</p>
       </section>
       <ReworkTodayLatestSongs class="tg-latest" :songs="latestSongs" :pending="contentPending" :failed="contentFailed" />

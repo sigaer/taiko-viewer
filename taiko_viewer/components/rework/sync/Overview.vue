@@ -85,6 +85,7 @@ const noticeRole = computed(() => (props.notice?.level === "error" ? "alert" : "
       <NuxtLink v-if="blocker.link" class="rw-link" :to="localePath('/account/profile')">{{ k("toProfile") }}</NuxtLink>
     </div>
 
+    <ReworkHirobaLink v-if="binding?.source === 'hiroba'" />
     <template v-if="!binding?.isManual">
       <fieldset class="rs-over__targets" :disabled="pending || submitting">
         <legend class="rs-over__legend">{{ k("targets") }}</legend>
@@ -94,7 +95,7 @@ const noticeRole = computed(() => (props.notice?.level === "error" ? "alert" : "
           <span class="target-item__text">
             <span class="target-label">{{ target.label }}</span>
             <span v-if="binding?.source === 'hiroba'" class="target-item__desc">{{ k("hirobaTarget") }}</span>
-            <span v-else-if="target.description" class="target-item__desc">{{ target.description }}</span>
+            <span v-else class="target-item__desc">{{ k("wahlapTarget") }}</span>
           </span>
         </label>
       </fieldset>

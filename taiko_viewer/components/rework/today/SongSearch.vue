@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // Guest home song search (was components/home/GuestSongSearch.vue). Same query contract as the global search panel
 // (utils/rework/catalog songSearchRequest: every shelf, server pagination) and the same "view all" link into the
-// library (catalogLocation(searchAllState(q))). Keyboard: ↑ / ↓ move, Enter opens the active (or first) option,
+// library (catalogLocation(searchAllState(q, region.value))). Keyboard: ↑ / ↓ move, Enter opens the active (or first) option,
 // Esc closes. Analytics events unchanged.
 import type { SongCatalogItem, SongCatalogPagePayload } from "~/types/content";
-import { catalogLocation, searchAllState, songNames, songSearchRequest } from "~/utils/rework/catalog";
+import { catalogLocation, songDetailLocation, searchAllState, songNames, songSearchRequest } from "~/utils/rework/catalog";
 import { trackViewerEvent } from "~/utils/analytics";
 
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
+const region = useSearchRegion();
 const apiFetch = useViewerApiFetch();
 const query = ref("");
 const suggestions = ref<SongCatalogItem[]>([]);
@@ -24,7 +25,7 @@ let requestSequence = 0;
 const listboxId = "guest-home-song-search-results";
 const viewAllHref = computed(() => {
   const q = query.value.trim();
-  return q && total.value > suggestions.value.length ? catalogLocation(searchAllState(q), localePath) : "";
+  return q && total.value > suggestions.value.length ? catalogLocation(searchAllState(q, region.value), localePath) : "";
 });
 /** Options in keyboard order: the songs, then "view all" when the API found more than the list shows. */
 const optionCount = computed(() => suggestions.value.length + (viewAllHref.value ? 1 : 0));
@@ -46,7 +47,7 @@ const runSearch = async () => {
   failed.value = false;
   open.value = true;
   try {
-    const payload = await apiFetch<SongCatalogPagePayload>("/api/content/songs", { query: songSearchRequest(keyword) });
+    const payload = await apiFetch<SongCatalogPagePayload>("/api/content/songs", { query: songSearchRequest(keyword, region.value) });
     if (sequence !== requestSequence) return;
     suggestions.value = payload.songs.slice(0, 8);
     total.value = Number(payload.total) || 0;
@@ -64,7 +65,7 @@ const runSearch = async () => {
   }
 };
 
-watch(query, () => {
+watch([query, region], () => {
   requestSequence += 1;
   if (searchTimer) clearTimeout(searchTimer);
   searchTimer = setTimeout(() => void runSearch(), 220);
@@ -73,7 +74,7 @@ watch(query, () => {
 const goToSong = async (song: SongCatalogItem) => {
   open.value = false;
   trackViewerEvent("home_latest_song_click", { home_state: "guest", source: "hero_search", song_id: song.id });
-  await navigateTo(localePath(`/songs/${song.id}`));
+  await navigateTo(localePath(songDetailLocation(Number(song.id), "all", region.value)));
 };
 const goToAll = async () => {
   if (!viewAllHref.value) return;
@@ -179,7 +180,7 @@ onBeforeUnmount(() => {
           <DsCover :song-id="song.id" size="md" />
           <span class="ss-copy">
             <strong :lang="names(song).titleLang === 'ja' ? 'ja' : undefined">{{ names(song).title }}</strong>
-            <small><span v-if="names(song).subtitle" :lang="names(song).subtitleLang">{{ names(song).subtitle }} · </span><span class="num">#{{ song.id }}</span></small>
+            <small><template v-if="song.region_status">{{ t(`arcade.names.${region}`) }} · {{ t(`arcade.status.${song.region_status}`) }} · </template><span v-if="names(song).subtitle" :lang="names(song).subtitleLang">{{ names(song).subtitle }} · </span><span class="num">#{{ song.id }}</span></small>
           </span>
           <ReworkIcon name="forward" class="ss-go" />
         </button>

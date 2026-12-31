@@ -16,7 +16,7 @@ function validatePayload(payload: unknown) {
 }
 
 /** The new tab owns Viewer login and performs the existing same-origin import. */
-export function sendHirobaToViewer(payload: unknown, done: (result: TransferResult) => void, source = window) {
+export function sendHirobaToViewer(payload: unknown, done: (result: TransferResult) => void, source = window, locale = 'zh') {
   const data = validatePayload(payload);
   const channel = source.crypto.randomUUID();
   let popup: Window | null = null;
@@ -37,7 +37,7 @@ export function sendHirobaToViewer(payload: unknown, done: (result: TransferResu
       finish({ ok: event.data.ok, message: String(event.data.message || '').slice(0, 300), result: event.data.result });
   }
   source.addEventListener('message', receive);
-  try { popup = source.open(`${VIEWER_ORIGIN}/account/hiroba-import?channel=${channel}`, '_blank'); }
+  try { popup = source.open(`${VIEWER_ORIGIN}${locale === 'ja' ? '/ja' : ''}/account/hiroba-import?channel=${channel}`, '_blank'); }
   catch (error) { source.removeEventListener('message', receive); throw error; }
   if (!popup) {
     source.removeEventListener('message', receive);
@@ -62,7 +62,7 @@ export function receiveHirobaFromOpener(
   let disposed = false;
   let timer: number | undefined;
   const ready = () => opener.postMessage({ type: prefix + 'ready', channel }, HIROBA_ORIGIN);
-  async function receive(event: MessageEvent) {
+  const receive = async (event: MessageEvent) => {
     if (accepted || disposed || event.origin !== HIROBA_ORIGIN || event.source !== opener
         || event.data?.channel !== channel || event.data?.type !== prefix + 'data') return;
     let data: NonNullable<ReturnType<typeof parseHirobaBrowserExport>>;
@@ -74,7 +74,7 @@ export function receiveHirobaFromOpener(
       response = await consume(data);
     } catch (error) { response = { ok: false, message: (error as Error).message }; }
     if (!disposed) opener.postMessage({ type: prefix + 'result', channel, taikoNo: data.taikoNo, ...response }, HIROBA_ORIGIN);
-  }
+  };
   source.addEventListener('message', receive);
   timer = source.setInterval(ready, 1000);
   ready();

@@ -5,9 +5,11 @@
 // match, the chart's wiki page otherwise kept as a link), the pass conditions (red / gold per condition, per-song
 // values listed in song order), the remaining wiki fragments and sections (tabs per song) as written, the source page
 // and its last-modified line. No dan badges, personal records or statistics (RK-46).
+import { danExtraSections } from "~/utils/rework/danLocale";
 import type { PropType } from "vue";
 import {
   DAN_YEARS,
+  danGradeName,
   danCourse,
   danRichHtml,
   danSongLocation,
@@ -29,12 +31,12 @@ const props = defineProps({
   /** the year's full overview image, when there is one */
   overview: { type: Object as PropType<{ href: string } | null>, default: null }
 });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const course = computed(() => danCourse(props.page));
 const neighbours = computed(() => readNeighbours(props.page.navigationHtml));
 const songs = computed(() => course.value.songs?.songs ?? []);
-const rest = computed(() => props.page.sections.slice(1));
+const rest = computed(() => danExtraSections(props.page));
 const details = computed(() => course.value.details.map(danRichHtml));
 const nearItems = computed(() =>
   (["prevGrade", "nextGrade", "prevYear", "nextYear"] as const)
@@ -51,12 +53,34 @@ const subtitleFor = (title: string) => {
 };
 const neighbourTo = (link: DanLink | null) => (link?.to ? localePath(link.to) : null);
 
+const gradeRail = ref<HTMLElement>();
+function revealGrade() {
+  const rail = gradeRail.value;
+  const active = rail?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!rail || !active || rail.scrollWidth <= rail.clientWidth) return;
+  const chip = active.getBoundingClientRect();
+  const bounds = rail.getBoundingClientRect();
+  if (chip.left < bounds.left || chip.right > bounds.right)
+    rail.scrollLeft += chip.left - bounds.left - (bounds.width - chip.width) / 2;
+}
+let railObserver: ResizeObserver | undefined;
+onMounted(() => {
+  revealGrade();
+  if (gradeRail.value && typeof ResizeObserver !== "undefined") {
+    railObserver = new ResizeObserver(revealGrade);
+    railObserver.observe(gradeRail.value);
+  }
+});
+onBeforeUnmount(() => railObserver?.disconnect());
+onActivated(revealGrade);
+
 // Tabs of a section (攻略: one per song): the selected tab per section of the shown course.
 const selected = reactive<Record<string, number>>({});
 watch(
   () => props.page.slug,
   () => {
     for (const key of Object.keys(selected)) delete selected[key];
+    nextTick(revealGrade);
   }
 );
 const tabIndex = (title: string) => selected[title] ?? 0;
@@ -93,14 +117,14 @@ const conditionValues = (values: string[]) =>
       </NuxtLink>
     </nav>
 
-    <nav v-if="groups" class="dan-rail" :aria-label="t('rework.danCourse.grades')">
+    <nav v-if="groups" ref="gradeRail" class="dan-rail" :aria-label="t('rework.danCourse.grades')">
       <div v-for="group in groups" :key="group.key" class="dan-rail__group">
         <span class="dan-rail__label">{{ t(`rework.danCourse.group.${group.key}`) }}</span>
         <ul>
           <li v-for="slug in group.items" :key="slug">
             <NuxtLink custom :to="localePath(`${basePath}/${slug}`)">
               <template #default="{ href, navigate }">
-                <a :href="href" lang="ja" :aria-current="slug === page.slug ? 'page' : undefined" @click="navigate">{{ slug }}</a>
+                <a :href="href" :aria-current="slug === page.slug ? 'page' : undefined" @click="navigate">{{ danGradeName(slug, locale) }}</a>
               </template>
             </NuxtLink>
           </li>
@@ -110,7 +134,7 @@ const conditionValues = (values: string[]) =>
 
     <section class="dan-head" :aria-labelledby="`${uid}-course`">
       <div class="dan-head__text">
-        <h2 :id="`${uid}-course`" class="dan-head__title" lang="ja">{{ page.displayTitle }}</h2>
+        <h2 :id="`${uid}-course`" class="dan-head__title">{{ page.displayTitle }}</h2>
         <p class="dan-head__meta">
           <span class="num">{{ page.title }}</span>
           <span v-if="page.lastModified" class="dan-head__modified">{{ page.lastModified }}</span>
@@ -131,13 +155,13 @@ const conditionValues = (values: string[]) =>
         <NuxtLink v-if="item.to" class="dan-near__item" :class="`is-${item.key}`" :to="item.to">
           <span class="rw-vh">{{ t(`rework.danCourse.near.${item.key}`) }}</span>
           <span v-if="item.back" aria-hidden="true">←</span>
-          <span lang="ja">{{ item.label }}</span>
+          <span>{{ item.label }}</span>
           <span v-if="!item.back" aria-hidden="true">→</span>
         </NuxtLink>
         <span v-else class="dan-near__item" :class="`is-${item.key}`">
           <span class="rw-vh">{{ t(`rework.danCourse.near.${item.key}`) }}</span>
           <span v-if="item.back" aria-hidden="true">←</span>
-          <span lang="ja">{{ item.label }}</span>
+          <span>{{ item.label }}</span>
           <span v-if="!item.back" aria-hidden="true">→</span>
         </span>
       </template>
@@ -150,7 +174,7 @@ const conditionValues = (values: string[]) =>
         </template>
         <ol v-if="songs.length" class="dan-songs">
           <li v-for="(song, i) in songs" :key="`${song.order}-${song.title}`" class="dan-song">
-            <span class="dan-song__no"><span class="rw-vh" lang="ja">{{ song.order }}</span><b class="num" aria-hidden="true">{{ i + 1 }}</b></span>
+            <span class="dan-song__no"><span class="rw-vh">{{ song.order }}</span><b class="num" aria-hidden="true">{{ i + 1 }}</b></span>
             <div class="dan-song__main">
               <NuxtLink
                 v-if="linkFor(song.matchTitle)"
@@ -163,7 +187,7 @@ const conditionValues = (values: string[]) =>
             </div>
             <div class="dan-song__diff">
               <DsDiff v-if="song.difficulty" :difficulty="song.difficulty" :star="song.star" :show-constant="false" />
-              <span v-else lang="ja">{{ song.difficultyText }}</span>
+              <span v-else>{{ song.difficultyText }}</span>
             </div>
             <dl class="dan-song__kv">
               <div>
@@ -200,12 +224,12 @@ const conditionValues = (values: string[]) =>
             </thead>
             <tbody>
               <tr v-for="(column, c) in course.conditions.columns" :key="column">
-                <th scope="row" lang="ja">{{ column }}</th>
+                <th scope="row">{{ column }}</th>
                 <td v-for="tier in course.conditions.tiers" :key="tier.label">
                   <ul class="dan-values">
                     <li v-for="(item, k) in conditionValues(tier.values[c] || [])" :key="k">
-                      <span v-if="item.order" class="dan-values__order" lang="ja">{{ item.order }}</span>
-                      <b lang="ja">{{ item.value }}</b>
+                      <span v-if="item.order" class="dan-values__order">{{ item.order }}</span>
+                      <b>{{ item.value }}</b>
                     </li>
                   </ul>
                 </td>
@@ -214,7 +238,7 @@ const conditionValues = (values: string[]) =>
           </table>
         </div>
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-for="(html, i) in details" :key="i" class="dan-rich" lang="ja" v-html="html" />
+        <div v-for="(html, i) in details" :key="i" class="dan-rich" v-html="html" />
       </ReworkPanel>
 
       <ReworkPanel v-for="(section, s) in rest" :key="section.title" :title="section.title">
@@ -226,7 +250,6 @@ const conditionValues = (values: string[]) =>
               :key="`${tab.title}-${i}`"
               type="button"
               role="tab"
-              lang="ja"
               :aria-selected="tabIndex(section.title) === i"
               :aria-controls="panelId(s)"
               :tabindex="tabIndex(section.title) === i ? 0 : -1"
@@ -237,10 +260,10 @@ const conditionValues = (values: string[]) =>
             </button>
           </div>
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <div :id="panelId(s)" class="dan-rich" role="tabpanel" :aria-labelledby="tabId(s, tabIndex(section.title))" lang="ja" tabindex="0" v-html="danRichHtml(section.tabs[tabIndex(section.title)]?.html || '')" />
+          <div :id="panelId(s)" class="dan-rich" role="tabpanel" :aria-labelledby="tabId(s, tabIndex(section.title))" tabindex="0" v-html="danRichHtml(section.tabs[tabIndex(section.title)]?.html || '')" />
         </template>
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-for="(block, i) in section.blocks" :key="i" class="dan-rich" lang="ja" v-html="danRichHtml(block.html)" />
+        <div v-for="(block, i) in section.blocks" :key="i" class="dan-rich" v-html="danRichHtml(block.html)" />
       </ReworkPanel>
     </div>
   </div>
@@ -684,6 +707,10 @@ a.dan-near__item:hover {
     flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 2px;
+  }
+  .dan-rail__group,
+  .dan-rail li {
+    flex: none;
   }
   .dan-rail ul {
     flex-wrap: nowrap;

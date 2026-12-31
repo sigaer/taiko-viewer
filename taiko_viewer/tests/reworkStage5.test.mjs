@@ -224,7 +224,7 @@ test("copy moved to the locale files word for word (rt calculator, word cloud, a
   assert.match(await read("components/rework/info/About.vue"), /href="https:\/\/www\.ourtaiko\.org\/" target="_blank" rel="noopener noreferrer">Ourtaiko</);
 });
 
-test("tools: computation and request code unchanged; only copy, meta and presentation lines changed", async () => {
+test("tools: preserve calculations, pagination and error handling with locale and region parameters", async () => {
   const original = await json("tests/fixtures/slice-f-scripts-original.json");
   const copyBlock = [/^(song|good|invalid|failed|loading|v2|accuracy|title|loadingBundle|bundleFailed|playerFailed|playerDownloadFailed|playerBootFailed|chartFailed|failed|retry|finished):/, /^\} : \{$/, /^\}\);$/, /^const copy = computed\(\(\) => locale\.value === ["']ja["'] \? \{$/];
   const cases = [
@@ -238,7 +238,14 @@ test("tools: computation and request code unchanged; only copy, meta and present
   ];
   for (const [key, file, allowed] of cases) {
     const current = scriptOf(await read(file));
-    assert.deepEqual(missingLines(original[key], current, allowed), [], `${file}: every original line kept`);
+    if (["rtCalculator", "chartConfig", "noteCount"].includes(key)) assert.match(current, /region: chartQuery\.value\.region/);
+    if (key === "guideLevel") assert.match(current, /query: \{ region: region\.value \}/);
+    const comparable = current.replace(/, region: chartQuery\.value\.region(?:, shelfStatus: showAll\.value \? undefined : 0)?/g, "")
+      .replace(/, \{ query: \{ region: region\.value \} \}/g, "")
+      .replace(/if \(revision === current\) |if \(current === generation\) /g, "")
+      .replace("const { t, locale } = useI18n();", "const { t } = useI18n();");
+    const copy = /^description: buildPageDescription\(t\("page\.tools\.(chartConfig|noteCount)\.desc"/;
+    assert.deepEqual(missingLines(original[key], comparable, [...allowed, copy]), [], `${file}: every original line kept`);
   }
   // the one bug fixed forward: the error message of both lookups (resolveViewerError gets the setup-time t)
   for (const file of ["pages/tools/chart-config.vue", "pages/tools/note-count.vue"]) assert.match(await read(file), /resolveViewerError\(error, t\("errors\.queryFailed"\), t\)/, file);
@@ -387,8 +394,8 @@ test("redesign v2: one navigation model feeds the sidebar, drawer, tabs, bottom 
   const zh = await json("locales/zh.json");
   const ja = await json("locales/ja.json");
   assert.deepEqual(nav.MAIN_NAV.map((e) => `${e.kind}:${e.key}`), ["link:today", "group:songs", "group:scores", "link:community", "group:tools"]);
-  assert.deepEqual(nav.SCORES_TABS.map((t) => t.to), ["/account/songs", "/tools/b30", "/tools/trend", "/tools/progress", "/tools/recommend", "/my/growth", "/my/weekly"]);
-  assert.deepEqual(nav.COMMON_FEATURES.map((f) => f.to), ["/account/sync", "/tools/b30", "/tools/recommend", "/tools/rt-calculator", "/grade"]);
+  assert.deepEqual(nav.SCORES_TABS.map((t) => t.to), ["/account/songs", "/docs/hiroba-import", "/tools/b30", "/tools/trend", "/tools/progress", "/tools/recommend", "/my/growth", "/my/weekly"]);
+  assert.deepEqual(nav.COMMON_FEATURES.map((f) => f.to), ["/account/sync", "/docs/hiroba-import", "/tools/b30", "/tools/recommend", "/tools/rt-calculator", "/grade"]);
   const every = [...nav.MAIN_NAV.flatMap((e) => (e.kind === "group" ? e.items : [e])), ...nav.FOOTER_LINKS, ...nav.ACCOUNT_LINKS];
   for (const item of every) assert.ok(nav.FEATURES.some((f) => f.to === item.to), `search finds ${item.to}`);
   for (const f of [...nav.FEATURES, ...nav.COMMON_FEATURES, ...nav.MOBILE_TABS]) {

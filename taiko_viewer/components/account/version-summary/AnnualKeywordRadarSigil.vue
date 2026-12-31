@@ -48,6 +48,7 @@ const nodes = computed(() => props.entries.map((entry, index) => {
   };
 }));
 const accessibleSummary = computed(() => props.entries.map((entry) => `${entry.label} ${entry.value}`).join("，"));
+const { t } = useI18n();
 </script>
 
 <template>
@@ -55,7 +56,7 @@ const accessibleSummary = computed(() => props.entries.map((entry) => `${entry.l
     class="keyword-radar-sigil"
     :class="{ 'is-active': active, 'is-static': reducedMotion || saveData }"
     role="img"
-    :aria-label="`六维鼓面印记：${accessibleSummary}`"
+    :aria-label="t('annualSummary.common.axes', { summary: accessibleSummary })"
   >
     <svg viewBox="0 0 360 360" aria-hidden="true">
       <defs>

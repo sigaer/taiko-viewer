@@ -96,7 +96,8 @@ function select(n: number) {
           <tbody>
             <tr v-for="title in rows" :key="title.id || `${title.name}-${title.rarity}-${title.condition}`">
               <th scope="row" class="tl-name"><DsTitlePlate :name="title.name" :plate="title.rarity" form="plate" /></th>
-              <td>{{ title.condition }}</td>
+              <td v-if="!title.condition">{{ t('arcade.titles.emptyCondition') }}</td>
+              <td v-else>{{ title.condition }}</td>
               <td class="tl-songs">
                 <div v-if="title.songIds.length" class="tl-related">
                   <div class="tl-preview">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { danGradeName } from "~/utils/rework/dan";
 import { buildPageDescription } from "~/utils/seo";
 
 // "Progress" (the file name) is a reserved HTML element name for a component.
@@ -8,7 +9,8 @@ defineOptions({ name: "ToolsProgressPage" });
 type ProgressKind = "dani" | "constant" | "star" | "named";
 type ConstantMode = "pass" | "comprehensive";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const groupName = (item: string) => item.replace(/^[个個]人差/u, t("rework.progressTool.individual"));
 const { accountUser, fetchCurrentUser } = useAccountState();
 await fetchCurrentUser();
 
@@ -91,10 +93,10 @@ const resultSummary = computed(() => {
   const q = resultQuery.value;
   if (!q) return "";
   const type = kindLabel(q.kind);
-  if (q.kind === "dani") return `${type} · ${t("rework.progressTool.versionOption", { version: q.version })} · ${q.grade}`;
+  if (q.kind === "dani") return `${type} · ${t("rework.progressTool.versionOption", { version: q.version })} · ${danGradeName(q.grade ?? "", locale.value)}`;
   if (q.kind === "constant") return `${type} · ${q.mode === "pass" ? t("rework.progressTool.pass") : t("rework.progressTool.comprehensive")} · ${q.constant}`;
   if (q.kind === "star") return `${type} · ★${q.star}`;
-  return `${type} · ${q.name}`;
+  return `${type} · ${groupName(q.name ?? "")}`;
 });
 watch(options, async (value) => {
   invalidate(); resultQuery.value = null;
@@ -148,7 +150,7 @@ onMounted(() => {
           <label class="rw-field rw-field--half">
             <span class="rw-field__label">{{ t("rework.progressTool.grade") }}</span>
             <select v-model="grade" class="rw-select" :disabled="!gradeOptions.length">
-              <option v-for="item in gradeOptions" :key="item" :value="item">{{ item }}</option>
+              <option v-for="item in gradeOptions" :key="item" :value="item">{{ danGradeName(item, locale) }}</option>
             </select>
           </label>
         </template>
@@ -176,7 +178,7 @@ onMounted(() => {
         <label v-else class="rw-field rw-field--grow">
           <span class="rw-field__label">{{ t("rework.progressTool.named") }}</span>
           <select v-model="named" class="rw-select" :disabled="!options.named.length">
-            <option v-for="item in options.named" :key="item" :value="item">{{ item }}</option>
+            <option v-for="item in options.named" :key="item" :value="item">{{ groupName(item) }}</option>
           </select>
         </label>
         <button type="submit" class="rw-btn rw-btn--primary" :disabled="!canSubmit || loading" :aria-busy="loading">{{ imageUrl ? t("rework.imageTool.regenerate") : t("rework.progressTool.generate") }}</button>

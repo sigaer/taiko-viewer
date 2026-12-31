@@ -96,6 +96,7 @@ const trackClick = (event: string, source: string) => {
       <template #events><ReworkTodayEvents :events="events" /></template>
     </HomePlayerGrowthSurface>
 
+    <ReworkHirobaLink v-if="!isReady || currentBinding?.source === 'hiroba'" />
     <div v-if="!isReady" class="tsi-more">
       <ReworkTodayLatestSongs :songs="latestSongs" :pending="contentPending" :failed="contentFailed" />
       <ReworkTodayEvents :events="events" />

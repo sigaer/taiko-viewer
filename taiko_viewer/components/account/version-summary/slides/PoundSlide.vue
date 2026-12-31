@@ -21,7 +21,7 @@ const assetsReady = computed(() => cityLoaded.value && noiseLoaded.value && reco
 </script>
 
 <template>
-  <StorySlideShell variant="poster" :page-index="pageIndex" :page-total="pageTotal" eyebrow="" :show-meta="false" :title="speed ? '最高秒速歌曲' : '最高秒速记录'" tone="royal" mood="speed-night" :active="active" :reduced-motion="reducedMotion">
+  <StorySlideShell variant="poster" :page-index="pageIndex" :page-total="pageTotal" eyebrow="" :show-meta="false" :title="t(speed ? 'annualSummary.common.fastestSong' : 'annualSummary.common.fastestRoll')" tone="royal" mood="speed-night" :active="active" :reduced-motion="reducedMotion">
     <template #background>
       <div class="pound-poster__bg">
         <img class="pound-poster__sky" src="/annual/pound/background.webp" alt="" aria-hidden="true">
@@ -36,7 +36,7 @@ const assetsReady = computed(() => cityLoaded.value && noiseLoaded.value && reco
           <strong>{{ speed ? speed.toFixed(1) : "—" }}</strong>
           <span>打 / 秒</span>
         </div>
-        <p class="pound-poster__sub">{{ speed ? copy.body : "等下一段连打，把鼓点推到更快的位置。" }}</p>
+        <p class="pound-poster__sub">{{ speed ? copy.body : t('annualSummary.common.noRollHelp') }}</p>
       </div>
 
       <div class="vinyl-stack" :class="{ 'is-ready': assetsReady }" aria-hidden="true">

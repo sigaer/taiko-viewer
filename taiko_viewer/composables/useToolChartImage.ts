@@ -3,6 +3,7 @@ import { resolveViewerError } from "~/utils/viewerError";
 
 export const useToolChartImage = () => {
   const { t, locale } = useI18n();
+  const { region } = useViewerRegion();
   const imageUrl = ref("");
   const loading = ref(false);
   const errorMessage = ref("");
@@ -41,6 +42,7 @@ export const useToolChartImage = () => {
       const blob = await $fetch<Blob>(`${path}${suffix}`, {
         responseType: "blob",
         credentials: "include",
+        headers: { "x-viewer-locale": locale.value },
         signal: controller.signal
       });
       if (request !== generation) return;
@@ -71,7 +73,7 @@ export const useToolChartImage = () => {
     errorStatus.value = 0;
     revokeUrl();
   };
-  watch(() => [accountUser.value?.id, bindingGeneration.value], invalidate, { flush: "sync" });
+  watch(() => [accountUser.value?.id, bindingGeneration.value, region.value, locale.value], invalidate, { flush: "sync" });
   onBeforeUnmount(invalidate);
 
   return {

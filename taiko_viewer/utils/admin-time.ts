@@ -62,19 +62,19 @@ export const formatAdminMonthDay = (value: unknown, fallback = "—") => {
   return `${parts.month}月${parts.day}日`;
 };
 
-/** Relative Chinese time such as "刚刚", "3 分钟前", "2 小时前", "昨天", "5 天前"; older values fall back to "M月D日". */
-export const formatAdminRelativeTime = (value: unknown, now: number = Date.now(), fallback = "—") => {
+export const formatAdminRelativeTime = (value: unknown, now: number = Date.now(), fallback = "—", locale = "zh") => {
   const date = toAdminDate(value);
   if (!date) return fallback;
+  const ja = locale === "ja";
   const diffSeconds = Math.round((now - date.getTime()) / 1000);
   if (diffSeconds < -60) return formatAdminDateTime(date, fallback);
-  if (diffSeconds < 60) return "刚刚";
+  if (diffSeconds < 60) return ja ? "たった今" : "刚刚";
   const minutes = Math.floor(diffSeconds / 60);
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 60) return ja ? `${minutes}分前` : `${minutes} 分钟前`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return ja ? `${hours}時間前` : `${hours} 小时前`;
   const days = Math.floor(hours / 24);
-  if (days === 1) return "昨天";
-  if (days < 30) return `${days} 天前`;
+  if (days === 1) return ja ? "昨日" : "昨天";
+  if (days < 30) return ja ? `${days}日前` : `${days} 天前`;
   return formatAdminMonthDay(date, fallback);
 };

@@ -2,7 +2,7 @@
 import { reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 
-defineI18nRoute(false);
+const adminText = useAdminText();
 
 definePageMeta({
   layout: "admin-taiko",
@@ -10,7 +10,7 @@ definePageMeta({
 });
 
 useHead({
-  title: "别名管理"
+  title: adminText('别名管理')
 });
 
 type AliasListPayload = {
@@ -97,11 +97,11 @@ const submitCreate = async () => {
       method: "POST",
       body: createForm
     });
-    ElMessage.success("别名已添加");
+    ElMessage.success(adminText('别名已添加'));
     showCreateDialog.value = false;
     await Promise.all([refresh(), refreshLegacyLogs()]);
   } catch (error: any) {
-    ElMessage.error(error?.data?.statusMessage || error?.message || "添加失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('添加失败'));
   } finally {
     loading.value = false;
   }
@@ -114,11 +114,11 @@ const submitUpdate = async () => {
       method: "POST",
       body: updateForm
     });
-    ElMessage.success("别名已更新");
+    ElMessage.success(adminText('别名已更新'));
     showUpdateDialog.value = false;
     await refresh();
   } catch (error: any) {
-    ElMessage.error(error?.data?.statusMessage || error?.message || "更新失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('更新失败'));
   } finally {
     loading.value = false;
   }
@@ -126,7 +126,7 @@ const submitUpdate = async () => {
 
 const removeAlias = async (songId: number, alias: string) => {
   try {
-    await ElMessageBox.confirm(`确定删除别名“${alias}”吗？`, "删除确认", { type: "warning" });
+    await ElMessageBox.confirm(adminText('确定删除别名“{0}”吗？', alias), adminText('删除确认'), { type: "warning" });
     await apiFetch("/api/admin/aliases/delete", {
       method: "POST",
       body: {
@@ -134,11 +134,11 @@ const removeAlias = async (songId: number, alias: string) => {
         alias
       }
     });
-    ElMessage.success("别名已删除");
+    ElMessage.success(adminText('别名已删除'));
     await refresh();
   } catch (error: any) {
     if (error === "cancel") return;
-    ElMessage.error(error?.data?.statusMessage || error?.message || "删除失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('删除失败'));
   }
 };
 </script>
@@ -147,18 +147,18 @@ const removeAlias = async (songId: number, alias: string) => {
   <div class="admin-page-stack">
     <el-card class="admin-panel-card">
       <div class="admin-filter-grid">
-        <el-input v-model="filters.keyword" placeholder="按歌曲名 / ID / 别名检索" clearable @keyup.enter="refresh()" />
+        <el-input v-model="filters.keyword" :placeholder="adminText('按歌曲名 / ID / 别名检索')" clearable @keyup.enter="refresh()" />
         <div class="admin-filter-actions">
-          <el-button @click="refresh()">筛选</el-button>
-          <el-button type="primary" @click="openCreateDialog">新增别名</el-button>
+          <el-button @click="refresh()">{{ adminText('筛选') }}</el-button>
+          <el-button type="primary" @click="openCreateDialog">{{ adminText('新增别名') }}</el-button>
         </div>
       </div>
     </el-card>
 
     <el-card class="admin-panel-card">
       <el-table :data="data.items" stripe>
-        <el-table-column prop="id" label="歌曲 ID" width="100" />
-        <el-table-column label="歌曲" min-width="220">
+        <el-table-column prop="id" :label="adminText('歌曲 ID')" width="100" />
+        <el-table-column :label="adminText('歌曲')" min-width="220">
           <template #default="{ row }">
             <div class="admin-title-pair">
               <strong>{{ row.song?.song_name || `#${row.id}` }}</strong>
@@ -166,7 +166,7 @@ const removeAlias = async (songId: number, alias: string) => {
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="别名列表" min-width="420">
+        <el-table-column :label="adminText('别名列表')" min-width="420">
           <template #default="{ row }">
             <div class="admin-tag-row">
               <el-tag
@@ -176,7 +176,7 @@ const removeAlias = async (songId: number, alias: string) => {
                 @close.prevent="removeAlias(row.id, alias)"
               >
                 <span class="alias-tag__text">{{ alias }}</span>
-                <button type="button" class="alias-tag__edit" @click.stop="openUpdateDialog(row, alias)">改</button>
+                <button type="button" class="alias-tag__edit" @click.stop="openUpdateDialog(row, alias)">{{ adminText('改') }}</button>
               </el-tag>
             </div>
           </template>
@@ -198,50 +198,50 @@ const removeAlias = async (songId: number, alias: string) => {
     <el-card class="admin-panel-card">
       <template #header>
         <div class="admin-panel-card__header">
-          <span>历史 bot 别名来源</span>
-          <small>兼容读取 logs/alias_action_log.json</small>
+          <span>{{ adminText('历史 bot 别名来源') }}</span>
+          <small>{{ adminText('兼容读取 logs/alias_action_log.json') }}</small>
         </div>
       </template>
       <el-table :data="legacyLogs.items" size="small">
-        <el-table-column prop="time" label="时间" width="180" />
-        <el-table-column prop="song_id" label="歌曲 ID" width="100" />
-        <el-table-column prop="song_title" label="歌曲名" min-width="180" />
-        <el-table-column prop="alias" label="别名" min-width="140" />
-        <el-table-column prop="user_nickname" label="来源用户" min-width="120" />
-        <el-table-column prop="group_name" label="群来源" min-width="160" />
+        <el-table-column prop="time" :label="adminText('时间')" width="180" />
+        <el-table-column prop="song_id" :label="adminText('歌曲 ID')" width="100" />
+        <el-table-column prop="song_title" :label="adminText('歌曲名')" min-width="180" />
+        <el-table-column prop="alias" :label="adminText('别名')" min-width="140" />
+        <el-table-column prop="user_nickname" :label="adminText('来源用户')" min-width="120" />
+        <el-table-column prop="group_name" :label="adminText('群来源')" min-width="160" />
       </el-table>
     </el-card>
 
-    <el-dialog v-model="showCreateDialog" title="新增别名" width="520px">
+    <el-dialog v-model="showCreateDialog" :title="adminText('新增别名')" width="520px">
       <el-form label-position="top">
-        <el-form-item label="歌曲 ID">
+        <el-form-item :label="adminText('歌曲 ID')">
           <el-input v-model="createForm.songId" />
         </el-form-item>
-        <el-form-item label="别名">
+        <el-form-item :label="adminText('别名')">
           <el-input v-model="createForm.alias" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showCreateDialog = false">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="submitCreate">保存</el-button>
+        <el-button @click="showCreateDialog = false">{{ adminText('取消') }}</el-button>
+        <el-button type="primary" :loading="loading" @click="submitCreate">{{ adminText('保存') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="showUpdateDialog" title="修改别名" width="520px">
+    <el-dialog v-model="showUpdateDialog" :title="adminText('修改别名')" width="520px">
       <el-form label-position="top">
-        <el-form-item label="歌曲 ID">
+        <el-form-item :label="adminText('歌曲 ID')">
           <el-input v-model="updateForm.songId" disabled />
         </el-form-item>
-        <el-form-item label="旧别名">
+        <el-form-item :label="adminText('旧别名')">
           <el-input v-model="updateForm.oldAlias" disabled />
         </el-form-item>
-        <el-form-item label="新别名">
+        <el-form-item :label="adminText('新别名')">
           <el-input v-model="updateForm.newAlias" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showUpdateDialog = false">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="submitUpdate">保存</el-button>
+        <el-button @click="showUpdateDialog = false">{{ adminText('取消') }}</el-button>
+        <el-button type="primary" :loading="loading" @click="submitUpdate">{{ adminText('保存') }}</el-button>
       </template>
     </el-dialog>
   </div>

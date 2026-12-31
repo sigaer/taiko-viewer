@@ -44,6 +44,12 @@ let displayedGeneration = scoreGeneration.value;
 const myDonErrored = ref(false);
 const beta = useAnnualBeta();
 const bindingInput = ref("");
+const { region, preferHiroba } = useViewerRegion();
+const bindingSource = ref<"wahlap" | "hiroba">(route.query.source === "hiroba" || (route.query.source !== "wahlap" && region.value !== "cn") ? "hiroba" : "wahlap");
+watch(() => route.query.source, (next) => {
+  if (next === "hiroba" || next === "wahlap") bindingSource.value = next;
+});
+watch(bindingSource, () => { bindingInput.value = ""; });
 const preparing = ref(false);
 const confirming = ref(false);
 const bindingCardRef = ref<HTMLElement | null>(null);
@@ -137,7 +143,7 @@ let bindingAction: BindingAction | null = null;
 let bindingDisposed = false;
 const bindingActionContext = () => JSON.stringify([
   accountUser.value?.id,
-  bindingInput.value.trim(),
+  bindingSource.value, bindingInput.value.trim(),
   profile.value?.currentBinding?.id,
   profile.value?.currentBinding?.source,
   profile.value?.pendingBinding
@@ -194,11 +200,13 @@ const needsBindingOnboarding = computed(
 
 // P2-B: 用户完成上一步后，下一步的主操作必须自动进入视野。
 watch(
-  () => profile.value?.pendingBinding?.taikoId || "",
+  () => profile.value?.pendingBinding?.verificationId || 0,
   async (next, previous) => {
     if (!next || next === previous) return;
+    const provider = profile.value?.pendingBinding?.source;
+    if (provider && route.query.source !== "hiroba" && route.query.source !== "wahlap") bindingSource.value = provider;
     await nextTick();
-    revealElement(pendingBoxRef.value, pendingBoxRef.value?.querySelector("button") as HTMLElement | null);
+    revealElement(pendingBoxRef.value, pendingBoxRef.value?.querySelector(".rw-btn--primary") as HTMLElement | null);
   }
 );
 
@@ -240,7 +248,7 @@ const myDonUrl = computed(() => {
   // check. A failed title lookup must still allow the independent image read.
   const showcase = myDonShowcaseData.value;
   if (!myDonShowcaseError.value && (showcase?.bindingId !== binding.id || !showcase.hasUserdata)) return "";
-  return `/api/account/my-don?binding=${binding.id}&t=${displayedGeneration}-${myDonTick.value}`;
+  return `/api/account/my-don?binding=${binding.id}&lang=${locale.value}&t=${displayedGeneration}-${myDonTick.value}`;
 });
 
 const normalizeShowcaseTitleNames = (values: Array<string | null | undefined>) => {
@@ -557,16 +565,16 @@ const prepareBinding = async () => {
   beta.track("binding_id_submitted");
   const action = beginBindingAction("prepare");
   try {
-    const result = await apiFetch<{ message: string }>("/api/account/bindings/prepare", {
+    await apiFetch("/api/account/bindings/prepare", {
       method: "POST",
-      body: { taikoId: bindingInput.value.trim() },
+      body: { taikoId: bindingInput.value.trim(), source: bindingSource.value },
       signal: action.controller.signal,
       onResponse: ({ response }) => {
         action.acceptsOwnGeneration = response.ok && ownsBindingAction(action);
       }
     });
     if (!ownsBindingAction(action)) return;
-    ElMessage.success(result.message);
+    ElMessage.success(t(`rework.account.profile.${bindingSource.value}Ready`));
     await refreshProfile().catch(() => {});
   } catch (error: any) {
     if (!ownsBindingAction(action)) return;
@@ -591,7 +599,10 @@ const confirmBinding = async (taikoId?: string | null) => {
       }
     });
     if (!ownsBindingAction(action)) return;
-    ElMessage.success(copy.value.confirmSuccess);
+    if (profile.value?.pendingBinding?.source === "hiroba") {
+      preferHiroba();
+      ElMessage.success(t("rework.account.profile.hirobaSuccess"));
+    } else ElMessage.success(copy.value.confirmSuccess);
     bindingInput.value = "";
     await refreshProfile().catch(() => {});
   } catch (error: any) {
@@ -830,6 +841,7 @@ const { signingOut, signOut } = useAccountSignOut();
             <span class="rw-tag" :class="profile.verificationStatus.taikoVerified ? 'rw-tag--ok' : 'rw-tag--warn'">{{ profile.verificationStatus.taikoVerified ? copy.verified : copy.unverified }}</span>
           </template>
           <ReworkAccountProfileBindings
+            v-model:binding-source="bindingSource"
             v-model:binding-input="bindingInput"
             v-model:manual-nickname="manualNickname"
             v-model:manual-claim-code="manualClaimCode"

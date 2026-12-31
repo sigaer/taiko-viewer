@@ -1,25 +1,26 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { buildPageDescription } from "~/utils/seo";
+import { localizedDanPage } from "~/utils/rework/danLocale";
 import { danSongTitles, type GradeGroup, type GradePage } from "~/utils/rework/dan";
 import gradeDojoData from "~/assets/data/grade_dojo_nijiiro_2026.json";
 
-const pageMeta = {
-  title: "虹段位道场 2026",
-  desc: buildPageDescription("太鼓达人虹段位道场 2026，按级位、段位与达人位查看课题曲、合格条件与攻略。")
-};
+const { t, locale } = useI18n();
+const pageMeta = computed(() => ({
+  title: t("arcade.gradeTitle", { year: "2026" }),
+  desc: buildPageDescription(t("arcade.gradeDesc", { year: "2026" }))
+}));
 
 definePageMeta({
   contentLayout: "wide",
-  pageTitle: "段位查询",
+  pageTitleKey: "rework.grade",
   pageDesc: "虹 2026",
   navKey: "/grade/2026",
   hidePageHeader: true,
-  breadcrumbs: [{ label: "段位查询", to: "/grade/2026" }, { label: "虹 2026", to: "/grade/2026" }]
+  breadcrumbs: [{ labelKey: "rework.grade", to: "/grade/2026" }, { label: "虹 2026", to: "/grade/2026" }]
 });
 
 const route = useRoute();
-const { t } = useI18n();
 
 const gradeGroups: readonly GradeGroup[] = [
   { key: "kyu", items: ["五級", "四級", "三級", "二級", "一級"] },
@@ -37,7 +38,7 @@ const selectedSlug = computed(() => {
 });
 
 const selectedPage = computed(() => {
-  return pages.find((page) => page.slug === selectedSlug.value) ?? pages[0];
+  return localizedDanPage(pages.find((page) => page.slug === selectedSlug.value) ?? pages[0], locale.value);
 });
 
 const { data: songLinks } = useDanSongLinks(
@@ -46,12 +47,12 @@ const { data: songLinks } = useDanSongLinks(
 );
 
 useViewerSeo(() => ({
-  title: selectedPage.value ? `${selectedPage.value.displayTitle} - ${pageMeta.title}` : pageMeta.title,
+  title: selectedPage.value ? `${selectedPage.value.displayTitle} - ${pageMeta.value.title}` : pageMeta.value.title,
   description: selectedPage.value
-    ? buildPageDescription(`${selectedPage.value.displayTitle} 段位课题曲、合格条件与攻略摘录。`)
-    : pageMeta.desc,
+    ? buildPageDescription(t("arcade.gradeLevelDesc", { grade: selectedPage.value.displayTitle }))
+    : pageMeta.value.desc,
   path: `/grade/2026/${selectedSlug.value}`,
-  keywords: ["段位查询", "虹段位道场", selectedPage.value?.displayTitle || "2026"]
+  keywords: [t("rework.grade"), pageMeta.value.title, selectedPage.value?.displayTitle || "2026"]
 }));
 </script>
 

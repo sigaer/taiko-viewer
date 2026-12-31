@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 
-defineI18nRoute(false);
+const adminText = useAdminText();
 
 definePageMeta({
   layout: "admin-taiko",
@@ -10,7 +10,7 @@ definePageMeta({
 });
 
 useHead({
-  title: "歌曲数据"
+  title: adminText('歌曲数据')
 });
 
 type AdminSongListPayload = {
@@ -72,7 +72,7 @@ const { data, refresh } = await useAsyncData<AdminSongListPayload>(
 );
 
 const rows = computed(() => data.value.items || []);
-const dialogTitle = computed(() => (editingSongId.value ? `编辑歌曲 #${editingSongId.value}` : "新增歌曲"));
+const dialogTitle = computed(() => (editingSongId.value ? adminText('编辑歌曲 #{0}', editingSongId.value) : adminText('新增歌曲')));
 
 const resetForm = () => {
   editingSongId.value = null;
@@ -123,11 +123,11 @@ const submitForm = async () => {
         ...form
       }
     });
-    ElMessage.success(editingSongId.value ? "歌曲已更新" : "歌曲已新增");
+    ElMessage.success(editingSongId.value ? adminText('歌曲已更新') : adminText('歌曲已新增'));
     showDialog.value = false;
     await refresh();
   } catch (error: any) {
-    ElMessage.error(error?.data?.statusMessage || error?.message || "保存失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('保存失败'));
   } finally {
     loading.value = false;
   }
@@ -136,8 +136,8 @@ const submitForm = async () => {
 const removeSong = async (row: Record<string, any>) => {
   try {
     await ElMessageBox.confirm(
-      `确定删除歌曲 ${row.song_name}（ID ${row.id}）吗？存在攻略、rating、别名或封面依赖时会被阻止。`,
-      "删除确认",
+      adminText('确定删除歌曲 {0}（ID {1}）吗？存在攻略、rating、别名或封面依赖时会被阻止。', row.song_name, row.id),
+      adminText('删除确认'),
       {
         type: "warning"
       }
@@ -148,11 +148,11 @@ const removeSong = async (row: Record<string, any>) => {
         songId: row.id
       }
     });
-    ElMessage.success("歌曲已删除");
+    ElMessage.success(adminText('歌曲已删除'));
     await refresh();
   } catch (error: any) {
     if (error === "cancel") return;
-    ElMessage.error(error?.data?.statusMessage || error?.message || "删除失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('删除失败'));
   }
 };
 
@@ -167,7 +167,7 @@ const exportSongs = async () => {
     anchor.click();
     URL.revokeObjectURL(href);
   } catch (error: any) {
-    ElMessage.error(error?.data?.statusMessage || error?.message || "导出失败");
+    ElMessage.error(error?.data?.statusMessage || error?.message || adminText('导出失败'));
   }
 };
 
@@ -184,19 +184,19 @@ const levelText = (row: Record<string, any>) =>
   <div class="admin-page-stack">
     <el-card class="admin-panel-card">
       <div class="admin-filter-grid">
-        <el-input v-model="filters.keyword" placeholder="按曲名 / ID / 艺术家检索" clearable @keyup.enter="applyFilters" />
-        <el-select v-model="filters.type" clearable placeholder="分类">
+        <el-input v-model="filters.keyword" :placeholder="adminText('按曲名 / ID / 艺术家检索')" clearable @keyup.enter="applyFilters" />
+        <el-select v-model="filters.type" clearable :placeholder="adminText('分类')">
           <el-option v-for="item in data.typeOptions" :key="item" :label="item" :value="item" />
         </el-select>
-        <el-select v-model="filters.shelfStatus" clearable placeholder="上下架状态">
-          <el-option label="已收录" value="0" />
-          <el-option label="未收录 / 下架" value="1" />
-          <el-option label="其他歌曲" value="2" />
+        <el-select v-model="filters.shelfStatus" clearable :placeholder="adminText('上下架状态')">
+          <el-option :label="adminText('已收录')" value="0" />
+          <el-option :label="adminText('未收录 / 下架')" value="1" />
+          <el-option :label="adminText('其他歌曲')" value="2" />
         </el-select>
         <div class="admin-filter-actions">
-          <el-button @click="applyFilters">筛选</el-button>
-          <el-button type="primary" @click="openCreateDialog">新增歌曲</el-button>
-          <el-button @click="exportSongs">导出 JSON</el-button>
+          <el-button @click="applyFilters">{{ adminText('筛选') }}</el-button>
+          <el-button type="primary" @click="openCreateDialog">{{ adminText('新增歌曲') }}</el-button>
+          <el-button @click="exportSongs">{{ adminText('导出 JSON') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -204,28 +204,28 @@ const levelText = (row: Record<string, any>) =>
     <el-card class="admin-panel-card">
       <el-table :data="rows" stripe>
         <el-table-column prop="id" label="ID" width="92" />
-        <el-table-column prop="song_name" label="曲名" min-width="220" />
-        <el-table-column prop="song_name_jp" label="日文名" min-width="220" />
-        <el-table-column prop="type" label="分类" width="140" />
-        <el-table-column label="星级" min-width="180">
+        <el-table-column prop="song_name" :label="adminText('曲名')" min-width="220" />
+        <el-table-column prop="song_name_jp" :label="adminText('日文名')" min-width="220" />
+        <el-table-column prop="type" :label="adminText('分类')" width="140" />
+        <el-table-column :label="adminText('星级')" min-width="180">
           <template #default="{ row }">{{ levelText(row) }}</template>
         </el-table-column>
-        <el-table-column label="依赖" min-width="200">
+        <el-table-column :label="adminText('依赖')" min-width="200">
           <template #default="{ row }">
             <div class="admin-tag-row">
-              <el-tag size="small" :type="row.hasCover ? 'success' : 'info'">封面 {{ row.hasCover ? "有" : "无" }}</el-tag>
-              <el-tag size="small" :type="row.aliasCount ? 'warning' : 'info'">别名 {{ row.aliasCount }}</el-tag>
+              <el-tag size="small" :type="row.hasCover ? 'success' : 'info'">{{ adminText('封面') }} {{ row.hasCover ? adminText('有') : adminText('无') }}</el-tag>
+              <el-tag size="small" :type="row.aliasCount ? 'warning' : 'info'">{{ adminText('别名') }} {{ row.aliasCount }}</el-tag>
               <el-tag size="small" :type="row.guideMusicExists || row.guideDifficultyCount ? 'danger' : 'info'">
-                攻略 {{ row.guideDifficultyCount || 0 }}
+                {{ adminText('攻略') }} {{ row.guideDifficultyCount || 0 }}
               </el-tag>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column :label="adminText('操作')" width="180" fixed="right">
           <template #default="{ row }">
             <div class="admin-table-actions">
-              <el-button link type="primary" @click="openEditDialog(row)">编辑</el-button>
-              <el-button link type="danger" @click="removeSong(row)">删除</el-button>
+              <el-button link type="primary" @click="openEditDialog(row)">{{ adminText('编辑') }}</el-button>
+              <el-button link type="danger" @click="removeSong(row)">{{ adminText('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
@@ -245,68 +245,68 @@ const levelText = (row: Record<string, any>) =>
 
     <el-dialog v-model="showDialog" :title="dialogTitle" width="860px">
       <el-form label-position="top" class="admin-song-form">
-        <el-form-item label="歌曲 ID">
+        <el-form-item :label="adminText('歌曲 ID')">
           <el-input v-model="form.id" :disabled="Boolean(editingSongId)" />
         </el-form-item>
-        <el-form-item label="排序">
+        <el-form-item :label="adminText('排序')">
           <el-input v-model="form.sort" />
         </el-form-item>
-        <el-form-item label="收录日期">
+        <el-form-item :label="adminText('收录日期')">
           <el-input v-model="form.open_day" placeholder="MM/DD/YYYY" />
         </el-form-item>
-        <el-form-item label="分类">
+        <el-form-item :label="adminText('分类')">
           <el-input v-model="form.type" />
         </el-form-item>
-        <el-form-item label="标签">
+        <el-form-item :label="adminText('标签')">
           <el-input v-model="form.tag" />
         </el-form-item>
-        <el-form-item label="中文曲名">
+        <el-form-item :label="adminText('中文曲名')">
           <el-input v-model="form.song_name" />
         </el-form-item>
-        <el-form-item label="日文曲名">
+        <el-form-item :label="adminText('日文曲名')">
           <el-input v-model="form.song_name_jp" />
         </el-form-item>
-        <el-form-item label="副标题">
+        <el-form-item :label="adminText('副标题')">
           <el-input v-model="form.subtitle" />
         </el-form-item>
         <el-form-item label="BPM">
           <el-input v-model="form.bpm" />
         </el-form-item>
-        <el-form-item label="收录状态">
+        <el-form-item :label="adminText('收录状态')">
           <el-select v-model="form.shelf_status">
-            <el-option label="已收录" :value="0" />
-            <el-option label="未收录 / 下架" :value="1" />
-            <el-option label="其他歌曲" :value="2" />
+            <el-option :label="adminText('已收录')" :value="0" />
+            <el-option :label="adminText('未收录 / 下架')" :value="1" />
+            <el-option :label="adminText('其他歌曲')" :value="2" />
           </el-select>
         </el-form-item>
-        <el-form-item label="简单">
+        <el-form-item :label="adminText('简单')">
           <el-input v-model="form.level_1" />
         </el-form-item>
-        <el-form-item label="普通">
+        <el-form-item :label="adminText('普通')">
           <el-input v-model="form.level_2" />
         </el-form-item>
-        <el-form-item label="困难">
+        <el-form-item :label="adminText('困难')">
           <el-input v-model="form.level_3" />
         </el-form-item>
-        <el-form-item label="鬼">
+        <el-form-item :label="adminText('鬼')">
           <el-input v-model="form.level_4" />
         </el-form-item>
-        <el-form-item label="里">
+        <el-form-item :label="adminText('里')">
           <el-input v-model="form.level_5" />
         </el-form-item>
-        <el-form-item label="版本（逗号分隔）">
+        <el-form-item :label="adminText('版本（逗号分隔）')">
           <el-input v-model="form.version" />
         </el-form-item>
-        <el-form-item label="艺术家（逗号分隔）">
+        <el-form-item :label="adminText('艺术家（逗号分隔）')">
           <el-input v-model="form.artists" />
         </el-form-item>
-        <el-form-item label="物量（5 难度，逗号分隔）">
+        <el-form-item :label="adminText('物量（5 难度，逗号分隔）')">
           <el-input v-model="form.max_combo" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showDialog = false">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="submitForm">保存</el-button>
+        <el-button @click="showDialog = false">{{ adminText('取消') }}</el-button>
+        <el-button type="primary" :loading="loading" @click="submitForm">{{ adminText('保存') }}</el-button>
       </template>
     </el-dialog>
   </div>

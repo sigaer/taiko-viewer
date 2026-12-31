@@ -154,7 +154,7 @@
     "manageGoal": "选择目标",
     "states": {
       "waiting": "成绩同步后，推荐仍在准备中，请稍后重试。",
-      "missing": "还没有当前推荐，请先在 Bot 中获取推荐。",
+      "missing": "还没有推荐组合，可以用当前成绩生成歌曲推荐。",
       "changed": "推荐或曲库已变化，请重新读取。",
       "unavailable": "暂时无法读取推荐，请稍后重试。",
       "unbound": "请先绑定太鼓账号。"
@@ -273,7 +273,7 @@
     "shortTitle": "Taiko Viewer",
     "homeTitle": "首页",
     "homeTagline": "新一代 Taiko Wiki {'|'} Taiko no Tatsujin / 太鼓之达人游戏资料库",
-    "defaultDescription": "Sakura Taiko Viewer 是太鼓达人国行数据看板，提供歌曲列表、谱面攻略、段位查询、称号一览与玩家论坛社区。",
+    "defaultDescription": "在 Sakura Taiko Viewer 查询太鼓之达人各地区曲库、谱面和段位，从鼓众广场或 Hiroba 同步成绩，追踪自己的进步。",
     "keywordsBase": [
       "Sakura Taiko Viewer",
       "taiko viewer",
@@ -284,11 +284,14 @@
       "段位查询",
       "段位道场",
       "歌曲列表",
-      "称号一览"
+      "称号一览",
+      "ドンだーひろば",
+      "Hiroba",
+      "太鼓番"
     ],
     "alternateNames": ["taiko viewer", "太鼓达人数据看板"],
     "copyright": "Sakura Taiko Viewer © 2026 - Created by sigaer",
-    "manifestDescription": "Taiko data viewer, song list, guides, forum and tools."
+    "manifestDescription": "查看太鼓达人各地区曲库与攻略，导入 Hiroba 成绩，追踪个人进步。"
   },
   "locale": {
     "zh": "简体中文",
@@ -310,7 +313,6 @@
     "allDiscussions": "全部讨论",
     "toolsGroup": "工具",
     "accountSettings": "账户与设置",
-
     "home": "首页",
     "titles": "称号一览",
     "forum": "社区",
@@ -318,7 +320,7 @@
     "songs": "歌曲列表",
     "songsTab": "歌曲",
     "songsAvailable": "实装歌曲",
-    "songsRemoved": "国行未上架歌曲",
+    "songsRemoved": "未收录与待确认",
     "songsOther": "其他歌曲",
     "v2Constants": "V2 定数",
     "grade": "段位查询",
@@ -367,7 +369,7 @@
       "explore": "探索",
       "community": "社区与支持",
       "feedback": "反馈与报错",
-      "description": "国行太鼓达人数据、谱面攻略与玩家社区。",
+      "description": "太鼓之达人曲库、谱面攻略与玩家社区。",
       "copyright": "© {year} Sakura Taiko Viewer · Created by sigaer",
       "project": "太鼓达人玩家社区项目",
       "disclaimer": "本站由玩家自发维护，与万代南梦宫娱乐无关。《太鼓之达人》及相关素材版权归各权利方所有。"
@@ -423,7 +425,7 @@
       }
     },
     "betaNotice": "内测中：当前页面与功能仍在持续迭代，数据与样式可能随版本更新。",
-    "tagline": "太鼓达人国行数据看板 · 歌曲列表 · 谱面攻略 · 查谱工具",
+    "tagline": "太鼓之达人 · 地区曲库 · 谱面攻略 · 成绩分析",
     "latestActivities": "最新活动",
     "latestSongs": "最新歌曲",
     "latestSongsUnavailable": "最新歌曲暂不可用",
@@ -436,7 +438,7 @@
       "summaryUnavailable": "个人摘要暂时不可用",
       "viewScores": "查看我的成绩",
       "unboundTitle": "连接你的太鼓数据",
-      "unboundBody": "绑定一个太鼓账号后，这里会显示你的成绩与推荐。",
+      "unboundBody": "绑定鼓众广场 ID 或 Hiroba 太鼓番，查看成绩和推荐。",
       "bindCta": "绑定账号",
       "emptyTitle": "账号已连接",
       "emptyBody": "同步成绩后，这里会出现你的个人数据。",
@@ -825,7 +827,7 @@
     "searchPlaceholder": "搜索歌曲/分类",
     "catalogDesc": "展示歌曲曲绘、标题与分类信息。",
     "availableTitle": "实装歌曲",
-    "removedTitle": "国行未上架歌曲",
+    "removedTitle": "未收录与待确认",
     "version": "实装版本",
     "subtitle": "副标题",
     "jpName": "日文名",
@@ -1026,6 +1028,12 @@
     "supportReview": "工单审批"
   },
   "page": {
+    "common": {
+      "noPermission": "没有权限查看这项数据。",
+      "notFoundFallback": "未找到相关数据。",
+      "badRequest": "请检查输入内容后重试。",
+      "serviceUnavailable": "服务暂时不可用，请稍后重试。"
+    },
     "scoreTokenGuide": { "title": "网页成绩 token" },
     "more": {
       "desc": "段位、攻略、社区、工具与账户设置的集中入口。",
@@ -1045,21 +1053,21 @@
       "linksTitle": "我的太鼓"
     },
     "home": {
-      "desc": "太鼓达人国行数据看板首页，提供最新活动、歌曲列表、谱面攻略与段位查询入口。",
+      "desc": "查询国服、日本及亚洲各地区曲库与段位，从鼓众广场或 Hiroba 导入成绩，查看 Rating 和成长记录。",
       "eventColorfulStage": "《初音未来：缤纷舞台》联动活动",
       "eventTouhou": "《东方Project》2026联动活动",
       "eventWinter": "奖励满满2026冬季",
       "guest": {
-        "heroTitle": "国服《太鼓之达人》歌曲、谱面与玩家数据工具",
-        "heroDescription": "从搜一首歌开始，查看国服曲库、谱面信息与段位；登录后继续进入你的成绩世界。",
-        "searchLabel": "搜索国服太鼓歌曲",
+        "heroTitle": "太鼓之达人曲库与成绩分析",
+        "heroDescription": "查曲目、看谱面，导入鼓众广场或 Hiroba 成绩，追踪你的 Rating。",
+        "searchLabel": "搜索太鼓之达人歌曲",
         "searchPlaceholder": "搜索曲名、日文名、分类或歌曲 ID",
         "clearSearch": "清空歌曲搜索",
         "searchFailed": "歌曲搜索暂时不可用，请稍后重试",
         "searchEmpty": "没有找到匹配歌曲，试试更短的曲名或歌曲 ID",
         "browseSongs": "浏览歌曲",
         "accountCta": "查看我的太鼓数据",
-        "scope": "国服曲库 · 谱面预览 · 段位 · Rating · 成绩分析",
+        "scope": "国服 · 日本 · 亚洲 · 韩国",
         "currentEvents": "当前动态",
         "danTitle": "虹2026 段位道场",
         "danDescription": "课题曲与赤、金合格条件",
@@ -1076,7 +1084,7 @@
     },
     "titles": {
       "title": "称号一览",
-      "desc": "太鼓达人国行称号列表与获取条件查询。",
+      "desc": "按来源查询太鼓之达人称号、获取条件和关联歌曲。",
       "keyword": "太鼓达人称号",
       "subtitle": "所有可获得的称号及获取条件",
       "loadFailed": "称号数据加载失败，请稍后重试",
@@ -1091,15 +1099,15 @@
     "songs": {
       "available": {
         "title": "实装歌曲",
-        "desc": "国行太鼓实装歌曲列表，支持按曲名、分类与难度搜索。",
-        "keyword": "国行歌曲列表",
+        "desc": "按曲名、分类与难度查询各地区收录的太鼓之达人歌曲。",
+        "keyword": "太鼓之达人曲库",
         "panelDesc": "展示当前可用歌曲，默认按实装日期倒序排列，支持按名称与分类搜索。"
       },
       "removed": {
-        "title": "国行未上架歌曲",
-        "desc": "国行太鼓尚未上架或已经下架的歌曲，支持按曲名与分类搜索。",
-        "keyword": "国行歌曲",
-        "panelDesc": "尚未上架或已经下架的国行曲目。"
+        "title": "未收录与待确认",
+        "desc": "查看所选地区未收录、已下架或尚待确认的歌曲。",
+        "keyword": "未收录曲目",
+        "panelDesc": "所选地区未收录或尚待确认的曲目。"
       },
       "other": {
         "title": "其他歌曲",
@@ -1109,7 +1117,7 @@
       },
       "all": {
         "title": "全部歌曲",
-        "desc": "国行太鼓达人全部歌曲，含实装、未上架与其他歌曲，支持按曲名、分类与 ID 搜索。",
+        "desc": "查询太鼓之达人全部歌曲，含街机、已下架和家用机曲目。",
         "keyword": "太鼓达人歌曲列表"
       },
       "v1Constants": {
@@ -1162,22 +1170,22 @@
         }
       },
       "detail": {
-        "desc": "查看太鼓达人国行歌曲详情、试听音源与谱面预览。"
+        "desc": "查看歌曲详情、试听音源与谱面预览。"
       }
     },
     "guide": {
       "index": {
-        "desc": "按难度与星级浏览太鼓达人国行谱面攻略入口。",
+        "desc": "按收录地区、难度和星级查看太鼓达人谱面攻略。",
         "keyword": "国行谱面",
         "heroTitle": "谱面攻略入口",
         "heroDesc": "按难度和定数进入对应攻略页，页面会输出独立 URL、canonical 与结构化 breadcrumb。",
         "levelCount": "{count} 个星级入口"
       },
       "detail": {
-        "desc": "按难度与星级查看太鼓达人国行谱面攻略。",
+        "desc": "查看所选地区的谱面、难度评价和练习建议。",
         "descWithLevel": "查看太鼓达人国行 {difficulty} {level} 星谱面攻略与分类统计。",
         "loadFailedSubtitle": "请稍后重试或返回攻略入口。",
-        "header": "国行收录曲/{difficulty}/{level}星",
+        "header": "{region} / {difficulty} / ★{level}",
         "summaryLabel": "各难易度曲数",
         "columns": {
           "tag": "标签",
@@ -1200,7 +1208,7 @@
         "feedTitle": "最新讨论",
         "empty": "目前还没有讨论",
         "heroTitle": "把攻略、晒分、段位和鼓众交流放进同一个鼓面里。",
-        "heroDesc": "这里面向国服与鼓众广场玩家，既保留传统论坛的版块秩序，也保留游戏官方社区的活动氛围。",
+        "heroDesc": "与各地玩家交流谱面、段位和游玩心得。",
         "posterLabel": "鼓友频道",
         "posterSuffix": "个固定版块",
         "sectionsTitle": "版块索引",
@@ -1221,7 +1229,7 @@
         "currentUser": "当前鼓友",
         "joinCommunity": "加入社区",
         "myThreads": "我的帖子",
-        "guestDesc": "登录后可以发帖、回复、点赞，并把鼓众广场称号展示在社区名片上。",
+        "guestDesc": "登录后可以发帖、回复、点赞，在社区名片展示称号。",
         "announcements": "公告看板",
         "noAnnouncements": "暂时没有公告",
         "tags": "热门标签",
@@ -1274,19 +1282,19 @@
       "desc": "提交 viewer 工单、问题反馈和功能建议，查看处理进度并与站务双向沟通。"
     },
     "aliasLog": {
-      "desc": "记录太鼓达人国行歌曲别名更新历史。"
+      "desc": "记录太鼓之达人歌曲别名更新历史。"
     },
     "tools": {
       "index": {
         "desc": "太鼓达人查谱工具箱：查配置、查物量、B30、推荐歌曲、Rating 走势与词云。"
       },
       "chartConfig": {
-        "desc": "按 BPM、难度或谱面配置字符串查询太鼓达人国行谱面。",
+        "desc": "按 BPM、难度或配置查找太鼓达人谱面。",
         "queryLabel": "查询内容",
-        "placeholder": "例如：16 oxxo 180 鬼10"
+        "placeholder": "例如 16 oxxo 180 鬼10"
       },
       "noteCount": {
-        "desc": "按音符物量精确查找太鼓达人国行谱面。",
+        "desc": "按音符总数精确查找太鼓达人谱面。",
         "hint": "输入目标物量（total），将返回匹配的谱面列表，最多显示 20 条。",
         "summary": "共找到 {total} 条结果{suffix}",
         "truncated": "（仅显示前 20 条）",
@@ -1310,7 +1318,7 @@
     },
     "account": {
       "profile": {
-        "desc": "查看账号信息、认证状态、绑定的鼓众广场 ID 与我的小咚。"
+        "desc": "管理游戏账号、认证状态和我的小咚。"
       },
       "login": {
         "desc": "登录 Sakura Taiko Viewer 账号，查看个人档案与歌曲数据。"
@@ -1325,7 +1333,7 @@
         "desc": "从当前账号对应的鼓众广场或 Hiroba 拉取成绩，更新所选服务中的成绩和历史记录。"
       },
       "versionSummary": {
-        "desc": "登录后翻开专属于当前鼓众 ID 的 2026 太鼓故事，看见装扮、偏爱与一路成长。"
+        "desc": "回顾当前游戏账号在 2026 年的装扮、喜爱曲目和成长。"
       },
       "songs": {
         "desc": "直接查看并维护当前绑定 ID 的本地歌曲成绩数据。"
@@ -1345,7 +1353,8 @@
     "staticPoster": {"report": "年度报告", "reflections": "年度感想", "empty": "还没有年度感想", "placeholder": "输入年度感想，分享你与太鼓的故事", "sync": "同步分享到社区", "send": "发送感想", "save": "保存图片", "unavailable": "暂不可用"},
     "name": "虹2025太鼓回顾（持续更新）",
     "common": {
-      "songCover": "歌曲封面", "coverFallback": "咚",
+      "songCover": "歌曲封面",
+      "coverFallback": "咚",
       "observed": "这段被记录的旅程",
       "archive": "截至此刻的你",
       "observedQualifier": "这些，是记录为你留住的鼓点。",
@@ -1355,7 +1364,16 @@
       "unavailable": "暂无足够记录",
       "defaultDon": "默认小咚",
       "defaultCover": "默认曲绘",
-      "songWaiting": "下一首喜欢，正在路上"
+      "songWaiting": "下一首喜欢，正在路上",
+      "namedCover": "{title} 封面",
+      "axes": "六维鼓面印记，{summary}",
+      "ratingRank": "Rating B20 {rating}，超过 {percentile} 的鼓手",
+      "keywordTitle": "鼓面关键词",
+      "noHigh": "今年还没有最高分记录",
+      "noHighHelp": "下一次游玩，也许就是年度高分的起点。",
+      "fastestSong": "最高秒速歌曲",
+      "fastestRoll": "最高秒速记录",
+      "noRollHelp": "等下一段连打，把鼓点推到更快的位置。"
     },
     "controls": {
       "settings": "故事设置",
@@ -1435,7 +1453,7 @@
       "disclaimer": "依据已同步的观察记录生成，仅用于同意范围内的玩家回顾",
       "generatedBy": "generated by sakurabot",
       "period": "数据统计周期：{period}",
-      "consent": "使用本页面功能视为同意使用鼓众广场数据进行分析",
+      "consent": "使用此功能即同意分析当前游戏账号的数据",
       "resultPage": "直达结果页",
       "coverFlow": "中央歌曲封面轮播"
     },
@@ -1946,7 +1964,7 @@
       "poster": { "finalTitle": "年度称号", "favorite": "最爱歌曲", "keyword": "关键词", "scan": "扫码查看这份回顾", "expires": "分享有效期至 {date}" }
     },
     "keywords": { "dimensions": {"big_song": "大歌力", "stamina": "体力", "speed": "高速处理", "accuracy": "精度力", "rhythm": "节奏处理", "complex": "复合处理"}, "titles": {"wall_breaker": "巨壁破阵者", "endless_drummer": "不息鼓手", "speed_runner": "疾速行者", "precision_tuner": "精度调律师", "rhythm_resonator": "节奏共鸣者", "complex_hunter": "复合猎手"}, "body": "{dimension} 是你的鼓面轮廓里最亮的一角，也成了这一年的个人签名。", "eyebrow": "鼓面关键词", "lead": "这一年，鼓面记住了你的出手方式。", "tagsLabel": "最鲜明的三个鼓面维度", "beaconPrefix": "最先亮起的是", "closing": "这就是你的年度鼓面印记。" },
-      "finalTitles": {
+    "finalTitles": {
         "final_archive_collector": {
           "title": "拾音成册",
           "body": "册子一页页变厚，每一首都只占一行。"
@@ -2128,7 +2146,7 @@
           "body": "快已经很难，你还留住了准。"
         }
       },
-      "danPresentation": {
+    "danPresentation": {
         "dan_kanzui_gold": {
           "title": "凌霄贯律",
           "body": "走到高处以后，整段节奏没有留下一个缺口。"
@@ -2164,8 +2182,8 @@
         "19": {"red": {"title": "达者之始", "body": "达人不是终点，是站上去之后的第一步。"}, "red_rainbow": {"title": "红色之极", "body": "仍是红色，却已触到终点级的精度。"}, "gold": {"title": "攀至律顶", "body": "在最高的地方，把拍子稳稳握回手里。"}, "gold_rainbow": {"title": "天极回响", "body": "触到天花板之后，一个音也没有洒出来。"}}
       }
       },
-      "standingCompletion": {"1": "赤合格", "2": "赤合格金粹", "3": "赤虹合格", "4": "金合格", "5": "金粹金合格", "6": "金虹合格"},
-      "danCompletion": {
+    "standingCompletion": {"1": "赤合格", "2": "赤合格金粹", "3": "赤虹合格", "4": "金合格", "5": "金粹金合格", "6": "金虹合格"},
+    "danCompletion": {
         "0": "未合格",
         "1": "赤合格",
         "2": "赤合格金粹",
@@ -2174,7 +2192,7 @@
         "5": "金合格金粹",
         "6": "金合格全良"
       },
-      "finalEvidence": {
+    "finalEvidence": {
         "labels": {
           "dan": "年度段位成果",
           "danHistory": "已有段位成果",
@@ -2206,7 +2224,7 @@
           "sparse_basic_no_days": "游玩 {plays} 次"
         }
       },
-      "breakthroughTitles": {
+    "breakthroughTitles": {
         "breakthrough_dan": {
           "title": "段位攀登者",
           "body": "段位向上攀了一阶，你也站到了更高的鼓面前。"
@@ -2355,8 +2373,8 @@
   },
   "toolsApi": {
     "chartConfig": {
-      "required": "请提供查询内容，例如：16 oxxo 180 鬼10",
-      "invalidFormat": "格式不正确，应为：查配置 [分音符] 配置 [BPM] [难度]；省略分音符时默认按16分，也可仅输入 BPM 或 BPM+难度。",
+      "required": "请输入查询内容，例如 16 oxxo 180 鬼10",
+      "invalidFormat": "请输入 [几分音符] 配置 [BPM] [难度]，例如 16 oxxo 180 鬼10。",
       "noBpmMatch": "未找到满足该 BPM 条件的歌曲。",
       "songMatches": "为您找到以下歌曲：",
       "bpmMatchCount": "【BPM匹配】{count} 首",
@@ -2552,7 +2570,6 @@
       "next": "下一周",
       "range": "{from} — {to}"
     },
-    "nextLanguage": "日",
     "exampleSong": "千本桜",
     "exampleCategory": "ナムコ",
     "aliasMatch": "别名",
@@ -2633,7 +2650,7 @@
       },
       "title": {
         "available": "实装歌曲",
-        "removed": "国行未上架歌曲",
+        "removed": "未收录与待确认",
         "other": "其他歌曲",
         "all": "全部歌曲"
       },
@@ -2677,7 +2694,7 @@
     },
     "gate": {
       "loginTitle": "登录后查看",
-      "bindingTitle": "绑定鼓众广场 ID 后查看",
+      "bindingTitle": "绑定游戏账号后查看",
       "login": "登录",
       "register": "注册账号",
       "bind": "去绑定"
@@ -2831,7 +2848,7 @@
       "binding": "当前绑定",
       "manualSource": "手动录入",
       "hiroba": "ドンだーひろば",
-      "wahlap": "华立 / Wahlap",
+      "wahlap": "鼓众广场",
       "hintSynced": "锁定的谱面不会被之后的同步覆盖。",
       "hintManual": "手动录入的成绩可以编辑或删除。",
       "search": "搜索曲名或 ID",
@@ -2853,7 +2870,7 @@
         "actions": "操作"
       },
       "judgeText": "良 {good}，可 {ok}，不可 {ng}",
-      "removed": "已下架",
+      "removed": "未收录或待确认",
       "custom": "手动收录",
       "locked": "已锁定",
       "lock": "锁定",
@@ -2934,6 +2951,7 @@
       "imageAlt": "Rating 走势图"
     },
     "progressTool": {
+      "individual": "个人差",
       "kind": "进度类型",
       "kinds": {
         "dani": "段位",
@@ -3097,7 +3115,7 @@
         "navigationFailed": "帖子已发布，但未能打开帖子页面。"
       },
       "me": {
-        "bound": "已绑定鼓众 ID",
+        "bound": "已绑定游戏账号",
         "unbound": "未绑定",
         "threadCount": "发帖数",
         "unread": "未读通知",
@@ -3313,16 +3331,16 @@
         "changeAvatar": "更换头像",
         "resetAvatar": "恢复默认",
         "emailVerified": "邮箱认证",
-        "taikoVerified": "鼓众 ID 认证",
+        "taikoVerified": "游戏账号验证",
         "verified": "已验证",
         "unverified": "未验证",
         "currentBinding": "当前绑定 ID",
-        "taikoIdLabel": "鼓众 ID",
+        "taikoIdLabel": "游戏 ID",
         "currentTitle": "当前称号",
         "createdAt": "注册时间",
         "unbound": "未绑定",
-        "bindTitle": "绑定鼓众广场 ID",
-        "bindDesc": "输入新的鼓众 ID 后，系统会记录你当前的称号，修改称号后再确认即可完成绑定。",
+        "bindTitle": "绑定游戏账号",
+        "bindDesc": "输入鼓众 ID 或昵称。开始验证后，去鼓众广场更换称号，再回到这里确认。",
         "bindPlaceholder": "输入鼓众 ID 或昵称",
         "bindInputLabel": "鼓众 ID 或昵称",
         "legacyBindingNotice": "此绑定需要重新验证，请输入鼓众 ID 或当前昵称开始验证。",
@@ -3333,8 +3351,8 @@
         "manualClaimPlaceholder": "输入 8 位一次性认领码",
         "manualClaim": "认领手动账号",
         "manualStamp": "手动",
-        "cnStamp": "CN",
-        "jpStamp": "JP",
+        "cnStamp": "国服",
+        "jpStamp": "Hiroba",
         "manualRename": "改名",
         "manualClaimCode": "生成认领码",
         "manualDetach": "从 viewer 解绑",
@@ -3343,25 +3361,25 @@
         "manualClaimed": "手动账号已认领",
         "manualCodeReady": "认领码（10 分钟内一次有效）",
         "manualActionFailed": "手动账号操作失败",
-        "onboardTitle": "还没有绑定鼓众广场 ID",
-        "onboardDesc": "绑定后即可同步成绩、年度总结与称号。",
-        "onboardCta": "立即绑定",
+        "onboardTitle": "还没绑定游戏账号",
+        "onboardDesc": "选择鼓众广场或 Hiroba，绑定后即可同步成绩。",
+        "onboardCta": "去绑定",
         "startVerify": "开始验证",
-        "pendingId": "待确认 ID",
+        "pendingId": "待验证 ID",
         "pendingTitle": "记录称号",
         "emptyTitle": "（空）",
         "expiresAt": "到期时间",
         "confirmBinding": "我已修改称号，立即确认",
-        "noBindings": "当前还没有已验证的鼓众 ID",
+        "noBindings": "还没有已验证的游戏账号",
         "currentUsing": "当前使用",
         "switchCurrent": "切换为当前",
         "deleteBinding": "删除绑定",
         "myDon": "我的小咚",
-        "myDonNeedBinding": "请先绑定鼓众广场 ID",
+        "myDonNeedBinding": "请先绑定游戏账号",
         "myDonFailed": "我的小咚生成失败，请稍后重试",
         "showcaseTitle": "我的小咚称号展示",
         "showcaseDesc": "你可以在当前成绩可推断出的歌曲称号范围内，手动指定展示的 5 个称号顺序。保存后，我的小咚会优先按这里的顺序展示，不再使用默认的优先级和定数排序逻辑。",
-        "showcaseNeedBinding": "请先绑定鼓众广场 ID",
+        "showcaseNeedBinding": "请先绑定游戏账号",
         "showcaseNeedUserdata": "当前绑定还没有本地成绩数据，请先同步或更新成绩后再自定义。",
         "showcaseEmpty": "当前成绩还没有可供自定义的歌曲称号",
         "showcaseLoadFailed": "我的小咚称号候选加载失败，请稍后重试。",
@@ -3402,13 +3420,13 @@
         "deleteSuccess": "绑定已删除",
         "deleteFailed": "绑定删除失败",
         "deleteConfirmTitle": "删除绑定",
-        "deleteConfirm": "确定删除绑定的鼓众 ID {id} 吗？",
+        "deleteConfirm": "确定解除游戏账号 {id} 的绑定吗？",
         "deleteConfirmButton": "删除",
         "lastBindingTitle": "二次确认",
-        "lastBindingConfirm": "这是你最后一个鼓众 ID。删除后，网页中的当前绑定、我的小咚和歌曲数据入口都会失去关联，请再次确认。",
+        "lastBindingConfirm": "这是最后一个绑定的游戏账号。解除后，网页将不再显示其小咚和成绩。确定解除吗？",
         "lastBindingButton": "确认删除最后一个绑定",
         "qqTitle": "QQ 绑定",
-        "qqDesc": "通过 QQ 对应邮箱验证 QQ 所有权；若存在该 QQ 的 Bot 绑定记录，将快速迁移鼓众 ID。",
+        "qqDesc": "验证 QQ 邮箱后，可以迁移该 QQ 在 Bot 已绑定的游戏账号。",
         "qqPlaceholder": "输入 QQ 号",
         "qqStartVerify": "获取验证码",
         "qqCodeReady": "验证码已发送至 QQ 邮箱（10 分钟内有效）。",
@@ -3457,7 +3475,23 @@
         "songPrefix": "曲名：",
         "signOut": "退出登录",
         "signOutFailed": "退出登录失败，请重试。",
-        "qqNumberLabel": "QQ："
+        "qqNumberLabel": "QQ：",
+        "provider": "账号来源",
+        "wahlap": "国服 · 鼓众广场",
+        "hiroba": "海外 · Hiroba",
+        "hirobaInput": "Hiroba 太鼓番",
+        "hirobaPlaceholder": "12 位数字，保留开头的 0",
+        "hirobaDesc": "在 Hiroba「マイページ」查看太鼓番。验证期间需公开个人资料，完成后可以恢复原设置。",
+        "hirobaReady": "请按页面提示临时修改昵称。",
+        "hirobaCode": "临时昵称",
+        "hirobaStep": "打开 Hiroba 的「マイページ → ドンだーネーム変更」，把昵称临时改为上面的五个平假名，保存后回来确认。验证成功后请改回原昵称，再同步或导入。",
+        "hirobaOpen": "打开 Hiroba",
+        "hirobaSuccess": "绑定成功。请在 Hiroba 恢复原昵称后再导入。",
+        "wahlapReady": "已记录称号，请修改称号后确认。",
+        "copyName": "复制临时昵称",
+        "nameCopied": "已复制临时昵称",
+        "copyManually": "请长按或选中上方昵称手动复制。",
+        "confirmHiroba": "已更改昵称，验证绑定"
       },
       "settings": {
         "theme": "主题设置",
@@ -3568,14 +3602,15 @@
         "indicator": {
           "label": "同步：{state}",
           "running": "正在同步",
-          "unbound": "未绑定鼓众 ID",
+          "unbound": "未绑定游戏账号",
           "attention": "需要处理",
           "never": "还没有同步过",
           "failed": "上次同步失败",
           "partial": "上次部分成功",
           "ok": "上次同步成功",
           "manual": "手动账号"
-        }
+        },
+        "wahlapTarget": "从鼓众广场拉取当前账号的成绩，更新本地成绩和历史记录。"
       },
       "developer": {
         "title": "开发者权限",
@@ -3845,7 +3880,7 @@
       "result": "查询结果",
       "examples": "示例",
       "chartConfig": {
-        "note": "省略分音符时默认 16 分"
+        "note": "默认按 16 分音符查询。鬼包含鬼谱与里谱，里只查里谱。"
       },
       "rt": {
         "song": "歌曲",
@@ -3948,5 +3983,63 @@
       "exited": "已退出练习。",
       "ready": "请在播放器中点击开始。"
     }
+  },
+  "arcade": {
+    "import": "从 Hiroba 导入成绩",
+    "nav": "Hiroba 成绩导入",
+    "region": "曲库地区",
+    "names": {
+      "cn": "国服",
+      "jp": "日本",
+      "asia": "亚洲（其他）",
+      "kr": "韩国"
+    },
+    "evidence": "海外收录情况参考 Taiko Wiki，实际可玩曲目以当地机台为准。",
+    "status": {
+      "available": "在架",
+      "candidate": "预计收录",
+      "unavailable": "未收录",
+      "restricted": "地区限制",
+      "unknown": "待确认",
+      "other": "其他"
+    },
+    "bind": "绑定 Hiroba 太鼓番",
+    "firstVisit": "首次使用请用邮箱注册 Viewer，再绑定太鼓番，无需 QQ。公开成绩可直接同步，也可以按下方步骤从浏览器导入。",
+    "sync": "已绑定，去同步",
+    "error": {
+      "hiroba-name-mismatch": "还没读到临时昵称。请确认已保存并公开资料，再试一次。",
+      "hiroba-invalid-card": "请输入 12 位太鼓番，保留开头的 0。",
+      "hiroba-unavailable": "暂时无法读取 Hiroba 资料，请稍后重试。",
+      "hiroba-busy": "验证过于频繁，请稍后再试。",
+      "hiroba-private": "请在 Hiroba 公开个人资料后再确认，验证后可恢复。",
+      "hiroba-changed": "验证已失效，请重新开始。",
+      "hiroba-provider-conflict": "账号来源不一致，请检查所选地区和 ID。",
+      "hiroba-wrong-card": "无法确认这张卡，请核对太鼓番。"
+    },
+    "switchLanguage": "切换到日语",
+    "allCharts": "全部谱面（含下架）",
+    "cnDate": "国服上线日",
+    "cnSort": "按国服上线日",
+    "discover": "精选曲目",
+    "guide": {
+      "unrated": "待评价",
+      "partial": "部分攻略暂时无法读取。曲目仍可查看，未取得的评价归入「待评价」。",
+      "practice": "练习建议",
+      "original": "查看中文原文",
+      "noComment": "暂无攻略"
+    },
+    "recommendNow": "用当前成绩生成推荐",
+    "portfolioOriginal": "查看推荐原文",
+    "gradeTitle": "虹段位道场 {year}",
+    "gradeDesc": "查看太鼓达人虹段位道场 {year} 的课题曲、合格条件与攻略。",
+    "gradeLevelDesc": "{grade} 段位课题曲、合格条件与攻略摘录。",
+    "titles": {
+      "label": "称号目录",
+      "cn": "国服",
+      "hiroba": "海外版",
+      "reference": "海外版参考资料包含历代称号，部分活动或地区可能无法获取。",
+      "emptyCondition": "暂无获取条件"
+    },
+    "noCourse": "当前地区未找到可录入的难度，请更换歌曲。"
   }
 }

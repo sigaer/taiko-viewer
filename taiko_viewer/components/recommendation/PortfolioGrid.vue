@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { portfolioLabel } from "~/utils/portfolioDisplay";
 import { PORTFOLIO_MODULES, type PortfolioCard, type PortfolioModules } from '~/types/recommendation-portfolio';
 import { difficultyLabelKey } from '~/utils/difficulty';
 import { portfolioShortGoal } from '~/utils/portfolioGoal';
@@ -10,7 +11,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{ toggle: [card: PortfolioCard] }>();
 const { t, locale } = useI18n();
-const shortGoal = (card: PortfolioCard) => portfolioShortGoal(card, target => t('portfolio.stableShort', { target }), locale.value === 'ja' ? 'ja-JP' : 'zh-CN');
+const shortGoal = (card: PortfolioCard) => portfolioLabel(portfolioShortGoal(card, target => t('portfolio.stableShort', { target }), locale.value === 'ja' ? 'ja-JP' : 'zh-CN'), locale.value);
 const localePath = useLocalePath();
 const id = useId();
 </script>
@@ -27,7 +28,7 @@ const id = useId();
           <div class="portfolio-row">
             <NuxtLink class="portfolio-row__title" :title="card.title" :to="localePath({ path: `/songs/${card.songId}`, query: { difficulty: String(card.course) } })">{{ card.title }}</NuxtLink>
             <span class="portfolio-row__difficulty" :data-course="card.course">{{ t(difficultyLabelKey(card.course)) }} <span class="num">★{{ card.stars }}</span></span>
-            <span class="portfolio-row__goal" :title="card.goal" :data-target="card.target">{{ shortGoal(card) }}</span>
+            <span class="portfolio-row__goal" :title="portfolioLabel(card.goal, locale)" :data-target="card.target">{{ shortGoal(card) }}</span>
             <button v-if="expandable" type="button" class="portfolio-row__expand" :aria-label="t('portfolio.detailsFor', { title: card.title })" :aria-expanded="expandedAction === card.actionId" :aria-controls="`${id}-${card.actionId}`" @click="emit('toggle', card)">
               {{ t(expandedAction === card.actionId ? 'portfolio.collapse' : 'portfolio.details') }}
             </button>

@@ -12,6 +12,7 @@ export interface ProgressOptions {
 export const useProgressOptions = () => {
   // Capture all Nuxt/i18n context before any asynchronous continuation.
   const { t, locale } = useI18n();
+  const { region } = useViewerRegion();
   const apiFetch = useViewerApiFetch();
   const accountUser = useState<{ id: number } | null>("account-user", () => null);
   const bindingGeneration = useState("account-binding-generation", () => 0);
@@ -45,7 +46,7 @@ export const useProgressOptions = () => {
       if (request === generation) { optionsLoading.value = false; controller = null; }
     }
   };
-  watch(() => [accountUser.value?.id, bindingGeneration.value], () => { cancel(); void loadOptions(); }, { flush: "sync" });
+  watch(() => [accountUser.value?.id, bindingGeneration.value, region.value, locale.value], () => { cancel(); void loadOptions(); }, { flush: "sync" });
   onBeforeUnmount(cancel);
   return { options, optionsLoading, optionsError, loadOptions };
 };

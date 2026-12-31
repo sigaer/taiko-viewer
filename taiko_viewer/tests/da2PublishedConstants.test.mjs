@@ -43,7 +43,7 @@ test('missing, truncated, console-only and inconsistent PG publications fail exp
   t.after(() => { delete globalThis.publication; });
   for (const [metadata, rows, reason] of [
     [[], [], /Invalid V2 revision/],
-    [[release], [chart], /Incomplete V2 export/],
+    [[release], Array(100001).fill(chart), /Incomplete V2 export/],
     [[release], [{...chart, shelf_status:'2'},home], /Missing on-shelf/],
     [[release], [chart,{...home,shelf_status:null}], /Invalid V2 chart/],
     [[release], [chart,{...home,song_id:1}], /Invalid V2 chart/]

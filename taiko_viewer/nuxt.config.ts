@@ -1,6 +1,7 @@
 import { defineNuxtConfig } from "nuxt/config";
 import { readFileSync } from "node:fs";
-import { cp } from "node:fs/promises";
+import type { ManifestOptions } from "vite-plugin-pwa";
+import { cp, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import packageJson from "./package.json" with { type: "json" };
 import { CANONICAL_BASE_URL, SITE_TITLE } from "./utils/seo";
@@ -13,7 +14,47 @@ const appVersion = process.env.npm_package_version || packageJson.version;
 const paletteCss = readFileSync(new URL("./assets/css/tokens.css", import.meta.url), "utf8");
 const themeColor = paletteCss.match(/--viewer-bg:\s*(#[\da-f]{6})/i)![1];
 const backgroundColor = themeColor;
-const pwaDescription = "Taiko data viewer, song list, guides, forum and tools.";
+const manifestDescription = (locale: "zh" | "ja"): string =>
+  JSON.parse(readFileSync(new URL(`./locales/${locale}.json`, import.meta.url), "utf8")).site.manifestDescription;
+const pwaDescription = manifestDescription("zh");
+const pwaManifest: Partial<ManifestOptions> = {
+  id: "/",
+  name: SITE_TITLE,
+  short_name: "Taiko Viewer",
+  description: pwaDescription,
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  theme_color: themeColor,
+  background_color: backgroundColor,
+  lang: "zh-CN",
+  icons: [
+    {
+      src: "/pwa-192x192.png",
+      sizes: "192x192",
+      type: "image/png",
+      purpose: "any"
+    },
+    {
+      src: "/pwa-512x512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "any"
+    },
+    {
+      src: "/pwa-192x192-maskable.png",
+      sizes: "192x192",
+      type: "image/png",
+      purpose: "maskable"
+    },
+    {
+      src: "/pwa-512x512-maskable.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable"
+    }
+  ]
+};
 const baiduSiteVerification =
   process.env.NUXT_PUBLIC_BAIDU_SITE_VERIFICATION || "codeva-IokhumYAJv";
 const googleAnalyticsId =
@@ -77,7 +118,6 @@ export default defineNuxtConfig({
         { name: "apple-mobile-web-app-title", content: SITE_TITLE }
       ],
       link: [
-        { rel: "manifest", href: "/manifest.webmanifest" },
         { rel: "icon", type: "image/png", href: "/icon.png" },
         { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },
         { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
@@ -86,6 +126,11 @@ export default defineNuxtConfig({
     }
   },
   hooks: {
+    // The two install links share one app ID, scope and icon set.
+    "nitro:build:public-assets": async (nitro) => {
+      const ja = { ...pwaManifest, lang: "ja-JP", description: manifestDescription("ja"), start_url: "/ja" };
+      await writeFile(resolve(nitro.options.output.publicDir, "manifest.ja.webmanifest"), JSON.stringify(ja));
+    },
     // Design-system sample pages (docs/design-system/viewer-ds.md): only in `nuxt dev` or with TAIKO_DS_SAMPLES=1.
     "pages:extend"(pages) {
       if (dsSamplesEnabled()) pages.push(...dsSamplePages(fileURLToPath(new URL(".", import.meta.url))));
@@ -106,44 +151,7 @@ export default defineNuxtConfig({
       "pwa-192x192-maskable.png",
       "pwa-512x512-maskable.png"
     ],
-    manifest: {
-      id: "/",
-      name: SITE_TITLE,
-      short_name: "Taiko Viewer",
-      description: pwaDescription,
-      start_url: "/",
-      scope: "/",
-      display: "standalone",
-      theme_color: themeColor,
-      background_color: backgroundColor,
-      lang: "en",
-      icons: [
-        {
-          src: "/pwa-192x192.png",
-          sizes: "192x192",
-          type: "image/png",
-          purpose: "any"
-        },
-        {
-          src: "/pwa-512x512.png",
-          sizes: "512x512",
-          type: "image/png",
-          purpose: "any"
-        },
-        {
-          src: "/pwa-192x192-maskable.png",
-          sizes: "192x192",
-          type: "image/png",
-          purpose: "maskable"
-        },
-        {
-          src: "/pwa-512x512-maskable.png",
-          sizes: "512x512",
-          type: "image/png",
-          purpose: "maskable"
-        }
-      ]
-    },
+    manifest: pwaManifest,
     workbox: {
       cleanupOutdatedCaches: true,
       manifestTransforms: [],
@@ -248,6 +256,9 @@ export default defineNuxtConfig({
           "/pwa-192x192.png", "/pwa-512x512.png", "/pwa-192x192-maskable.png", "/pwa-512x512-maskable.png"]
           .map((path) => [path, { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } }])
       ),
+      "/manifest.ja.webmanifest": {
+        headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=0, must-revalidate" }
+      },
       "/ourtaikoview-manifest.json": {
         redirect: "/practice-player/release.json"
       },

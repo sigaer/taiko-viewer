@@ -8,5 +8,5 @@ export default defineEventHandler(async (event) => {
   setHeader(event, "Cache-Control", "public, max-age=300, s-maxage=300, stale-while-revalidate=3600");
   appendHeader(event, "Vary", "Accept-Language");
   appendHeader(event, "Vary", "x-viewer-locale");
-  return getGuideTagItemsContent(difficulty, level, tagId, resolveViewerLocale(event));
+  return getGuideTagItemsContent(difficulty, level, tagId, resolveViewerLocale(event), getQuery(event).region);
 });

@@ -1,3 +1,4 @@
+import { playerPresentation, type Presentation } from "../../internal/account/presentation.ts";
 import {computeChannel} from '../../infrastructure/da2/compute-channel.ts';
 import {assertBindingIdentity,captureBindingIdentity} from '../../internal/account/binding-identity';
 import { catalogDataset } from '../../infrastructure/da2/catalog.ts';
@@ -54,20 +55,56 @@ const ensureBindingWithUserdata = async (userId: number) => {
   return binding;
 };
 
-export const getProgressOptions = async (): Promise<ProgressOptions> => {
-  const { rows } = await catalogDataset<ProgressOptions>('progress-options-v1', 1024*1024, 1);
+type RegionalOptions = Omit<ProgressOptions, "dani">;
+const menus = new Map<string, { key: string; reading: Promise<RegionalOptions> }>();
+
+async function regionalOptions(view: Presentation, baseRevision: string) {
+  const release = await catalogDataset("song_data.json", 16 * 1024 * 1024, 10000);
+  const key = [baseRevision, release.releaseRevision, release.digest].join("/");
+  const cached = menus.get(view.region);
+  if (cached?.key === key) return cached.reading;
+  // Only public catalogue information is shared. A failed worker must not
+  // poison subsequent requests or silently substitute mainland page counts.
+  const reading = computeChannel("progress-options", [], undefined, view).then(buffer => {
+    if (buffer.length > 1024 * 1024) failProgressOutput("region-options");
+    const menu = JSON.parse(buffer.toString("utf8")) as RegionalOptions;
+    if (!menu.pages?.star || !menu.stars?.length || !Array.isArray(menu.named)
+      || !Array.isArray(menu.constants?.pass) || !Array.isArray(menu.constants?.comprehensive))
+      failProgressOutput("region-options");
+    return menu;
+  });
+  menus.set(view.region, { key, reading });
+  try { return await reading; }
+  catch (error) {
+    if (menus.get(view.region)?.reading === reading) menus.delete(view.region);
+    failProgressPython("region-options", error);
+  }
+}
+
+export const getProgressOptions = async (view?: Presentation): Promise<ProgressOptions> => {
+  const { rows, digest } = await catalogDataset<ProgressOptions>('progress-options-v1', 1024*1024, 1);
   if (rows.length !== 1 || !rows[0]?.pages || !rows[0].stars?.length || !rows[0].constants ||
       !Array.isArray(rows[0].dani) || !Array.isArray(rows[0].named)) failProgressOutput('options');
+  if (view && view.region !== "cn") {
+    const menu = await regionalOptions(view, digest);
+    return { ...menu, dani: rows[0].dani };
+  }
   return rows[0];
+};
+
+export const getPlayerProgressOptions = async (userId: number, preferences: Presentation) => {
+  const binding = await getCurrentBindingRow(userId);
+  return getProgressOptions(playerPresentation(binding?.source, preferences));
 };
 
 const assertChoice = (valid: boolean, message: string) => {
   if (!valid) throw createError({ statusCode: 400, statusMessage: message });
 };
 
-export const getProgressImageBuffer = async (userId: number, request: ProgressImageRequest) => {
+export const getProgressImageBuffer = async (userId: number, request: ProgressImageRequest, preferences?: Presentation) => {
   const binding = captureBindingIdentity(await ensureBindingWithUserdata(userId));
-  const options = await getProgressOptions();
+  const view = playerPresentation(binding.source, preferences);
+  const options = await getProgressOptions(view);
   const kind = String(request.kind || "") as ProgressKind;
   const requestedPage = request.page === undefined ? 1 : Number(request.page);
   assertChoice(Number.isFinite(requestedPage) && Number.isInteger(requestedPage), "请选择有效的页码");
@@ -98,7 +135,7 @@ export const getProgressImageBuffer = async (userId: number, request: ProgressIm
     throw createError({ statusCode: 400, statusMessage: "请选择有效的进度类型" });
   }
 
-  const buffer = await computeChannel('progress', args)
+  const buffer = await computeChannel('progress', args, undefined, view)
     .catch(error => failProgressPython(`render-${kind}`, error));
   assertBindingIdentity(binding, await getCurrentBindingRow(userId));
   if (!Buffer.isBuffer(buffer) || buffer.length < 8 || !buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {

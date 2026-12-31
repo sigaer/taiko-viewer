@@ -1,7 +1,8 @@
+import { viewerPreferences } from "~/server/internal/account/presentation";
 import { requireAccountUser } from "~/server/utils/account";
-import { getProgressOptions } from "~/server/services/account/progress";
+import { getPlayerProgressOptions } from "~/server/services/account/progress";
 
 export default defineEventHandler(async (event) => {
-  await requireAccountUser(event);
-  return getProgressOptions();
+  const user = await requireAccountUser(event);
+  return getPlayerProgressOptions(user.id, viewerPreferences(event));
 });

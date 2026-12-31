@@ -75,6 +75,7 @@ export function fixtureScoreRows(): ScoreRow[] {
       maxCombo: custom ? "" : 300 + songNo * 7 + level * 120,
       starLevel: custom ? "" : level === 3 ? 6 + (songNo % 3) : 8 + (songNo % 3),
       shelfStatus: custom ? null : songNo === 3 ? 1 : 0,
+      regionStatus: custom ? undefined : songNo === 3 ? "unavailable" : "available",
       isCustom: custom,
       isLocked: i === 1 || i === 12,
       highScore: 1_000_000 - i * 3_731 - kind * 9_000,

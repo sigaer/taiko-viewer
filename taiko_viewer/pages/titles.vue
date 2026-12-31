@@ -3,7 +3,12 @@ import { computed } from "vue";
 import type { TitleCatalogItem } from "~/types/content";
 import { buildPageDescription } from "~/utils/seo";
 
-const { data: titleTableData, pending, error, refresh } = await useTitlesContent();
+const route = useRoute();
+const router = useRouter();
+const { region } = useViewerRegion();
+const catalog = computed(() => route.query.catalog === "cn" || route.query.catalog === "hiroba"
+  ? route.query.catalog : region.value === "cn" ? "cn" : "hiroba");
+const { data: titleTableData, pending, error, refresh } = await useTitlesContent(catalog);
 
 const titles = computed<TitleCatalogItem[]>(() => titleTableData.value?.titles || []);
 const { t } = useI18n();
@@ -31,7 +36,15 @@ useViewerSeo(() => ({
 
 <template>
   <div class="rw-stack">
-    <ReworkPageHeader :title="t('rework.titles')" />
-    <ReworkTitlesList :titles="titles" :pending="pending" :failed="Boolean(error)" @retry="refresh()" />
+    <ReworkPageHeader :title="t('rework.titles')">
+      <template #actions>
+        <div class="rw-seg" role="group" :aria-label="t('arcade.titles.label')">
+          <button v-for="option in ['cn', 'hiroba']" :key="option" type="button" :aria-pressed="option === catalog"
+            @click="router.replace({ query: { ...route.query, catalog: option } })">{{ t('arcade.titles.' + option) }}</button>
+        </div>
+      </template>
+    </ReworkPageHeader>
+    <p v-if="catalog === 'hiroba'" class="rw-note">{{ t('arcade.titles.reference') }}</p>
+    <ReworkTitlesList :key="catalog" :titles="titles" :pending="pending" :failed="Boolean(error)" @retry="refresh()" />
   </div>
 </template>

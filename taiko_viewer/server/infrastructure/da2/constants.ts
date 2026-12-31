@@ -63,6 +63,7 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
         JOIN da2_catalog.chart_constant k ON k.chart_id=c.id
         WHERE c.side='single' AND c.course IN (3,4,5) AND c.rating_constant IS NOT NULL
         ORDER BY c.song_id,c.course LIMIT 100001`;
+  if (!single && charts.length > 100000) throw Error('Incomplete V2 export');
   if (!single && !charts.some(chart => chart.shelf_status === '0')) throw Error('Missing on-shelf V2 charts');
   const seen = new Set<string>();
   const rows: V2ConstantsItem[] = charts.map((chart) => {
@@ -87,7 +88,7 @@ async function readConstants(sql: Tx, run: string, songId?: number): Promise<Pub
       seen.has(key)
     )
       throw Error('Invalid V2 chart');
-      seen.add(key);
+    seen.add(key);
     return {
       // bigint arrives as text; covers, links and the alias lookup need the number.
       id: Number(chart.song_id),

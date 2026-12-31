@@ -19,6 +19,7 @@ const router = useRouter();
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const apiFetch = useViewerApiFetch();
+const { region } = useViewerRegion();
 const { accountUser } = useAccountState();
 const requestGuard = useAccountRequestGuard(false);
 let viewActive = true;
@@ -219,7 +220,7 @@ const searchSongs = async () => {
   try {
     // Shared catalog contract (utils/rework/catalog.ts): view=list, page 1, 8 results, the keyword, catalog order and
     // shelfStatus 0 (released songs) — the same songs the picker returned before.
-    const payload = await apiFetch<SongCatalogPagePayload>("/api/content/songs", { query: catalogRequestFor({ q: keyword, shelf: "available", sort: "catalog", page: 1 }, 8), retry: 0 });
+    const payload = await apiFetch<SongCatalogPagePayload>("/api/content/songs", { query: catalogRequestFor({ region: region.value, q: keyword, shelf: "available", sort: "catalog", page: 1 }, 8), retry: 0 });
     if (viewActive && requestGuard.current(request) && search === searchGeneration && songQuery.value.trim() === keyword) songResults.value = payload.songs;
   } catch (error: any) {
     if (viewActive && requestGuard.current(request) && search === searchGeneration) {

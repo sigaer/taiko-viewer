@@ -19,7 +19,7 @@ export function profileSnapshot(userId: number) {
     if (rows.length > 128 || rows.some((r) => r.revoked) ||
         (rows.length && rows.filter(r => Number(r.is_current) === 1).length !== 1))
       throw Error('Unresolved profile identity');
-    const [pending] = await sql`SELECT id,taiko_id,original_title,original_titleplate_id,
+    const [pending] = await sql`SELECT id,taiko_id,provider,challenge_name,original_title,original_titleplate_id,
       expires_at AT TIME ZONE 'Asia/Shanghai' AS expires_at FROM identity.web_taiko_binding_verifications
       WHERE run_id=${run} AND user_id=${user} AND expires_at>localtimestamp`;
     const [qq] = await sql`SELECT qq_number,status,verified_at AT TIME ZONE 'Asia/Shanghai' AS verified_at,

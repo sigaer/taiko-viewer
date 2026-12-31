@@ -1,3 +1,4 @@
+import { viewerPreferences } from "~/server/internal/account/presentation";
 import { getQuery, setHeader } from "h3";
 import { requireAccountUser } from "~/server/utils/account";
 import { getTargetRecommendations } from "~/server/services/account/personal";
@@ -13,5 +14,5 @@ export default defineEventHandler(async (event) => {
   const star = query.star ? String(query.star) : undefined;
   if (star && !/^(?:[1-9]|10)$/.test(star)) throw createError({ statusCode: 400, statusMessage: "星级筛选无效" });
   setHeader(event, "Cache-Control", "private, no-store");
-  return getTargetRecommendations(user.id, target, star);
+  return getTargetRecommendations(user.id, target, star, viewerPreferences(event));
 });

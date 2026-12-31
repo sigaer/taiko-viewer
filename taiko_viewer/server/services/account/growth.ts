@@ -1,3 +1,5 @@
+import { accountRegion, regionalSong, type ArcadeRegion } from '../../../utils/arcadeRegion.ts';
+import { playerPresentation, type Presentation } from '../../internal/account/presentation.ts';
 import { assertBindingIdentity, captureBindingIdentity } from "../../internal/account/binding-identity";
 import { withDomainScoreRead, scorePublication } from "../taiko-domain/publication.ts";
 import { readRecentCompletedGoal } from '../goals/evaluation-store';
@@ -51,15 +53,15 @@ const retainedDay = createPublicationRetention<DayProjection>({ ttlMs: 10 * 60_0
 
 const inFlightComputation = new Map<string, Promise<GrowthComputation>>();
 
-export function computeGrowth(taikoId: string, mode: GrowthDataMode, modelRevision: string | null): { result: Promise<GrowthComputation>; retained: boolean } {
+export function computeGrowth(taikoId: string, mode: GrowthDataMode, modelRevision: string | null, region: ArcadeRegion = "cn"): { result: Promise<GrowthComputation>; retained: boolean } {
   const commit = scorePublication(taikoId)?.commitId;
-  if (!commit || !modelRevision) return { result: runGrowthPythonJson(taikoId, mode, 3), retained: false };
-  const key = `${taikoId}:${commit}:${modelRevision}:${mode}`;
+  if (!commit || !modelRevision) return { result: runGrowthPythonJson(taikoId, mode, 3, { locale: "zh", region }), retained: false };
+  const key = `${taikoId}:${commit}:${modelRevision}:${mode}:${region}`;
   const retained = retainedComputation.get(key);
   if (retained) return { result: Promise.resolve(retained), retained: true };
   const existing = inFlightComputation.get(key);
   if (existing) return { result: existing, retained: false };
-  const pending = runGrowthPythonJson(taikoId, mode, 3).then(result => {
+  const pending = runGrowthPythonJson(taikoId, mode, 3, { locale: "zh", region }).then(result => {
     retainedComputation.set(key, result);
     return result;
   }).finally(() => {
@@ -85,15 +87,15 @@ export function recordMeasurement(userId: number, binding: OverviewBinding, snap
     .catch(error => console.error("[growth-history] measurement persistence failed", { userId, bindingId: Number(binding.id), error: error instanceof Error ? error.message : String(error) }));
 }
 
-export async function overviewGoals(userId: number, bindingId: number, catalog?: Catalog) {
+export async function overviewGoals(userId: number, bindingId: number, catalog?: Catalog, source = "wahlap", region?: ArcadeRegion) {
   const activeGoal = await readActiveGoal(productStore(), userId, bindingId);
-  if (activeGoal) activeGoal.unavailable = !goalChartAvailable((catalog ?? await getSongCatalog()).find(s => Number(s.id) === activeGoal.songId), activeGoal.difficultyType);
+  if (activeGoal) activeGoal.unavailable = !goalChartAvailable((catalog ?? await getSongCatalog()).find(s => Number(s.id) === activeGoal.songId), activeGoal.difficultyType, source, region);
   const recentCompletedGoal = activeGoal ? null : await readRecentCompletedGoal(productStore(),userId,Number(bindingId));
   return { activeGoal, recentCompletedGoal };
 }
 
 export function buildTodayPlan(snapshot: GoalSnapshot, catalog: Catalog, computed: GrowthComputation,
-  source: OverviewBinding['source'], playerState: PlayerGrowthOverview['playerState']) {
+  source: OverviewBinding['source'], playerState: PlayerGrowthOverview['playerState'], region = accountRegion(source)) {
   const { current } = snapshot;
   const recommendations = computed.todayPlan.items;
   const usedFallback = Boolean(computed.todayPlan.usedFallback);
@@ -101,14 +103,14 @@ export function buildTodayPlan(snapshot: GoalSnapshot, catalog: Catalog, compute
   const items = recommendations.slice(0, 3).map((item: { songId: number; level: number; title: string; isUnplayed: boolean }) => {
     const song = scoreMap.get(`${item.songId}:${item.level}`);
     const catalogSong = catalog.find((entry) => Number(entry.id) === item.songId) || null;
-    const difficulty = resolveDifficultyPresentation(catalogSong, item.level);
+    const difficulty = resolveDifficultyPresentation(catalogSong && regionalSong(catalogSong, region), item.level);
     if (!difficulty.difficultyType) return null;
-    return { goalOptions: goalOptions(goalBaseline(song, snapshot.revision, snapshot.capturedAt), source, goalChartAvailable(catalogSong || undefined, item.level)), songId: item.songId, difficultyType: difficulty.difficultyType, starLevel: difficulty.starLevel, title: item.title, isUnplayed: item.isUnplayed, targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null, reason: usedFallback ? "general-fallback" as const : "target-dimension" as const, currentBestScore: song ? scoreValue(song) || null : null, currentBestRank: song ? numberValue(song.best_score_rank) || null : null };
+    return { goalOptions: goalOptions(goalBaseline(song, snapshot.revision, snapshot.capturedAt), source, goalChartAvailable(catalogSong || undefined, item.level, source, region)), songId: item.songId, difficultyType: difficulty.difficultyType, starLevel: difficulty.starLevel, title: item.title, isUnplayed: item.isUnplayed, targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null, reason: usedFallback ? "general-fallback" as const : "target-dimension" as const, currentBestScore: song ? scoreValue(song) || null : null, currentBestRank: song ? numberValue(song.best_score_rank) || null : null };
   }).filter(Boolean) as GrowthPlanItem[];
   return { items, usedFallback, targetDimension: playerState.dataSufficiency === "ready" ? playerState.priorityDimension : null };
 }
 
-export const getPlayerGrowthOverview = async (userId: number, options: { loadScoreEvidence?: typeof loadGrowthScoreEvidence } = {}): Promise<PlayerGrowthOverview> => {
+export const getPlayerGrowthOverview = async (userId: number, options: { loadScoreEvidence?: typeof loadGrowthScoreEvidence; preferences?: Presentation } = {}): Promise<PlayerGrowthOverview> => {
   const requestStartedAt = performance.now();
   const authStartedAt = performance.now();
   const binding = await getCurrentBindingRow(userId);
@@ -137,7 +139,8 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
     // history replay. Its one use of the mode is "no data at all", and a current
     // without songs gives it no samples either way: the result is the same for
     // the mode known now and the one the history decides below.
-    const computation = computeGrowth(binding.taiko_id, current.songs?.length ? "SNAPSHOT_LIMITED" : "INSUFFICIENT", modelRevision);
+    const { region } = playerPresentation(binding.source, options.preferences);
+    const computation = computeGrowth(binding.taiko_id, current.songs?.length ? "SNAPSHOT_LIMITED" : "INSUFFICIENT", modelRevision, region);
     const computePromise = computation.result;
     computePromise.catch(() => undefined);
     const [catalog, scoreEvidence] = await Promise.all([catalogPromise, evidencePromise]);
@@ -162,7 +165,7 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
       return progress;
     });
     const planStartedAt = performance.now();
-    const todayPlan = buildTodayPlan(snapshot, catalog, computed, binding.source, playerState);
+    const todayPlan = buildTodayPlan(snapshot, catalog, computed, binding.source, playerState, region);
     const { items, usedFallback } = todayPlan;
     const planDurationMs = performance.now() - planStartedAt;
     const dailyProgress = await dailyProgressPromise;
@@ -189,7 +192,7 @@ export const getPlayerGrowthOverview = async (userId: number, options: { loadSco
       dataMode: mode,
       recommendationFallback: usedFallback
     });
-    const { activeGoal, recentCompletedGoal } = await overviewGoals(userId, binding.id, catalog);
+    const { activeGoal, recentCompletedGoal } = await overviewGoals(userId, binding.id, catalog, binding.source, region);
     assertBindingIdentity(expected, await getCurrentBindingRow(userId));
     return { recentCompletedGoal, profileId: String(binding.id), scoreRevision: snapshot.revision, sourceGeneratedAt: snapshot.capturedAt, activeGoal, playerState, todayPlan, dailyProgress, dataStatus: { mode, timezone: TIMEZONE } };
   });

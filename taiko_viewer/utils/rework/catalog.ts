@@ -1,3 +1,4 @@
+import { isArcadeRegion, type ArcadeRegion } from '../arcadeRegion.ts';
 import { withoutLocale } from './navigation.ts';
 import { openDayIso } from '../openDay.ts';
 // Unified song library URL contract (Stage 1). Single source of truth for /songs state, the list API request,
@@ -8,7 +9,7 @@ export type RouteValue = string | null | undefined | (string | null)[];
 export type RouteQuery = Record<string, RouteValue>;
 export type CatalogShelf = 'available' | 'removed' | 'other' | 'all';
 export type CatalogSort = 'open-day-desc' | 'catalog';
-export interface CatalogState { q: string; shelf: CatalogShelf; sort: CatalogSort; page: number }
+export interface CatalogState { region?: ArcadeRegion; q: string; shelf: CatalogShelf; sort: CatalogSort; page: number }
 export interface CatalogLocation { path: string; query: Record<string, string> }
 type LocalePath = (location: CatalogLocation | string) => string;
 
@@ -23,33 +24,38 @@ const isShelf = (value: unknown): value is CatalogShelf => CATALOG_SHELVES.inclu
 const isSort = (value: unknown): value is CatalogSort => CATALOG_SORTS.includes(value as CatalogSort);
 const validPage = (value: unknown) => (Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : 1);
 
-/** The old /songs/available was newest first; removed, other and bare /songs used the data file order. */
-export const defaultSort = (shelf: CatalogShelf): CatalogSort => (shelf === 'available' ? 'open-day-desc' : 'catalog');
+/** Release dates refer to the mainland edition only. */
+export const defaultSort = (shelf: CatalogShelf, region: ArcadeRegion = 'cn'): CatalogSort =>
+  shelf === 'available' && region === 'cn' ? 'open-day-desc' : 'catalog';
 
 /** Effective state from a route query; invalid values fall back to the defaults (sort: that shelf's default). */
-export function catalogState(query: RouteQuery): CatalogState {
+export function catalogState(query: RouteQuery, preference: ArcadeRegion = 'cn'): CatalogState {
+  const explicit = first(query.region);
+  const region = isArcadeRegion(explicit) ? explicit : preference;
   const raw = first(query.shelf);
   const shelf: CatalogShelf = isShelf(raw) ? raw : 'available';
   const pageText = first(query.page).trim();
   const sort = first(query.sort);
   return {
+    ...(isArcadeRegion(explicit) || region !== 'cn' ? { region } : {}),
     q: first(query.q).trim(),
     shelf,
-    sort: isSort(sort) ? sort : defaultSort(shelf),
+    sort: isSort(sort) ? sort : defaultSort(shelf, region),
     page: /^\d+$/.test(pageText) ? validPage(Number(pageText)) : 1
   };
 }
 
-/** Canonical query: only q, shelf, sort, page in that order, each omitted when it is the default. */
+/** Canonical query: only q, region, shelf, sort, page in that order, each omitted when it is the default. */
 export function catalogQuery(input: Partial<CatalogState> = {}): Record<string, string> {
   const shelf = isShelf(input.shelf) ? input.shelf : 'available';
   const q = String(input.q ?? '').trim();
-  const sort = isSort(input.sort) ? input.sort : defaultSort(shelf);
+  const sort = isSort(input.sort) ? input.sort : defaultSort(shelf, input.region);
   const page = validPage(input.page);
   const out: Record<string, string> = {};
   if (q) out.q = q;
+  if (isArcadeRegion(input.region)) out.region = input.region;
   if (shelf !== 'available') out.shelf = shelf;
-  if (sort !== defaultSort(shelf)) out.sort = sort;
+  if (sort !== defaultSort(shelf, input.region)) out.sort = sort;
   if (page !== 1) out.page = String(page);
   return out;
 }
@@ -62,17 +68,21 @@ export function catalogLocation(input: Partial<CatalogState>, localePath?: Local
 }
 
 /** Shelf change in the UI: keep the sort being looked at and the keyword, back to page 1. */
-export const shelfSwitch = (state: CatalogState, shelf: CatalogShelf): CatalogState => ({ q: state.q, shelf, sort: state.sort, page: 1 });
+export const shelfSwitch = (state: CatalogState, shelf: CatalogShelf): CatalogState => ({ ...state, shelf, page: 1 });
+export const regionSwitch = (state: CatalogState, region: ArcadeRegion): CatalogState => ({
+  ...state, region, page: 1, sort: defaultSort(state.shelf, region)
+});
 export const sortSwitch = (state: CatalogState, sort: CatalogSort): CatalogState => ({ ...state, sort, page: 1 });
 export const keywordSwitch = (state: CatalogState, q: string): CatalogState => ({ ...state, q: q.trim(), page: 1 });
 export const pageSwitch = (state: CatalogState, page: number): CatalogState => ({ ...state, page });
 export const sameCatalogState = (a: CatalogState, b: CatalogState) =>
-  a.q === b.q && a.shelf === b.shelf && a.sort === b.sort && a.page === b.page;
+  a.region === b.region && a.q === b.q && a.shelf === b.shelf && a.sort === b.sort && a.page === b.page;
 
 /** Request for GET /api/content/songs (view=list). */
 export function catalogRequestFor(state: CatalogState, pageSize = CATALOG_PAGE_SIZE) {
   return {
     view: 'list' as const,
+    ...(state.region ? { region: state.region } : {}),
     page: state.page,
     pageSize: Math.max(1, Math.min(60, Math.trunc(pageSize) || CATALOG_PAGE_SIZE)),
     keyword: state.q || undefined,
@@ -85,11 +95,11 @@ export const catalogRequest = (query: RouteQuery, pageSize = CATALOG_PAGE_SIZE) 
 // Search and the unified catalog share the existing server-paginated contract.
 // The list API also matches song aliases (alias-only hits carry `matchedAlias`); artist and chart configuration
 // search are not supported.
-export function songSearchRequest(keyword: string) {
-  return catalogRequest({ q: keyword, shelf: 'all' }, 8);
+export function songSearchRequest(keyword: string, region?: ArcadeRegion) {
+  return catalogRequest({ q: keyword, region, shelf: 'all' }, 8);
 }
 /** "View all results" from the search panel: the same keyword and order in all songs. */
-export const searchAllState = (q: string): Partial<CatalogState> => ({ q, shelf: 'all' });
+export const searchAllState = (q: string, region?: ArcadeRegion): Partial<CatalogState> => ({ q, region, shelf: 'all' });
 
 export const isLibraryPath = (path: string) => withoutLocale(path) === CATALOG_PATH;
 export const pageCount = (total: number, pageSize: number) =>
@@ -147,8 +157,9 @@ export function legacyCatalogHref(path: string, query: RouteQuery) {
 }
 
 // ---------- Song detail link and the way back ----------
-export function songDetailLocation(id: number, shelf: CatalogShelf) {
+export function songDetailLocation(id: number, shelf: CatalogShelf, region?: ArcadeRegion) {
   const query: Record<string, string> = shelf === 'removed' || shelf === 'other' ? { list: shelf } : {};
+  if (region) query.region = region;
   return { path: `/songs/${id}`, query };
 }
 const normalizedStatus = (value: unknown) => {
@@ -177,7 +188,7 @@ export function libraryReturnTarget(stored: unknown, locale: string): string | n
   const prefix = locale === 'ja' ? '/ja' : '';
   if (url.pathname.replace(/\/+$/, '') !== prefix + CATALOG_PATH) return null;
   const query: RouteQuery = {};
-  for (const key of ['q', 'shelf', 'sort', 'page']) {
+  for (const key of ['q', 'region', 'shelf', 'sort', 'page']) {
     const value = url.searchParams.get(key);
     if (value !== null) query[key] = value;
   }

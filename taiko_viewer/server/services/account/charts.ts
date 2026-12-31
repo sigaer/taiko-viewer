@@ -1,3 +1,4 @@
+import { playerPresentation, type Presentation } from "../../internal/account/presentation.ts";
 import { withPersonalScoreRead } from "./personal";
 import { computeChannel } from "../../infrastructure/da2/compute-channel.ts";
 import { toJpeg } from "./image-encoding";
@@ -53,7 +54,8 @@ export { toJpeg };
 
 export const getB30ImageBuffer = async (
   userId: number,
-  options: { n?: number; dim?: string; dynamicOrigin?: boolean }
+  options: { n?: number; dim?: string; dynamicOrigin?: boolean },
+  preferences?: Presentation
 ) => withPersonalScoreRead(userId, async binding => {
   const N = Math.trunc(Math.min(50, Math.max(1, Number(options.n) || 30)));
   const dimKey = options.dim ? resolveB30Dim(options.dim) : undefined;
@@ -66,7 +68,7 @@ export const getB30ImageBuffer = async (
   const dynamicOrigin = Boolean(options.dynamicOrigin);
   const taikoId = binding.taiko_id;
 
-  return toJpeg(await computeChannel("chart", [taikoId, "best", String(N), dimKey || "", dynamicOrigin ? "1" : "0"]));
+  return toJpeg(await computeChannel("chart", [taikoId, "best", String(N), dimKey || "", dynamicOrigin ? "1" : "0"], undefined, playerPresentation(binding.source, preferences)));
 });
 
 export const getTrendImageBuffer = async (
@@ -77,7 +79,8 @@ export const getTrendImageBuffer = async (
     dim?: string;
     barMode?: boolean;
     showAll?: boolean;
-  }
+  },
+  preferences?: Presentation
 ) => withPersonalScoreRead(userId, async binding => {
   const N = Math.trunc(Math.min(50, Math.max(1, Number(options.n) || 20)));
   const maxDays = Math.trunc(Math.min(365, Math.max(1, Number(options.maxDays) || 30)));
@@ -86,7 +89,7 @@ export const getTrendImageBuffer = async (
   const showAll = Boolean(options.showAll);
   return toJpeg(await computeChannel("chart", [
     binding.taiko_id, "trend", String(N), String(maxDays), selectedDim || "", barMode ? "1" : "0", showAll ? "1" : "0"
-  ]));
+  ], undefined, playerPresentation(binding.source, preferences)));
 });
 
 const RECOMMEND_DIM_ALIASES: Record<string, string> = {
@@ -128,7 +131,8 @@ export const resolveRecommendDim = (token: string) => {
 
 export const getRecommendImageBuffer = async (
   userId: number,
-  options: { n?: number; dim?: string }
+  options: { n?: number; dim?: string },
+  preferences?: Presentation
 ) => withPersonalScoreRead(userId, async binding => {
   const limit = Math.trunc(Math.min(50, Math.max(1, Number(options.n) || 20)));
   const resolved = options.dim ? resolveRecommendDim(options.dim) : { dimKey: "rating", dimLabel: "rating" };
@@ -139,9 +143,9 @@ export const getRecommendImageBuffer = async (
     });
   }
 
-  return toJpeg(await computeChannel("chart", [binding.taiko_id, "recommend", String(limit), resolved.dimKey, resolved.dimLabel]));
+  return toJpeg(await computeChannel("chart", [binding.taiko_id, "recommend", String(limit), resolved.dimKey, resolved.dimLabel], undefined, playerPresentation(binding.source, preferences)));
 });
 
-export const getWordCloudImageBuffer = async (userId: number) => withPersonalScoreRead(userId, async binding => {
-  return toJpeg(await computeChannel("chart", [binding.taiko_id, "cloud"]));
+export const getWordCloudImageBuffer = async (userId: number, preferences?: Presentation) => withPersonalScoreRead(userId, async binding => {
+  return toJpeg(await computeChannel("chart", [binding.taiko_id, "cloud"], undefined, playerPresentation(binding.source, preferences)));
 });

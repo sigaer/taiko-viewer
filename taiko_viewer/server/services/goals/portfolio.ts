@@ -1,3 +1,4 @@
+import type { Presentation } from '../../internal/account/presentation.ts';
 import { chartLocked, type GoalConnection, type PlayerDb } from './store.ts';
 import { createError } from 'h3';
 import type { CustomGoalType, PlayerGoal, PortfolioGoalPreview } from '../../../types/player-goal.ts';
@@ -35,8 +36,8 @@ async function currentBinding(userId: number, profileId: string) {
   return binding;
 }
 
-async function offer(userId: number, key: Selection, binding: Binding, db: PlayerDb | GoalConnection, locked: boolean) {
-  const { snapshot, result: detail } = await readPortfolioGoalAction(userId, key, locked ? binding : undefined);
+async function offer(userId: number, key: Selection, binding: Binding, db: PlayerDb | GoalConnection, locked: boolean, preferences?: Presentation) {
+  const { snapshot, result: detail } = await readPortfolioGoalAction(userId, key, locked ? binding : undefined, preferences);
   if (!('card' in detail) || detail.profileId !== key.profileId || detail.sourcePublicationId !== key.publicationId) throw changed();
   const { card } = detail;
   const scores = await readGoalSnapshot(binding.taiko_id, true);
@@ -53,18 +54,18 @@ async function offer(userId: number, key: Selection, binding: Binding, db: Playe
   return { preview, card, rule, baseline, rank, generatedAt: new Date(snapshot.generatedAt).toISOString() };
 }
 
-export async function previewPortfolioGoal(userId: number, body: Record<string, unknown>) {
+export async function previewPortfolioGoal(userId: number, body: Record<string, unknown>, preferences?: Presentation) {
   const key = selection(body, false);
   const binding = await currentBinding(userId, key.profileId);
   return withDomainScoreRead(binding.taiko_id, async () => {
-    const { preview } = await offer(userId, key, binding, productStore(), false);
+    const { preview } = await offer(userId, key, binding, productStore(), false, preferences);
     const latest = await currentBinding(userId, key.profileId);
     if (latest.taiko_id !== binding.taiko_id || latest.source !== binding.source) throw changed();
     return preview;
   });
 }
 
-export async function savePortfolioGoal(userId: number, body: Record<string, unknown>) {
+export async function savePortfolioGoal(userId: number, body: Record<string, unknown>, preferences?: Presentation) {
   const key = selection(body, true);
   const { expectedActiveGoalId, choice, scoreRevision } = body;
   if (!(expectedActiveGoalId === null || (typeof expectedActiveGoalId === 'string' && /^\d+$/.test(expectedActiveGoalId)))
@@ -72,7 +73,7 @@ export async function savePortfolioGoal(userId: number, body: Record<string, unk
   const binding = await currentBinding(userId, key.profileId);
   try {
     const activeGoal = await withDomainScoreRead(binding.taiko_id, () => mutateGoal(productStore(), userId, key.profileId, expectedActiveGoalId, async (_active, db) => {
-      const { preview, card, rule, baseline, rank, generatedAt } = await offer(userId, key, binding, db, true);
+      const { preview, card, rule, baseline, rank, generatedAt } = await offer(userId, key, binding, db, true, preferences);
       if (preview.scoreRevision !== scoreRevision) throw changed();
       const recommended = choice === 'recommended';
       if (recommended ? !preview.recommended : !preview.custom.includes(choice as CustomGoalType)) throw invalid();

@@ -23,7 +23,7 @@ const props = defineProps({
   items: { type: Object as PropType<Record<number, { items: GuideTagItem[] } | undefined>>, required: true }
 });
 const emit = defineEmits<{ toggle: [row: Row]; retry: [row: Row] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const uid = useId();
 const GUIDE_ROW_STEP = 30;
@@ -100,11 +100,23 @@ const toneOf = (id: number) => (id <= 2 ? "over" : id >= 6 ? "under" : "mid");
                   </thead>
                   <tbody>
                     <tr v-for="item in visible(row.id)" :key="item.rowKey">
-                      <th scope="row">{{ item.title }}</th>
+                      <th scope="row">
+                        <NuxtLink v-if="item.course" class="rw-link" :to="localePath({ path: '/songs/' + item.id, query: { difficulty: String(item.course) } })">
+                          {{ item.title }}<span v-if="item.course === 5"> ({{ t('difficulty.5') }})</span>
+                        </NuxtLink>
+                        <template v-else>{{ item.title }}</template>
+                      </th>
                       <td class="num">{{ item.bpm }}</td>
-                      <td>{{ item.category }}</td>
+                      <td>{{ item.genre ? t('rework.library.genre.' + item.genre) : item.category }}</td>
                       <td>{{ item.tag }}</td>
-                      <td class="gl-items__feature">{{ item.feature }}</td>
+                      <td class="gl-items__feature">
+                        <span v-if="item.feature"><strong v-if="locale === 'ja'">{{ t('arcade.guide.practice') }} </strong>{{ item.feature }}</span>
+                        <details v-if="item.original">
+                          <summary>{{ t('arcade.guide.original') }}</summary>
+                          <p lang="zh-CN">{{ item.original }}</p>
+                        </details>
+                        <span v-else-if="!item.feature">{{ t('arcade.guide.noComment') }}</span>
+                      </td>
                       <td class="num">{{ item.noteCount }}</td>
                     </tr>
                   </tbody>
@@ -123,6 +135,8 @@ const toneOf = (id: number) => (id <= 2 ? "over" : id >= 6 ? "under" : "mid");
 </template>
 
 <style scoped>
+.gl-items__feature summary { color:var(--ink-2); text-decoration:underline; padding-block:var(--sp-2); cursor:pointer; }
+.gl-items__feature p { white-space:pre-line; line-height:var(--lh-body); }
 .gl {
   display: grid;
   gap: var(--sp-5);

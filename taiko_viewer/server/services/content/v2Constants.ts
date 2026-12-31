@@ -5,6 +5,8 @@ import type {
   V2ConstantsPayload,
   V2ConstantsSortKey
 } from "~/types/content";
+import { chartCollection } from "./regionCharts";
+import { isArcadeRegion } from "../../../utils/arcadeRegion.ts";
 import { getSongCatalog } from "./songs";
 import { getSongAliasIndex } from "./songAliases";
 import { findMatchedAlias, normalizeSearchText, songAliases } from "./songSearch";
@@ -23,6 +25,8 @@ export type V2ConstantsCsvDataset = {
 };
 
 export type V2ConstantsQuery = {
+  lang?: unknown;
+  region?: unknown;
   keyword?: unknown;
   difficulty?: unknown;
   page?: unknown;
@@ -187,7 +191,12 @@ export const getV2ConstantsPayload = async (
   const rows = filterByConstantRange(snapshot.rows, range);
   // Preserve substring search and include the exact song behind an older numeric ID.
   const aliasKeyword = keyword ? normalizeSearchText(keyword) : "";
-  const [aliasIndex, catalog] = aliasKeyword ? await Promise.all([getSongAliasIndex(), getSongCatalog()]) : [null, null];
+  const regional = isArcadeRegion(query.region);
+  const [aliasIndex, catalog] = await Promise.all([
+    aliasKeyword ? getSongAliasIndex() : null,
+    aliasKeyword || regional || query.lang === 'ja' ? getSongCatalog() : null
+  ]);
+  const charts = catalog ? chartCollection(catalog, query.region) : null;
   const catalogById = catalog ? songsById(catalog) : null;
   const previousId = /^\d+$/.test(aliasKeyword) ? Number(aliasKeyword) : undefined;
   const matchedAliases = new Map<number, string | null>();
@@ -202,13 +211,17 @@ export const getV2ConstantsPayload = async (
   const filtered: V2ConstantsItem[] = [];
   for (const row of rows) {
     if (difficulty && row.difficulty !== difficulty) continue;
+    if (regional && !charts?.chartStar(row.id, row.difficulty)) continue;
+    const title = charts?.title(row.id, row.songName, query.lang) ?? row.songName;
+    const item = title === row.songName ? row : { ...row, songName: title };
     if (!keyword || String(row.id).includes(keyword) || row.songName.toLowerCase().includes(keyword) ||
+        catalogById?.get(row.id)?.song_name_jp?.toLowerCase().includes(keyword) ||
         (previousId && catalogById?.get(row.id)?.legacy_ids?.includes(previousId))) {
-      filtered.push(row);
+      filtered.push(item);
       continue;
     }
     const matchedAlias = aliasOf(row.id);
-    if (matchedAlias) filtered.push({ ...row, matchedAlias });
+    if (matchedAlias) filtered.push({ ...item, matchedAlias });
   }
   filtered.sort((left, right) => compareRows(left, right, sortBy, direction));
   const start = (page - 1) * pageSize;

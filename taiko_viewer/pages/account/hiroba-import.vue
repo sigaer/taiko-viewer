@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { hirobaMessage } from '~/utils/hirobaMessages';
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
 import { assertHirobaImportTarget, type HirobaBrowserExport } from '~/utils/hirobaBrowserExport';
 import { receiveHirobaFromOpener, type ImportResult } from '~/utils/hirobaBrowserTransfer';
 
 definePageMeta({ middleware: 'account-auth', contentLayout: 'reading', hidePageHeader: true, navKey: '/account/songs' });
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const localePath = useLocalePath();
 const apiFetch = useViewerApiFetch();
 const guard = useAccountRequestGuard();
@@ -47,12 +48,12 @@ onMounted(() => {
         phase.value = 'success';
         return { ok: true, result: imported };
       } catch (error: any) {
-        const reason = error?.data?.statusMessage || error?.message || copy.value.error;
+        const reason = hirobaMessage(error?.data?.statusMessage || error?.message, locale.value, copy.value.error);
         if (guard.current(request)) { message.value = reason; phase.value = 'error'; }
         return { ok: false, message: reason };
       }
     });
-  } catch (error) { phase.value = 'error'; message.value = (error as Error).message; }
+  } catch (error) { phase.value = 'error'; message.value = hirobaMessage((error as Error).message, locale.value, copy.value.error); }
 });
 </script>
 
@@ -71,6 +72,7 @@ onMounted(() => {
         <dt>{{ item[1] }}</dt><dd>{{ result[item[0] as keyof ImportResult] || 0 }}</dd>
       </div>
     </dl>
+    <p v-if="phase === 'error'"><NuxtLink :to="{ path: localePath('/account/profile'), query: { source: 'hiroba' }, hash: '#account-bindings' }">{{ t('arcade.bind') }}</NuxtLink></p>
     <p v-if="phase === 'error'" class="retry-hint">{{ copy.retry }}</p>
     <NuxtLink class="rw-btn rw-btn--primary" :to="localePath('/account/songs')">{{ copy.scores }}</NuxtLink>
     <p v-if="phase === 'waiting' || phase === 'error'"><NuxtLink :to="localePath('/docs/hiroba-import')">{{ copy.tutorial }}</NuxtLink></p>

@@ -48,13 +48,6 @@ const { t, locale } = useI18n();
 const apiFetch = useViewerApiFetch();
 const requestGuard = useAccountRequestGuard();
 watch(() => props.modelValue, (open) => { requestGuard.invalidate(); if (open) saving.value = false; }, { flush: "sync" });
-const DEFAULT_LEVEL_OPTIONS = [
-  { value: 1, label: "简单" },
-  { value: 2, label: "一般" },
-  { value: 3, label: "困难" },
-  { value: 4, label: "魔王" },
-  { value: 5, label: "里谱" }
-] as const;
 const saving = ref(false);
 const catalogKeyword = ref("");
 const form = reactive({
@@ -136,7 +129,7 @@ const copy = computed(() =>
     : {
         createTitle: "新增谱面记录",
         editTitle: "编辑谱面记录",
-        removed: "已下架",
+        removed: "未收录或待确认",
         available: "现有",
         lockNotice: "新增记录会默认写入锁定表，后续同步和抓取不会自动覆盖或删除该谱面。",
         manualNotice: "成绩会保存到中心手动账号，viewer 与 bot 两端可立即互相查看。",
@@ -145,7 +138,7 @@ const copy = computed(() =>
         findSong: "查找歌曲",
         searchPlaceholder: "搜索曲名、日文名或歌曲 ID",
         availableSong: "现有曲目",
-        removedSong: "已下架",
+        removedSong: "未收录或待确认",
         catalogHint: "已下架歌曲也能直接搜索；未上线或未收录曲目请切换到“手动录入未收录曲目”。",
         songId: "歌曲 ID",
         title: "曲名",
@@ -179,32 +172,24 @@ const copy = computed(() =>
 
 const dialogTitle = computed(() => (isCreateMode.value ? copy.value.createTitle : copy.value.editTitle));
 
+const catalogStatus = (song: SongCatalogItem) => song.region_status
+  ? t("arcade.status." + song.region_status)
+  : Number(song.shelf_status || 0) === 1 ? copy.value.removed : copy.value.available;
 const buildCatalogLabel = (song: SongCatalogItem) => {
-  const status = Number(song.shelf_status || 0) === 1 ? copy.value.removed : copy.value.available;
-  const jp = song.song_name_jp ? ` / ${song.song_name_jp}` : "";
+  const status = catalogStatus(song);
+  const jp = song.song_name_jp && song.song_name_jp !== song.song_name ? ` / ${song.song_name_jp}` : "";
+  if (locale.value === "ja" && jp) return [song.song_name_jp, "ID " + song.id, status].join(" · ");
   return `${song.song_name}${jp} · ID ${song.id} · ${status}`;
 };
 
 const availableLevelOptions = computed(() => {
-  if (!isCreateMode.value || isCustomMode.value) {
-    return DEFAULT_LEVEL_OPTIONS.map((item) => ({ ...item }));
-  }
+  const levels = [1, 2, 3, 4, 5].map(value => ({ value, label: t(`difficulty.${value}`) }));
   const song = selectedCatalogSong.value;
-  if (!song) {
-    return DEFAULT_LEVEL_OPTIONS.map((item) => ({ ...item }));
-  }
-  const options = DEFAULT_LEVEL_OPTIONS.filter((item) => {
-    const levelValue = song[`level_${item.value}` as keyof SongCatalogItem];
-    return levelValue !== undefined && levelValue !== null && String(levelValue).trim() !== "";
-  }).map((item) => {
-    const starLevel = song[`level_${item.value}` as keyof SongCatalogItem];
-    const starText = starLevel === undefined || starLevel === null || String(starLevel).trim() === "" ? "" : ` ★${starLevel}`;
-    return {
-      value: item.value,
-      label: `${item.label}${starText}`
-    };
+  if (!isCreateMode.value || isCustomMode.value || !song) return levels;
+  return levels.flatMap(({ value, label }) => {
+    const star = Number(song[`level_${value}` as keyof SongCatalogItem]);
+    return Number.isInteger(star) && star >= 1 && star <= 10 ? [{ value, label: `${label} ★${star}` }] : [];
   });
-  return options.length ? options : DEFAULT_LEVEL_OPTIONS.map((item) => ({ ...item }));
 });
 
 const syncLevelSelection = () => {
@@ -355,6 +340,9 @@ const submit = async () => {
     } else if (!selectedCatalogSong.value) {
       ElMessage.error(copy.value.chooseSong);
       return;
+    } else if (!availableLevelOptions.value.some(item => item.value === form.level)) {
+      ElMessage.error(t("arcade.noCourse"));
+      return;
     }
   }
 
@@ -422,10 +410,11 @@ const submit = async () => {
         />
       </el-form-item>
       <div v-if="selectedCatalogSong" class="catalog-summary">
-        <strong>{{ selectedCatalogSong.song_name }}</strong>
-        <span>{{ selectedCatalogSong.song_name_jp || `ID ${selectedCatalogSong.id}` }}</span>
+        <strong>{{ locale === 'ja' ? selectedCatalogSong.song_name_jp || selectedCatalogSong.song_name : selectedCatalogSong.song_name }}</strong>
+        <span>{{ (locale === 'ja' ? selectedCatalogSong.song_name : selectedCatalogSong.song_name_jp) || `ID ${selectedCatalogSong.id}` }}</span>
+        <span v-if="!availableLevelOptions.length" role="status">{{ t('arcade.noCourse') }}</span>
         <el-tag size="small" :type="Number(selectedCatalogSong.shelf_status || 0) === 1 ? 'warning' : 'success'" effect="light">
-          {{ Number(selectedCatalogSong.shelf_status || 0) === 1 ? copy.removedSong : copy.availableSong }}
+          {{ catalogStatus(selectedCatalogSong) }}
         </el-tag>
       </div>
       <p class="catalog-hint">{{ copy.catalogHint }}</p>
@@ -498,7 +487,7 @@ const submit = async () => {
 
     <template #footer>
       <el-button @click="visible = false">{{ copy.cancel }}</el-button>
-      <el-button type="primary" :loading="saving" @click="submit">
+      <el-button type="primary" :loading="saving" :disabled="!availableLevelOptions.length" @click="submit">
         {{ isCreateMode ? (props.isManual ? copy.createManual : copy.createAndLock) : copy.save }}
       </el-button>
     </template>

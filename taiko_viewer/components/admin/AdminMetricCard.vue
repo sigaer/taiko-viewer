@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+const { locale } = useI18n();
 const props = defineProps<{
   label: string;
   value: string | number;
@@ -11,7 +12,7 @@ const props = defineProps<{
 
 const displayValue = computed(() =>
   typeof props.value === "number" && Number.isFinite(props.value)
-    ? props.value.toLocaleString("zh-CN")
+    ? props.value.toLocaleString(locale.value === "ja" ? "ja-JP" : "zh-CN")
     : props.value
 );
 </script>

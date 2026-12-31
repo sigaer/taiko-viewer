@@ -226,3 +226,26 @@ test('module evidence must describe the same frozen goal as its card', () => {
   const specialist = botDetail(snapshot.modules.specialist[0]); specialist.evidenceDetails.dimension = 'speed';
   for (const detail of [flag,crown,specialist]) assert.throws(() => decodeDetail(detail),code(502));
 });
+
+test('Hiroba portfolio translates the snapshot and detail after matching the exact regional chart', async () => {
+  const c = portfolioFixture(), read = createPortfolioService(c.deps);
+  c.binding.source = 'hiroba';
+  for (const [index, song] of c.catalog.entries()) {
+    song.shelf_status = 1;
+    song.song_name_jp = '楽曲' + song.id;
+    song.arcade_availability = { overseas: {
+      source: 'https://taiko.wiki/api/song', snapshot_sha256: 'a'.repeat(64), freshness: 'live', status: 'available_candidate',
+      matches: [{ accepted: true, isDeleted: 0, isAsiaBanned: 0, isKrBanned: index === 0 ? 1 : 0 }],
+      levels: Object.fromEntries(Object.entries(song).filter(([key]) => key.startsWith('level_')).map(([key, star]) => [key.at(-1), star]))
+    } };
+  }
+  const prefs = { locale: 'ja', region: 'jp' };
+  const jp = await read(1, undefined, prefs);
+  const first = jp.modules.pb[0];
+  assert.equal(first.title, '楽曲' + first.songId);
+  const result = await read(1, { batchId: jp.batchId, actionId: first.actionId }, prefs);
+  assert.deepEqual(result.card, first);
+  const zh = await read(1, undefined, { locale: 'zh', region: 'asia' });
+  assert.equal(zh.modules.pb[0].title, c.snapshot.modules.pb[0].title);
+  await assert.rejects(read(1, undefined, { ...prefs, region: 'kr' }), code(409, 'CATALOG_MISMATCH'));
+});

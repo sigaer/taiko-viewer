@@ -1,3 +1,4 @@
+import { playerPresentation, type Presentation } from "../../internal/account/presentation.ts";
 import { renderRandomB20 } from "./randomV2Image";
 import { createError } from "h3";
 import { withPersonalScoreRead } from "./personal";
@@ -30,13 +31,13 @@ export async function getV2RandomRating(userId: number) {
   return withPersonalScoreRead(userId, async binding => (await readRandomRating(binding.taiko_id)).rating);
 }
 
-export async function getV2RandomB20Image(userId: number, revision: unknown, dataset: unknown) {
+export async function getV2RandomB20Image(userId: number, revision: unknown, dataset: unknown, preferences?: Presentation) {
   return withPersonalScoreRead(userId, async binding => {
     const { ranking, rating, profile, capturedAt } = await readRandomRating(binding.taiko_id);
     if ((revision && revision !== rating.scoreRevision) || (dataset && dataset !== rating.datasetVersion)) {
       throw createError({ statusCode: 409, statusMessage: "Rating snapshot changed" });
     }
     if (!ranking.winners.length) throw createError({ statusCode: 422, statusMessage: "No eligible scores" });
-    return renderRandomB20(ranking, profile, capturedAt, binding.taiko_id);
+    return renderRandomB20(ranking, profile, capturedAt, binding.taiko_id, playerPresentation(binding.source, preferences));
   });
 }

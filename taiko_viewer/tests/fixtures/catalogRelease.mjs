@@ -18,6 +18,11 @@ export function catalogRelease(t, catalog, aliases = []) {
   globalThis.testCatalogQuery = (parts, run, key) => {
     const query = parts.join('?');
     const meta = { revision: state.revision, byte_size: 500, created_at: '2026-12-14T00:00:00Z' };
+    if (query.includes('SELECT r.revision, r.created_at')) return [meta];
+    if (query.includes('FROM da2_slim.chart c') && query.includes('da2_catalog.chart_constant'))
+      return state.charts.filter(row => !query.includes('AND c.song_id=') || row.song_id === Number(run));
+    if (query.includes('SELECT revision FROM catalog.release')) return [{revision: state.revision}];
+    if (query.includes('FROM da2_slim.song_data_item')) return catalog.slice(0,run).map((attributes, ordinal) => ({ attributes, ordinal }));
     if (query.startsWith('COALESCE')) return catalog.find(song => song.legacy_ids?.includes(key))?.id ?? key;
     if (query.includes('FROM catalog.dataset') && query.includes('constants_id_v2.csv'))
       return [{ ...meta, row_count: state.charts.length + 1,
@@ -27,9 +32,9 @@ export function catalogRelease(t, catalog, aliases = []) {
       return catalog.filter(song => song.id === key).map(attributes => ({ attributes }));
     if (query.includes('rating_structured_with_ids.json'))
       return state.ratings.filter(row => row.id === Number(key)).map(attributes => ({ attributes }));
-    const rows = { 'song_data.json': catalog, 'song_alias.json': state.aliases }[key];
-    if (rows && query.includes('FROM catalog.dataset')) return [{ ...meta, digest: createHash('sha256').update(JSON.stringify(rows)).digest('hex'), row_count: rows.length }];
-    if (rows && query.includes('FROM catalog.item')) return rows.map((attributes, ordinal) => ({ attributes, ordinal }));
+    const rows = { 'song_data.json': catalog, 'song_alias.json': state.aliases }[query.includes('da2_catalog.shared_item') ? run : key];
+    if (rows && (query.includes('FROM catalog.dataset') || query.includes('FROM da2_catalog.shared_dataset'))) return [{ ...meta, digest: createHash('sha256').update(JSON.stringify(rows)).digest('hex'), row_count: rows.length }];
+    if (rows && (query.includes('FROM catalog.item') || query.includes('FROM da2_catalog.shared_item'))) return rows.map((attributes, ordinal) => ({ attributes, ordinal }));
     throw Error('Unexpected catalog query ' + query);
   };
   t.after(() => { delete globalThis.testCatalogQuery; });

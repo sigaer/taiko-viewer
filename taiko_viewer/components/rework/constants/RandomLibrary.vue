@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { fields, difficulties, modes } from "~/types/random-v2-rating";
 import type { queryExperiment } from "~/server/services/content/randomV2Catalog";
+const props = defineProps<{ filter?: {region?: string; lang: string} }>();
 const { t } = useI18n(),
   route = useRoute(),
   router = useRouter(),
@@ -39,6 +40,7 @@ function apply(page = 1) {
 }
 const query = computed(() => ({
   ...readForm(),
+  ...props.filter,
   page: Number(route.query.page) || 1,
   mode: route.query.mode,
   pageSize: 25,

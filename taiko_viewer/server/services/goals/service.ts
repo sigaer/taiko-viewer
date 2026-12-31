@@ -1,3 +1,4 @@
+import type { Presentation } from '../../internal/account/presentation.ts';
 import { chartLocked } from './store.ts';
 import { createError } from 'h3';
 import { getCurrentBindingRow } from '../../internal/account/shared';
@@ -12,7 +13,7 @@ import { withDomainScoreRead } from '../taiko-domain/publication.ts';
 import type { CustomGoalType } from '../../../types/player-goal';
 import { getGrowthModelRevision } from '../growth-history/model-revision';
 
-export async function writePlayerGoal(userId: number, body: Record<string, unknown>, cancel = false) {
+export async function writePlayerGoal(userId: number, body: Record<string, unknown>, cancel = false, preferences?: Presentation) {
   const started = performance.now();
   const allowed = cancel ? ['profileId', 'expectedActiveGoalId'] : ['profileId', 'expectedActiveGoalId', 'songId', 'difficultyType', 'goalType', 'scoreRevision', 'source', 'recommendationToken'];
   if (!body || typeof body !== 'object' || Object.keys(body).some(k => !allowed.includes(k)) || typeof body.profileId !== 'string' || !/^\d+$/.test(body.profileId) || !(body.expectedActiveGoalId === null || (typeof body.expectedActiveGoalId === 'string' && /^\d+$/.test(body.expectedActiveGoalId)))) throw createError({ statusCode: 400, statusMessage: 'invalid-goal-request' });
@@ -38,7 +39,7 @@ export async function writePlayerGoal(userId: number, body: Record<string, unkno
       return {activeGoal,profileId:String(binding.id)};
     }
     if (body.source !== undefined || body.recommendationToken !== undefined) throw createError({statusCode:400,statusMessage:'invalid-goal-source'});
-    const overview = await readOverview(userId).catch(projectionFailure) ?? await getPlayerGrowthOverview(userId);
+    const overview = await readOverview(userId, preferences).catch(projectionFailure) ?? await getPlayerGrowthOverview(userId, { preferences });
     if (overview.profileId !== body.profileId) throw new GoalConflict('profile-changed');
     const index = overview.todayPlan.items.findIndex(item => item.songId === body.songId && item.difficultyType === body.difficultyType);
 
@@ -49,7 +50,7 @@ export async function writePlayerGoal(userId: number, body: Record<string, unkno
       const item = overview.todayPlan.items[index];
       const [snapshot, catalog] = await Promise.all([readGoalSnapshot(binding.taiko_id, true), getSongCatalog()]);
       if (snapshot.revision !== overview.scoreRevision) throw new GoalConflict('score-changed');
-      const available = goalChartAvailable(catalog.find(song => Number(song.id) === item.songId), item.difficultyType);
+      const available = goalChartAvailable(catalog.find(song => Number(song.id) === item.songId), item.difficultyType, binding.source, preferences?.region);
       const baseline = goalBaseline(snapshot.current.songs?.find(row => Number(row.song_no) === item.songId && Number(row.level) === item.difficultyType), snapshot.revision, snapshot.capturedAt);
       const lockedChart = await chartLocked(connection,binding.taiko_id,item.songId,item.difficultyType);
       baseline.provenance = lockedChart ? null : snapshot.provenance;

@@ -3,7 +3,9 @@ import { computed, ref, watch, onBeforeUnmount, onActivated } from "vue";
 import { buildPageDescription } from "~/utils/seo";
 import type { TargetRecommendationKey, TargetRecommendationsPayload } from "~/types/recommendation-intelligence";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const { region } = useViewerRegion();
+const apiFetch = useViewerApiFetch();
 const localePath = useLocalePath();
 const { accountUser, fetchCurrentUser } = useAccountState();
 await fetchCurrentUser();
@@ -53,7 +55,7 @@ const targetOptions: TargetRecommendationKey[] = ["goku", "ziya", "fenya", "jiny
 const stars = Array.from({ length: 10 }, (_, i) => String(i + 1));
 const targetLabel = computed(() => t(`rework.recommendTool.targets.${target.value}`));
 
-watch(()=>[accountUser.value?.id,bindingGeneration.value],clearTarget,{flush:"sync"});
+watch(()=>[accountUser.value?.id,bindingGeneration.value,region.value,locale.value],clearTarget,{flush:"sync"});
 watch([target,star],clearTarget);
 onBeforeUnmount(clearTarget);
 const validCount = computed(() => Number.isInteger(n.value) && n.value >= 1 && n.value <= 50);
@@ -64,7 +66,7 @@ const submitTarget = async () => {
   targetError.value = "";
   targetData.value = null;
   try {
-    const result = await $fetch<TargetRecommendationsPayload>("/api/account/recommendation/target", { signal:targetController.signal, query: { target: target.value, ...(star.value ? { star: star.value } : {}) } });
+    const result = await apiFetch<TargetRecommendationsPayload>("/api/account/recommendation/target", { signal:targetController.signal, query: { target: target.value, ...(star.value ? { star: star.value } : {}) } });
     if(request===targetGeneration)targetData.value=result;
   } catch (error) {
     if(request!==targetGeneration)return;
@@ -98,7 +100,7 @@ const songLink = (songId: number, level: number, query: Record<string, string> =
         <button type="button" :aria-pressed="mode === 'target'" @click="mode = 'target'">{{ t("rework.recommendTool.target") }}</button>
       </div>
 
-      <RecommendationPortfolio v-if="mode === 'portfolio'" detailed />
+      <RecommendationPortfolio v-if="mode === 'portfolio'" detailed @generate="mode = 'ordinary'; submitOrdinary()" />
       <section v-else-if="mode === 'ordinary'" class="rw-stack" :aria-label="t('rework.recommendTool.ordinary')">
         <form class="rw-form" @submit.prevent="submitOrdinary">
           <label class="rw-field">

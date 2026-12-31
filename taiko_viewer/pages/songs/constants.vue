@@ -14,6 +14,7 @@ import {
 } from "~/utils/rework/constantQuery";
 
 const { t } = useI18n();
+const { chartQuery, showAll } = useChartRegion();
 const apiFetch = useViewerApiFetch();
 const route = useRoute();
 const router = useRouter();
@@ -76,6 +77,10 @@ watch(keywordInput, (value) => {
   }, 300);
 });
 
+watch(chartQuery, () => {
+  if (isOwnRoute()) page.value = 1;
+  else if (withoutLocale(route.path) === CONSTANTS_PATH && route.query.page) void router.replace({ query: { ...route.query, page: undefined } });
+});
 watch([difficulty,pageSize], () => { page.value = 1; }, {flush:'sync'});
 
 // ---------- Range filter: state in the URL (dimension, min, max), so SSR and the client start from the same
@@ -151,6 +156,7 @@ const { data, pending, error, refresh } = await useAsyncData<V2ConstantsPayload>
   () => randomMode.value || v1Mode.value ? Promise.resolve(emptyTable()) :
     apiFetch("/api/content/v2-constants", {
       query: {
+        ...chartQuery.value,
         keyword: keyword.value,
         difficulty: difficulty.value,
         page: page.value,
@@ -161,7 +167,7 @@ const { data, pending, error, refresh } = await useAsyncData<V2ConstantsPayload>
       }
     }),
   {
-    watch: [randomMode, v1Mode, keyword, difficulty, page, pageSize, sortBy, sortOrder, range],
+    watch: [chartQuery, randomMode, v1Mode, keyword, difficulty, page, pageSize, sortBy, sortOrder, range],
     default: emptyTable
   }
 );
@@ -184,6 +190,7 @@ const clearFilters = () => {
 
 <template>
   <div class="rw-stack">
+  <ReworkRegionSelect v-model:show-all="showAll" allow-all />
   <nav class="mode-nav" :aria-label="t('rv2.mode')">
     <NuxtLink v-for="m in ['original','small','large','v1']" :key="m" class="rw-btn"
       :aria-current="(route.query.mode || 'original') === m ? 'page' : undefined"
@@ -191,8 +198,8 @@ const clearFilters = () => {
       {{ m === 'v1' ? t('page.songs.v1Constants.title') : t('rv2.' + m) }}
     </NuxtLink>
   </nav>
-  <ReworkConstantsRandomLibrary v-if="randomMode" />
-  <ReworkConstantsV1Table v-else-if="v1Mode" />
+  <ReworkConstantsRandomLibrary v-if="randomMode" :filter="chartQuery" />
+  <ReworkConstantsV1Table v-else-if="v1Mode" :filter="chartQuery" />
   <ReworkConstantsTable v-else
     v-model:keyword-input="keywordInput"
     v-model:difficulty="difficulty"

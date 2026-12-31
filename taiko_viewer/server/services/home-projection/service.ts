@@ -1,3 +1,6 @@
+import { buildTodayPlan, computeGrowth } from '../account/growth';
+import { getSongCatalog } from '../content/songs';
+import { playerPresentation, type Presentation } from '../../internal/account/presentation.ts';
 import type { RecentGrowthResponse } from '~/types/player-growth';
 import { productStore } from '~/server/utils/account-db';
 import { homeRow } from '../../infrastructure/da2/home-projection';
@@ -102,13 +105,34 @@ export async function readReport(user: number, binding: Binding, mode: 'visit' |
 
 export type GrowthReport = NonNullable<Awaited<ReturnType<typeof readReport>>>;
 
-export async function readOverview(user: number) {
+// Home keeps one history checkpoint per binding. A different browsing market
+// changes the three proposed charts, never the history or rating measurement.
+async function regionalPlan(home: Home, preferences?: Presentation) {
+  const { binding, summary, key } = home;
+  const { region } = playerPresentation(binding.source, preferences);
+  const { overview } = summary;
+  if (!summary.hasScores || (summary.planRegion ?? 'cn') === region) return overview;
+  return withDomainScoreRead(binding.taiko_id, async () => {
+    assertBindingIdentity(binding, await getCurrentBindingRow(key.user));
+    const snapshot = await readGoalSnapshot(binding.taiko_id);
+    if (snapshot.revision !== overview.scoreRevision) throw new Error('Stale home summary');
+    const [computed, catalog] = await Promise.all([
+      computeGrowth(binding.taiko_id, 'SNAPSHOT_LIMITED', key.modelRevision, region).result,
+      getSongCatalog()
+    ]);
+    return { ...overview, todayPlan: buildTodayPlan(snapshot, catalog, computed, binding.source, overview.playerState, region) };
+  });
+}
+
+export async function readOverview(user: number, preferences?: Presentation) {
   const home = await projectedHome(user, 'read');
   if (!home) return;
-  const goals = await overviewGoals(user, home.binding.id);
+  const [goals, overview] = await Promise.all([
+    overviewGoals(user, home.binding.id, undefined, home.binding.source, preferences?.region), regionalPlan(home, preferences)
+  ]);
   assertBindingIdentity(home.binding, await getCurrentBindingRow(user));
   void onVisit(home.key, home.binding, home.summary).catch(projectionFailure);
-  return { ...home.summary.overview, ...goals };
+  return { ...overview, ...goals };
 }
 
 export async function readRecent(user: number) {
@@ -119,12 +143,15 @@ export async function readRecent(user: number) {
   return result;
 }
 
-export async function readSummary(user: number) {
+export async function readSummary(user: number, preferences?: Presentation) {
   const start = performance.now();
   const home = await projectedHome(user, 'summary');
   if (!home) return;
-  const { overview, hasScores } = home.summary;
-  const [goals, recent] = await Promise.all([overviewGoals(user, home.binding.id), recentFacts(home)]);
+  const { hasScores } = home.summary;
+  const [goals, recent, overview] = await Promise.all([
+    overviewGoals(user, home.binding.id, undefined, home.binding.source, preferences?.region),
+    recentFacts(home), regionalPlan(home, preferences)
+  ]);
   assertBindingIdentity(home.binding, await getCurrentBindingRow(user));
   if (hasScores) void onVisit(home.key, home.binding, home.summary).catch(projectionFailure);
   console.info('[home] summary', { via: 'projection', ms: Math.round(performance.now()-start) });

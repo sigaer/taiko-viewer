@@ -9,7 +9,10 @@ import {
   formatAdminRelativeTime
 } from "~/utils/admin-time";
 
-defineI18nRoute(false);
+const { locale } = useI18n();
+const adminText = useAdminText();
+
+const localePath = useLocalePath();
 
 definePageMeta({
   layout: "admin-taiko",
@@ -17,7 +20,7 @@ definePageMeta({
 });
 
 useHead({
-  title: "工作台"
+  title: adminText('工作台')
 });
 
 const apiFetch = useAdminApiFetch();
@@ -39,9 +42,9 @@ const dashboard = computed(() => data.value);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const formatCount = (value: unknown) => {
   const number = Number(value);
-  return Number.isFinite(number) ? number.toLocaleString("zh-CN") : "—";
+  return Number.isFinite(number) ? number.toLocaleString(locale.value === "ja" ? "ja-JP" : "zh-CN") : "—";
 };
-const relative = (value: unknown) => formatAdminRelativeTime(value, loadedAt.value);
+const relative = (value: unknown) => formatAdminRelativeTime(value, loadedAt.value, "—", locale.value);
 
 const palette = {
   primary: "#006c76",
@@ -56,15 +59,15 @@ const palette = {
 /* ---------- header status ---------- */
 
 const trafficStatusPills: Record<string, string> = {
-  pending: "访问数据统计中",
-  backfilling: "访问数据补录中",
-  stale: "访问数据延迟"
+  pending: adminText('访问数据统计中'),
+  backfilling: adminText('访问数据补录中'),
+  stale: adminText('访问数据延迟')
 };
 const trafficReady = computed(() => dashboard.value?.trafficQuality.status === "ready");
 const trafficStatusPill = computed(() => {
   const status = dashboard.value?.trafficQuality.status;
   if (!status || status === "ready") return "";
-  return trafficStatusPills[status] || "访问数据统计中";
+  return trafficStatusPills[status] || adminText('访问数据统计中');
 });
 const trafficIncomplete = computed(() => {
   const quality = dashboard.value?.trafficQuality;
@@ -72,7 +75,7 @@ const trafficIncomplete = computed(() => {
 });
 const trafficGapTitle = computed(() => {
   const gapAt = dashboard.value?.trafficQuality.gapAt;
-  return gapAt ? `缺失时间：${formatAdminDateTime(gapAt)}` : "近 24 小时记录未完整覆盖";
+  return gapAt ? adminText('缺失时间：{0}', formatAdminDateTime(gapAt)) : adminText('近 24 小时记录未完整覆盖');
 });
 
 /* ---------- key numbers ---------- */
@@ -89,10 +92,10 @@ const keyTiles = computed(() => {
   return [
     {
       key: "pv",
-      label: "浏览量",
-      unit: "次",
+      label: adminText('浏览量'),
+      unit: adminText('次'),
       value: ready ? summary.pagePv24h : "—",
-      help: "页面打开次数，已排除识别出的机器访问",
+      help: adminText('页面打开次数，已排除识别出的机器访问'),
       sub: "",
       accent: "teal" as const,
       color: palette.primary,
@@ -100,10 +103,10 @@ const keyTiles = computed(() => {
     },
     {
       key: "uploads",
-      label: "成绩上传",
-      unit: "次",
+      label: adminText('成绩上传'),
+      unit: adminText('次'),
       value: summary.uploads24h,
-      sub: summary.uploads24h > 0 ? `来自 ${formatCount(summary.uploaders24h)} 位玩家` : "",
+      sub: summary.uploads24h > 0 ? adminText('来自 {0} 位玩家', formatCount(summary.uploaders24h)) : "",
       help: "",
       accent: "gold" as const,
       color: palette.amber,
@@ -111,10 +114,10 @@ const keyTiles = computed(() => {
     },
     {
       key: "bot",
-      label: "Bot 指令",
-      unit: "次",
+      label: adminText('Bot 指令'),
+      unit: adminText('次'),
       value: summary.botCommands24h ?? "—",
-      help: summary.botCommands24h == null ? "暂无指令统计记录" : `QQ 官方 ${formatCount(platform.qqOfficial)} · 其他 ${formatCount(platform.onebotV11)}`,
+      help: summary.botCommands24h == null ? adminText('暂无指令统计记录') : adminText('QQ 官方 {0} · 其他 {1}', formatCount(platform.qqOfficial), formatCount(platform.onebotV11)),
       sub: "",
       accent: "gold" as const,
       color: palette.amber,
@@ -139,9 +142,9 @@ const activeTile = computed(() => {
   const delta = tracked && yesterday !== null ? today - yesterday : null;
   return {
     value: tracked ? today : "—",
-    delta: delta === null ? "" : `较昨日 ${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${formatCount(Math.abs(delta))}`,
+    delta: delta === null ? "" : adminText('较昨日 {0}{1}', delta > 0 ? "+" : delta < 0 ? "−" : "±", formatCount(Math.abs(delta))),
     split: tracked
-      ? `已登录 ${formatCount(summary.dauLoggedIn ?? 0)} · 未登录 ${formatCount(summary.dauAnonymous ?? 0)}`
+      ? adminText('已登录 {0} · 未登录 {1}', formatCount(summary.dauLoggedIn ?? 0), formatCount(summary.dauAnonymous ?? 0))
       : "",
     spark: tracked
       ? daily14.value
@@ -150,7 +153,7 @@ const activeTile = computed(() => {
       : [],
     sinceNote:
       tracked && since && withinLast30Days(since)
-        ? `自 ${formatAdminMonthDay(`${since}T00:00:00+08:00`)} 起统计`
+        ? adminText('自 {0} 起统计', formatAdminMonthDay(`${since}T00:00:00+08:00`))
         : ""
   };
 });
@@ -161,9 +164,9 @@ const users = computed(() => {
   const summary = dashboard.value?.summary;
   if (!summary) return null;
   const segments = [
-    { key: "viewer", label: "仅 Viewer", value: summary.viewerOnlyUsers, color: palette.primary },
-    { key: "linked", label: "网站＋Bot", value: summary.linkedUsers, color: palette.amber },
-    { key: "bot", label: "仅 Bot", value: summary.botOnlyUsers, color: "#cfd8d8" }
+    { key: "viewer", label: adminText('仅 Viewer'), value: summary.viewerOnlyUsers, color: palette.primary },
+    { key: "linked", label: adminText('网站＋Bot'), value: summary.linkedUsers, color: palette.amber },
+    { key: "bot", label: adminText('仅 Bot'), value: summary.botOnlyUsers, color: "#cfd8d8" }
   ];
   const total = segments.reduce((sum, item) => sum + item.value, 0);
   return {
@@ -179,8 +182,8 @@ const users = computed(() => {
 
 const accessRange = ref<"48h" | "30d">("48h");
 const accessRanges = [
-  { value: "48h" as const, label: "48 小时" },
-  { value: "30d" as const, label: "30 天" }
+  { value: "48h" as const, label: adminText('48 小时') },
+  { value: "30d" as const, label: adminText('30 天') }
 ];
 
 const hourLabel = (label: string) => {
@@ -210,19 +213,19 @@ const accessOption = computed<EChartsOption>(() => {
   });
   const series = hourly
     ? [
-        lineSeries("浏览量", hourlyRows.map((item) => Number(item.pv || 0)), { color: palette.amber }),
-        lineSeries("IP 访客", hourlyRows.map((item) => Number(item.uv || 0)), {
+        lineSeries(adminText('浏览量'), hourlyRows.map((item) => Number(item.pv || 0)), { color: palette.amber }),
+        lineSeries(adminText('IP 访客'), hourlyRows.map((item) => Number(item.uv || 0)), {
           color: palette.primary,
           areaStyle: { color: palette.primaryArea }
         })
       ]
     : [
         lineSeries(
-          "活跃用户",
+          adminText('活跃用户'),
           daily30.value.map((item) => (item.activeUsers === null || item.activeUsers === undefined ? "-" : item.activeUsers)),
           { color: palette.primary, areaStyle: { color: palette.primaryArea } }
         ),
-        lineSeries("浏览量", daily30.value.map((item) => Number(item.pv || 0)), { color: palette.amber, yAxisIndex: 1 })
+        lineSeries(adminText('浏览量'), daily30.value.map((item) => Number(item.pv || 0)), { color: palette.amber, yAxisIndex: 1 })
       ];
   const valueAxis = (show = true) => ({
     type: "value" as const,
@@ -233,7 +236,7 @@ const accessOption = computed<EChartsOption>(() => {
   return {
     tooltip: {
       trigger: "axis",
-      valueFormatter: (value: unknown) => (value === "-" || value === undefined ? "未统计" : formatCount(value))
+      valueFormatter: (value: unknown) => (value === "-" || value === undefined ? adminText('未统计') : formatCount(value))
     },
     legend: {
       top: 0,
@@ -276,8 +279,8 @@ const growthOption = computed<EChartsOption>(() => {
           (item) => `${item.marker}${item.seriesName}　<b>${formatCount(item.value)}</b>`
         );
         if (row) {
-          lines.push(`<span style="color:${palette.secondary}">上传玩家　${formatCount(row.uploaders)}</span>`);
-          lines.push(`<span style="color:${palette.secondary}">新增绑定　${formatCount(row.newBindings)}</span>`);
+          lines.push(`<span style="color:${palette.secondary}">${adminText('上传玩家　{0}', formatCount(row.uploaders))}</span>`);
+          lines.push(`<span style="color:${palette.secondary}">${adminText('新增绑定　{0}', formatCount(row.newBindings))}</span>`);
         }
         return [row ? row.day.replace(/-/g, "/") : "", ...lines].join("<br/>");
       }
@@ -313,14 +316,14 @@ const growthOption = computed<EChartsOption>(() => {
     ],
     series: [
       {
-        name: "新用户",
+        name: adminText('新用户'),
         type: "bar",
         barMaxWidth: 12,
         data: rows.map((item) => item.newUsers),
         itemStyle: { borderRadius: [3, 3, 0, 0] }
       },
       {
-        name: "上传",
+        name: adminText('上传'),
         type: "line",
         yAxisIndex: 1,
         smooth: true,
@@ -345,39 +348,39 @@ const topCommands = computed(() => {
 });
 const commandSinceNote = computed(() => {
   const since = dashboard.value?.taikoCommandStatsSince;
-  return since && withinLast30Days(since) ? `自 ${formatAdminMonthDay(since)} 起统计` : "";
+  return since && withinLast30Days(since) ? adminText('自 {0} 起统计', formatAdminMonthDay(since)) : "";
 });
 
 /* ---------- recent operations ---------- */
 
 const actionVerbs: Record<string, string> = {
-  create: "新增了",
-  update: "修改了",
-  delete: "删除了",
-  read: "查看了",
-  login: "登录了",
-  grant: "发放了",
-  issue: "签发了"
+  create: adminText('新增了'),
+  update: adminText('修改了'),
+  delete: adminText('删除了'),
+  read: adminText('查看了'),
+  login: adminText('登录了'),
+  grant: adminText('发放了'),
+  issue: adminText('签发了')
 };
 const targetTypeLabels: Record<string, string> = {
-  "song-alias": "别名",
-  "song-alias-log": "别名记录",
-  "song-data": "歌曲",
-  "song-cover": "封面",
-  guide: "谱面攻略",
-  "guide-music": "攻略歌曲",
-  "guide-difficulty": "谱面攻略",
-  "custom-title": "自定义称号",
-  "account-title": "称号",
-  "title-condition": "称号条件",
-  "draw-guess-record": "你画我猜题目",
-  backup: "备份",
-  "annual-beta": "封闭测试",
-  "annual-summary": "年度报告",
-  "annual-reaction": "年度报告互动",
-  audit: "审计日志",
-  dashboard: "工作台",
-  auth: "后台"
+  "song-alias": adminText('别名'),
+  "song-alias-log": adminText('别名记录'),
+  "song-data": adminText('歌曲'),
+  "song-cover": adminText('封面'),
+  guide: adminText('谱面攻略'),
+  "guide-music": adminText('攻略歌曲'),
+  "guide-difficulty": adminText('谱面攻略'),
+  "custom-title": adminText('自定义称号'),
+  "account-title": adminText('称号'),
+  "title-condition": adminText('称号条件'),
+  "draw-guess-record": adminText('你画我猜题目'),
+  backup: adminText('备份'),
+  "annual-beta": adminText('封闭测试'),
+  "annual-summary": adminText('年度报告'),
+  "annual-reaction": adminText('年度报告互动'),
+  audit: adminText('审计日志'),
+  dashboard: adminText('工作台'),
+  auth: adminText('后台')
 };
 
 const truncate = (text: string, max = 24) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
@@ -405,13 +408,13 @@ const recentOperations = computed(() =>
           : item.source === "bot"
             ? "Bot"
             : item.source === "system-backup" || item.actorType === "system"
-              ? "系统"
-              : item.actorId || "未知";
+              ? adminText('系统')
+              : item.actorId || adminText('未知');
       let sentence: string;
       if (item.targetType === "auth") {
-        sentence = item.action === "delete" ? "退出了后台" : item.action === "login" ? "登录了后台" : `${actionVerbs[item.action] || item.action}后台`;
+        sentence = item.action === "delete" ? adminText('退出了后台') : item.action === "login" ? adminText('登录了后台') : adminText('{0}后台', actionVerbs[item.action] || item.action);
       } else if (item.targetType === "backup" && item.action === "create") {
-        sentence = "创建了备份";
+        sentence = adminText('创建了备份');
       } else {
         const verb = actionVerbs[item.action] || `${item.action} `;
         const target = targetTypeLabels[item.targetType] || item.targetType;
@@ -431,22 +434,22 @@ const recentOperations = computed(() =>
 /* ---------- system status ---------- */
 
 const trafficStatusLabels: Record<string, string> = {
-  ready: "正常",
-  pending: "统计中",
-  backfilling: "补录中",
-  stale: "延迟"
+  ready: adminText('正常'),
+  pending: adminText('统计中'),
+  backfilling: adminText('补录中'),
+  stale: adminText('延迟')
 };
 const systemStatus = computed(() => {
   const value = dashboard.value;
   if (!value) return null;
   const quality = value.trafficQuality;
-  const statusLabel = trafficStatusLabels[quality.status] || "统计中";
+  const statusLabel = trafficStatusLabels[quality.status] || adminText('统计中');
   const latestBackup = value.backups[0];
   return {
     trafficText: quality.checkedAt ? `${statusLabel} · ${relative(quality.checkedAt)}` : statusLabel,
     trafficTitle: quality.checkedAt ? formatAdminDateTime(quality.checkedAt) : "",
     trafficOk: quality.status === "ready",
-    backupText: latestBackup ? relative(latestBackup.createdAt) : "暂无记录",
+    backupText: latestBackup ? relative(latestBackup.createdAt) : adminText('暂无记录'),
     backupTitle: latestBackup ? formatAdminDateTime(latestBackup.createdAt) : "",
     backupCount: value.backups.length,
     machineRequests: trafficReady.value
@@ -469,8 +472,8 @@ const systemStatus = computed(() => {
   <div class="dash">
     <div class="dash-head">
       <span v-if="trafficStatusPill" class="dash-pill" role="status">{{ trafficStatusPill }}</span>
-      <span v-if="trafficIncomplete" class="dash-pill dash-pill--warn" :title="trafficGapTitle">访问数据不完整</span>
-      <span v-if="dashboard" class="dash-head__time">更新于 {{ formatAdminClock(loadedAt) }}</span>
+      <span v-if="trafficIncomplete" class="dash-pill dash-pill--warn" :title="trafficGapTitle">{{ adminText('访问数据不完整') }}</span>
+      <span v-if="dashboard" class="dash-head__time">{{ adminText('更新于') }} {{ formatAdminClock(loadedAt) }}</span>
       <button type="button" class="dash-refresh" :disabled="pending" @click="refresh()">
         <svg :class="{ spinning: pending }" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <path
@@ -482,21 +485,21 @@ const systemStatus = computed(() => {
             stroke-linejoin="round"
           />
         </svg>
-        刷新
+        {{ adminText('刷新') }}
       </button>
     </div>
 
-    <p v-if="error" class="dash-empty" role="alert">统计数据加载失败，请重试。</p>
+    <p v-if="error" class="dash-empty" role="alert">{{ adminText('统计数据加载失败，请重试。') }}</p>
     <el-skeleton v-if="pending && !dashboard" :rows="10" animated />
 
     <template v-else-if="dashboard">
       <div class="dash-keyrow">
         <section v-if="activeTile" class="dash-section" aria-labelledby="dash-today-title">
-          <h2 id="dash-today-title" class="dash-section__title">今日</h2>
-          <AdminMetricCard label="活跃用户" :value="activeTile.value" unit="人" accent="teal" class="dash-tile dash-tile--primary">
+          <h2 id="dash-today-title" class="dash-section__title">{{ adminText('今日') }}</h2>
+          <AdminMetricCard :label="adminText('活跃用户')" :value="activeTile.value" :unit="adminText('人')" accent="teal" class="dash-tile dash-tile--primary">
             <template #help>
-              <el-tooltip content="今日活跃账号与合格访问设备去重；账号活动包含 App 与相关接口请求" placement="top">
-                <button type="button" class="dash-help" aria-label="活跃用户：今日活跃账号与合格访问设备去重；账号活动包含 App 与相关接口请求">?</button>
+              <el-tooltip :content="adminText('今日活跃账号与合格访问设备去重；账号活动包含 App 与相关接口请求')" placement="top">
+                <button type="button" class="dash-help" :aria-label="adminText('活跃用户：今日活跃账号与合格访问设备去重；账号活动包含 App 与相关接口请求')">?</button>
               </el-tooltip>
             </template>
             <span v-if="activeTile.split || activeTile.delta" class="dash-tile__sub">
@@ -511,7 +514,7 @@ const systemStatus = computed(() => {
         </section>
 
       <section class="dash-section" aria-labelledby="dash-24h-title">
-        <h2 id="dash-24h-title" class="dash-section__title">近 24 小时</h2>
+        <h2 id="dash-24h-title" class="dash-section__title">{{ adminText('近 24 小时') }}</h2>
         <div class="dash-tiles">
           <AdminMetricCard
             v-for="tile in keyTiles"
@@ -538,13 +541,13 @@ const systemStatus = computed(() => {
 
       <div class="dash-grid">
         <section v-if="users" class="dash-card dash-users" aria-labelledby="dash-users-title">
-          <h3 id="dash-users-title" class="dash-card__title">用户</h3>
+          <h3 id="dash-users-title" class="dash-card__title">{{ adminText('用户') }}</h3>
           <div class="dash-users__total">
-            <span class="dash-users__total-label">总用户</span>
-            <strong class="dash-users__total-value">{{ formatCount(users.summary.totalUsers) }}<small>人</small></strong>
+            <span class="dash-users__total-label">{{ adminText('总用户') }}</span>
+            <strong class="dash-users__total-value">{{ formatCount(users.summary.totalUsers) }}<small>{{ adminText('人') }}</small></strong>
           </div>
 
-          <p class="dash-users__note">按 ID 去重，含历史及手动记录；无有效绑定的 Viewer 用户另计。</p>
+          <p class="dash-users__note">{{ adminText('按 ID 去重，含历史及手动记录；无有效绑定的 Viewer 用户另计。') }}</p>
 
           <div class="dash-users__bar" role="img" :aria-label="users.segments.map((s) => `${s.label} ${formatCount(s.value)}`).join('，')">
             <span
@@ -562,45 +565,45 @@ const systemStatus = computed(() => {
 
           <dl class="dash-stats">
             <div>
-              <dt>仅 Viewer · 有绑定 ID · 无有效绑定 ID</dt>
-              <dd>{{ formatCount(users.summary.viewerOnlyBoundUsers) }} / {{ formatCount(users.summary.viewerOnlyUnboundUsers) }} <small>人</small></dd>
+              <dt>{{ adminText('仅 Viewer · 有绑定 ID · 无有效绑定 ID') }}</dt>
+              <dd>{{ formatCount(users.summary.viewerOnlyBoundUsers) }} / {{ formatCount(users.summary.viewerOnlyUnboundUsers) }} <small>{{ adminText('人') }}</small></dd>
             </div>
             <div>
-              <dt>仅 Bot · 国服 · 海外 · 手动</dt>
-              <dd>{{ formatCount(users.summary.botOnlyCnUsers) }} / {{ formatCount(users.summary.botOnlyOverseasUsers) }} / {{ formatCount(users.summary.botOnlyManualUsers) }} <small>人</small></dd>
+              <dt>{{ adminText('仅 Bot · 国服 · 海外 · 手动') }}</dt>
+              <dd>{{ formatCount(users.summary.botOnlyCnUsers) }} / {{ formatCount(users.summary.botOnlyOverseasUsers) }} / {{ formatCount(users.summary.botOnlyManualUsers) }} <small>{{ adminText('人') }}</small></dd>
             </div>
             <div>
-              <dt>国服用户 / 海外用户</dt>
-              <dd>{{ formatCount(users.summary.cnUsers) }} / {{ formatCount(users.summary.overseasUsers) }} <small>人</small></dd>
+              <dt>{{ adminText('国服用户 / 海外用户') }}</dt>
+              <dd>{{ formatCount(users.summary.cnUsers) }} / {{ formatCount(users.summary.overseasUsers) }} <small>{{ adminText('人') }}</small></dd>
             </div>
             <div>
-              <dt>手动账号<small>Viewer {{ formatCount(users.summary.viewerManualUsers) }} · Bot {{ formatCount(users.summary.botManualUsers) }}，合计去重</small></dt>
-              <dd>{{ formatCount(users.summary.manualUsers) }} <small>人</small></dd>
+              <dt>{{ adminText('手动账号') }}<small>Viewer {{ formatCount(users.summary.viewerManualUsers) }} · Bot {{ formatCount(users.summary.botManualUsers) }}{{ adminText('，合计去重') }}</small></dt>
+              <dd>{{ formatCount(users.summary.manualUsers) }} <small>{{ adminText('人') }}</small></dd>
             </div>
             <div>
-              <dt>近 7 天网站活跃</dt>
+              <dt>{{ adminText('近 7 天网站活跃') }}</dt>
               <dd v-if="users.summary.wau7d === null || users.summary.wau7d === undefined">—</dd>
-              <dd v-else>{{ formatCount(users.summary.wau7d) }} <small>人</small></dd>
+              <dd v-else>{{ formatCount(users.summary.wau7d) }} <small>{{ adminText('人') }}</small></dd>
             </div>
             <div>
-              <dt>近 30 天网站活跃</dt>
+              <dt>{{ adminText('近 30 天网站活跃') }}</dt>
               <dd v-if="users.summary.mau30d === null || users.summary.mau30d === undefined">—</dd>
-              <dd v-else>{{ formatCount(users.summary.mau30d) }} <small>人</small></dd>
+              <dd v-else>{{ formatCount(users.summary.mau30d) }} <small>{{ adminText('人') }}</small></dd>
             </div>
             <div>
-              <dt>近 7 天网站新增</dt>
-              <dd>{{ formatCount(users.summary.recentNewUsers) }} <small>人</small></dd>
+              <dt>{{ adminText('近 7 天网站新增') }}</dt>
+              <dd>{{ formatCount(users.summary.recentNewUsers) }} <small>{{ adminText('人') }}</small></dd>
             </div>
             <div>
-              <dt>累计上传</dt>
-              <dd>{{ formatCount(users.summary.totalUploads) }} <small>次</small></dd>
+              <dt>{{ adminText('累计上传') }}</dt>
+              <dd>{{ formatCount(users.summary.totalUploads) }} <small>{{ adminText('次') }}</small></dd>
             </div>
           </dl>
         </section>
 
-        <AdminChartCard title="访问趋势" :option="accessOption" :height="280">
+        <AdminChartCard :title="adminText('访问趋势')" :option="accessOption" :height="280">
           <template #actions>
-            <div class="dash-segmented" role="group" aria-label="时间范围">
+            <div class="dash-segmented" role="group" :aria-label="adminText('时间范围')">
               <button
                 v-for="range in accessRanges"
                 :key="range.value"
@@ -615,11 +618,11 @@ const systemStatus = computed(() => {
           </template>
         </AdminChartCard>
 
-        <AdminChartCard title="新增与上传（近 30 天）" :option="growthOption" :height="280" />
+        <AdminChartCard :title="adminText('新增与上传（近 30 天）')" :option="growthOption" :height="280" />
 
         <section class="dash-card" aria-labelledby="dash-commands-title">
-          <h3 id="dash-commands-title" class="dash-card__title">热门指令（近 30 天）</h3>
-          <p v-if="!topCommands.length" class="dash-empty">暂无记录</p>
+          <h3 id="dash-commands-title" class="dash-card__title">{{ adminText('热门指令（近 30 天）') }}</h3>
+          <p v-if="!topCommands.length" class="dash-empty">{{ adminText('暂无记录') }}</p>
           <ol v-else class="dash-commands">
             <li v-for="command in topCommands" :key="command.name">
               <span class="dash-commands__rank">{{ command.rank }}</span>
@@ -633,10 +636,10 @@ const systemStatus = computed(() => {
 
         <section class="dash-card" aria-labelledby="dash-ops-title">
           <header class="dash-card__head">
-            <h3 id="dash-ops-title" class="dash-card__title">最近操作</h3>
-            <NuxtLink to="/admin/taiko/audit" class="dash-link">查看全部</NuxtLink>
+            <h3 id="dash-ops-title" class="dash-card__title">{{ adminText('最近操作') }}</h3>
+            <NuxtLink :to="localePath('/admin/taiko/audit')" class="dash-link">{{ adminText('查看全部') }}</NuxtLink>
           </header>
-          <p v-if="!recentOperations.length" class="dash-empty">暂无记录</p>
+          <p v-if="!recentOperations.length" class="dash-empty">{{ adminText('暂无记录') }}</p>
           <ul v-else class="dash-ops">
             <li v-for="op in recentOperations" :key="op.id">
               <span class="dash-ops__text" :title="op.fullKey || undefined">
@@ -648,50 +651,50 @@ const systemStatus = computed(() => {
         </section>
 
         <section v-if="systemStatus" class="dash-card dash-system" aria-labelledby="dash-system-title">
-          <h3 id="dash-system-title" class="dash-card__title">系统状态</h3>
+          <h3 id="dash-system-title" class="dash-card__title">{{ adminText('系统状态') }}</h3>
           <dl class="dash-stats">
             <div>
-              <dt>访问统计</dt>
+              <dt>{{ adminText('访问统计') }}</dt>
               <dd :title="systemStatus.trafficTitle || undefined">
                 <i class="dash-dot" :class="{ 'dash-dot--warn': !systemStatus.trafficOk }" aria-hidden="true" />
                 {{ systemStatus.trafficText }}
               </dd>
             </div>
             <div>
-              <dt>最近备份</dt>
+              <dt>{{ adminText('最近备份') }}</dt>
               <dd :title="systemStatus.backupTitle || undefined">
                 {{ systemStatus.backupText }}
-                <small v-if="systemStatus.backupCount">近期 {{ systemStatus.backupCount }} 份</small>
+                <small v-if="systemStatus.backupCount">{{ adminText('近期') }} {{ systemStatus.backupCount }} {{ adminText('份') }}</small>
               </dd>
             </div>
             <div>
-              <dt>已排除的机器访问 <small>近 24 小时</small></dt>
-              <dd>{{ systemStatus.machineRequests }} <small v-if="trafficReady">次</small></dd>
+              <dt>{{ adminText('已排除的机器访问') }} <small>{{ adminText('近 24 小时') }}</small></dt>
+              <dd>{{ systemStatus.machineRequests }} <small v-if="trafficReady">{{ adminText('次') }}</small></dd>
             </div>
             <div>
               <dt>
-                按网络地址估算的访客 <small>近 24 小时</small>
+                {{ adminText('按网络地址估算的访客') }} <small>{{ adminText('近 24 小时') }}</small>
               </dt>
-              <dd>{{ systemStatus.ipVisitors }} <small v-if="trafficReady">人</small></dd>
+              <dd>{{ systemStatus.ipVisitors }} <small v-if="trafficReady">{{ adminText('人') }}</small></dd>
             </div>
             <div v-if="systemStatus.suspectDevices">
-              <dt>已排除可疑设备 <small>今日</small></dt>
-              <dd>{{ systemStatus.suspectDevices }} <small>台</small></dd>
+              <dt>{{ adminText('已排除可疑设备') }} <small>{{ adminText('今日') }}</small></dt>
+              <dd>{{ systemStatus.suspectDevices }} <small>{{ adminText('台') }}</small></dd>
             </div>
           </dl>
           <details class="dash-details">
-            <summary>统计说明</summary>
+            <summary>{{ adminText('统计说明') }}</summary>
             <div class="dash-details__body">
-              <p>统计时段：{{ systemStatus.windowText }}（北京时间）</p>
-              <p>活跃用户按北京时间自然日统计，合并活跃账号与合格访问设备并去重。账号活动包含 App 和相关接口请求。</p>
-              <p>浏览量只计服务器收到的页面请求，已排除识别出的机器访问。</p>
-              <p>原始请求：{{ systemStatus.rawRequests }}</p>
+              <p>{{ adminText('统计时段：') }}{{ systemStatus.windowText }}{{ adminText('（北京时间）') }}</p>
+              <p>{{ adminText('活跃用户按北京时间自然日统计，合并活跃账号与合格访问设备并去重。账号活动包含 App 和相关接口请求。') }}</p>
+              <p>{{ adminText('浏览量只计服务器收到的页面请求，已排除识别出的机器访问。') }}</p>
+              <p>{{ adminText('原始请求：') }}{{ systemStatus.rawRequests }}</p>
               <ul v-if="systemStatus.reasons.length">
                 <li v-for="reason in systemStatus.reasons" :key="reason.key">
                   {{ reason.label }} <b>{{ formatCount(reason.count) }}</b>
                 </li>
               </ul>
-              <p v-if="systemStatus.malformedLines > 0">无法识别的记录：{{ formatCount(systemStatus.malformedLines) }}</p>
+              <p v-if="systemStatus.malformedLines > 0">{{ adminText('无法识别的记录：') }}{{ formatCount(systemStatus.malformedLines) }}</p>
             </div>
           </details>
         </section>

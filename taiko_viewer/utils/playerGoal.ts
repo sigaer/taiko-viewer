@@ -1,3 +1,4 @@
+import { accountRegion, regionalLevel, regionalShelf, type ArcadeSong, type ArcadeRegion } from './arcadeRegion.ts';
 import type { GoalBaseline, CustomGoalType, PlayerGoal } from '../types/player-goal.ts';
 import { legacyScoreReader, legacyScoreInstant } from '@sakura-taiko/contract';
 const integer = legacyScoreReader('viewer-goal-v1');
@@ -24,6 +25,7 @@ export function goalTarget(type: CustomGoalType): PlayerGoal['targetData'] {
   const fields = { 'score-pb': 'highScore', 'ng-reduced': 'ngCnt', clear: 'clearCnt', fc: 'fullComboCnt', df: 'dondafulComboCnt', 'rank-upgrade': 'bestScoreRank', played: 'recordPresent' };
   return { comparison: type === 'played' ? 'present' : type === 'ng-reduced' ? 'less' : 'greater', field: fields[type], ...(['clear', 'fc', 'df'].includes(type) ? { value: 0 } : {}) };
 }
-export function goalChartAvailable(song: { shelf_status?: unknown; [key: string]: unknown } | undefined, difficulty: number): boolean {
-  return !!song && Number(song.shelf_status || 0) === 0 && Number(song[`level_${difficulty}`]) > 0;
+export function goalChartAvailable(song: (ArcadeSong & { [key: string]: unknown }) | undefined, difficulty: number, source = "wahlap", preferred?: ArcadeRegion): boolean {
+  const region = accountRegion(source, preferred);
+  return !!song && regionalShelf(song, region) === 0 && Number(regionalLevel(song, difficulty, region)) > 0;
 }

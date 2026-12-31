@@ -35,12 +35,12 @@ test("rework.account copy: same key paths in zh and ja, every static key used by
 
 test("security and destructive wording kept its exact text (zh / ja)", () => {
   const p = (l, k) => get(l, `rework.account.profile.${k}`);
-  assert.equal(p(zh, "lastBindingConfirm"), "这是你最后一个鼓众 ID。删除后，网页中的当前绑定、我的小咚和歌曲数据入口都会失去关联，请再次确认。");
-  assert.equal(p(ja, "lastBindingConfirm"), "これは最後のドンダーひろば ID です。削除すると現在の連携、マイドン、楽曲データ入口が未連携になります。削除しますか？");
+  assert.equal(p(zh, "lastBindingConfirm"), "这是最后一个绑定的游戏账号。解除后，网页将不再显示其小咚和成绩。确定解除吗？");
+  assert.equal(p(ja, "lastBindingConfirm"), "最後のゲームアカウントです。解除するとマイどんと成績が表示されなくなります。連携を解除しますか？");
   assert.equal(p(zh, "deleteManualConfirm"), "将删除两端绑定和全部成绩历史，此操作无法在页面中撤销。");
   assert.equal(p(ja, "deleteManualConfirm"), "両端の連携と全スコア履歴を削除します。この操作は通常の画面から元に戻せません。");
   assert.equal(p(zh, "detachConfirm"), "只解除 viewer 端绑定，bot 端和成绩会保留。");
-  assert.equal(p(zh, "deleteConfirm"), "确定删除绑定的鼓众 ID {id} 吗？");
+  assert.equal(p(zh, "deleteConfirm"), "确定解除游戏账号 {id} 的绑定吗？");
   assert.equal(p(zh, "qqUnbindConfirm"), "确定解除 QQ {qq} 的绑定吗？");
   assert.equal(get(zh, "rework.account.oidc.conflict"), "该邮箱已注册。请先登录原账号，再主动关联。");
   assert.equal(get(zh, "rework.account.completion.sessionChanged"), "登录会话已变化，请重新输入密码。");
@@ -98,7 +98,7 @@ test("profile: confirm destructive changes, serialize switches, and highlight th
   }
   assert.match(page, /confirmed: true/);
   assert.match(page, /const \{ data, pending, refresh \} = useAsyncData<ProfilePayload>/);
-  assert.match(page, /body: \{ taikoId: bindingInput\.value\.trim\(\) \}/);
+  assert.match(page, /body: \{ taikoId: bindingInput\.value\.trim\(\), source: bindingSource\.value \}/);
   const bindings = await read("components/rework/account/ProfileBindings.vue");
   for (const key of ["manualDetach", "manualDelete", "deleteBinding"]) assert.match(bindings, new RegExp(`rw-btn--danger"[^>]*>\\{\\{ p\\("${key}"\\) \\}\\}`), key);
   assert.match(bindings, /:disabled="deletingId === binding\.id"/);

@@ -96,7 +96,7 @@ export async function readMyTaikoOverview(event:H3Event):Promise<MyTaikoOverview
      scores:summary,
      activeGoal:activeGoal?{
       songId:activeGoal.songId,difficultyType:activeGoal.difficultyType,title:activeGoal.title,goalType:activeGoal.goalType,
-      available:goalChartAvailable(legacy.find(song=>Number(song.id)===activeGoal.songId),activeGoal.difficultyType)
+      available:goalChartAvailable(legacy.find(song=>Number(song.id)===activeGoal.songId),activeGoal.difficultyType,binding.source)
      }:null,
      growth:{range:growth.range,coverage:growth.coverage,totalFacts:growth.facts.length,counts,recentFacts:growth.facts.slice(-8).reverse(),recentFactsLimit:8,hasMoreFacts:growth.facts.length>8},
      recommendation:{href:'/tools/recommend',state:'ENTRY_ONLY',bindingId:String(binding.id),scoreRevision},

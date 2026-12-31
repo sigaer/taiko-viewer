@@ -15,13 +15,13 @@ const conditionsHtml =
   '<tbody><tr><td rowspan="3" style="background-color: #e42112; color: black; text-align: center;"><strong>合格条件</strong></td><td rowspan="3" style="text-align: center;"><strong>魂ゲージ100%</strong></td><td rowspan="3" style="text-align: center;"><strong>可107未満</strong></td><td rowspan="3" style="text-align: center;"><strong>不可7未満</strong></td><td style="text-align: center;"><strong>連打数0打</strong></td></tr>' +
   '<tr><td style="text-align: center;"><strong>連打数77打以上</strong></td></tr><tr><td style="text-align: center;"><strong>連打数24打以上</strong></td></tr></tbody></table></div></li></ul>';
 
-const pending = '<ul class="list1"><li>内容待补充。</li></ul>';
-
-export function legacyGradePage(year: "2023" | "2024"): GradePage {
+export function legacyGradePage(year: "2023" | "2024", locale = "zh"): GradePage {
+  const ja = locale === "ja";
+  const pending = ja ? '<ul class="list1"><li>準備中です。</li></ul>' : '<ul class="list1"><li>内容待补充。</li></ul>';
   const previous = year === "2023" ? "ニジイロ2022" : "ニジイロ2023";
   return {
     slug: "九段",
-    title: `虹段位道场 ${year}`,
+    title: ja ? "ニジイロ 段位道場 " + year : `虹段位道场 ${year}`,
     displayTitle: "九段 NINTH DAN",
     sourceUrl: "",
     lastModified: "Last-modified: -",
@@ -30,7 +30,7 @@ export function legacyGradePage(year: "2023" | "2024"): GradePage {
       '<tr><td><a href="#" class="rel-wiki-page">八段</a></td><td><strong>九段 NINTH DAN</strong></td><td><a href="#" class="rel-wiki-page">十段</a></td></tr>' +
       `<tr><td><a href="#" class="rel-wiki-page">${previous}</a></td><td>ニジイロ${year}</td><td>-</td></tr></tbody></table></div>`,
     sections: [
-      { title: "详细", blocks: [{ type: "ul", html: songsHtml }, { type: "ul", html: conditionsHtml }] },
+      { title: ja ? "詳細" : "详细", blocks: [{ type: "ul", html: songsHtml }, { type: "ul", html: conditionsHtml }] },
       { title: "攻略", blocks: [], tabs: ["1曲目", "2曲目", "3曲目"].map((title) => ({ title, html: pending })) },
       { title: "対策・合格の目安", blocks: [{ type: "ul", html: pending }] },
       { title: "その他", blocks: [{ type: "ul", html: pending }] }

@@ -13,5 +13,5 @@ export default defineEventHandler(async (event) => {
       statusMessage: translateServerMessage(locale, "toolsApi.noteCount.required", undefined, "请提供物量数值")
     });
   }
-  return queryNoteCount(count, locale);
+  return queryNoteCount(count, locale, query.region);
 });
