@@ -32,6 +32,7 @@ export type PublicationLease = {
   view: PublicationManifest | null;
   readObject: ReturnType<typeof objectReader>['object'];
   readDaily: ReturnType<typeof objectReader>['daily'];
+  nativeEvidence: ReturnType<typeof objectReader>['nativeEvidence'];
   currentOnly?: PublicationReference;
   alive: () => boolean;
   fileTimes: (key:string) => Promise<{mtime:number;ctime:number}>;
@@ -161,7 +162,7 @@ export async function openPublicationLease(options: Options): Promise<Publicatio
       !/^[a-f0-9]{64}$/.test(currentOnly?.sha256) || !Number.isSafeInteger(currentOnly.bytes) ||
       currentOnly.bytes<0 || currentOnly.bytes>64*1024*1024)) throw new PublicationUnavailableError();
     const lease: PublicationLease = {
-      readObject: reads.object, readDaily: reads.daily, currentOnly,
+      readObject: reads.object, readDaily: reads.daily, nativeEvidence: reads.nativeEvidence, currentOnly,
       view: ready.view,
       alive: () => !failed && !closed && !closing,
       async fileTimes(key){

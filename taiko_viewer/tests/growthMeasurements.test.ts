@@ -1,8 +1,9 @@
 import test from "node:test";
+import { registerHooks } from "node:module";
 import assert from "node:assert/strict";
 import { GROWTH_ALGORITHM_VERSION } from "../server/services/growth-history/constants.ts";
 import { GROWTH_MEASUREMENT_TABLE_SQL } from "../scripts/mysql/growth-history/schema.ts";
-import { measurementDimensions, measurementFocus, upsertGrowthMeasurement } from "../server/services/growth-history/measurements.ts";
+import { measurementDimensions, measurementFocus } from "../server/services/growth-history/measurements.ts";
 import { buildPlayerGrowthState, GROWTH_DIMENSION_ORDER } from "../utils/playerGrowth.ts";
 
 const state = (style: "ready" | "limited" | "balanced" | "missing") => buildPlayerGrowthState(
@@ -21,21 +22,35 @@ test("measurement focus preserves ready, limited, balanced and missing dimension
 });
 
 test("measurement upsert is owner-scoped and stable per revision", async () => {
-  const keys = new Set<string>();
-  const calls: unknown[][] = [];
-  const db = { execute: async (_sql: string, values: unknown[]) => {
-    calls.push(values);
-    const key = `${values[12]}:${values[1]}:${values[3]}`;
-    const created = !keys.has(key); keys.add(key);
-    return [{ affectedRows: created ? 1 : 0 }];
-  } } as any;
+  // Only replace the PostgreSQL boundary. The real owner lock, conflicts
+  // and historical-day constraints are exercised by da2Product.mjs.
+  const boundary = "data:text/javascript," + encodeURIComponent(`
+    export const calls = [];
+    export const coverage = () => {}, points = () => {};
+    export function insertPoint(user, binding, point) {
+      const created = !calls.some(c => c.binding === binding && c.scoreRevision === point.scoreRevision);
+      calls.push({ user, binding, ...point });
+      return { created };
+    }`);
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      if (name === "../../infrastructure/da2/measurements.ts" && context.parentURL?.endsWith("?point-test")) {
+        return { shortCircuit: true, url: boundary };
+      }
+      return next(name, context);
+    }
+  });
+  const entry = new URL("../server/services/growth-history/measurements.ts?point-test", import.meta.url);
+  const { upsertGrowthMeasurement } = await import(entry.href).finally(() => hooks.deregister());
+  const { calls } = await import(boundary);
+  const db = {};
   const input = { userId: 7, bindingId: 9, scoreRevision: "a".repeat(64), capturedAt: "2026-09-19T01:02:03.000Z", modelRevision: "b".repeat(64), playerState: state("ready") };
   assert.deepEqual(await upsertGrowthMeasurement(db, input), { created: true });
   assert.deepEqual(await upsertGrowthMeasurement(db, input), { created: false });
   assert.deepEqual(await upsertGrowthMeasurement(db, { ...input, scoreRevision: "c".repeat(64) }), { created: true });
-  assert.equal(calls[0][3], GROWTH_ALGORITHM_VERSION);
-  assert.equal(calls[0][11], 9);
-  assert.equal(calls[0][12], 7);
+  assert.equal(calls[0].algorithmVersion, GROWTH_ALGORITHM_VERSION);
+  assert.equal(calls[0].binding, 9);
+  assert.equal(calls[0].user, 7);
 });
 
 test("measurement schema has versioned uniqueness and no references", () => {

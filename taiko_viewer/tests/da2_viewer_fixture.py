@@ -7,6 +7,8 @@ from da2.db import laboratory, transaction
 from da2.runtime import activate
 from da2.models import register_growth
 from da2.catalog import seed
+from da2 import catalog_store
+from da2.slim import install as slim
 from da2.control import seed as seed_control
 from taiko_bot.services.sync_dispatch_targets import get_sync_targets
 
@@ -14,20 +16,23 @@ run = os.environ.pop("TAIKO_DA2_RUN_ID")
 salt = "1" * 32
 password = salt + ":" + scrypt(b"fixture-password", salt=salt.encode(), n=16384, r=8, p=1, dklen=64).hex()
 with laboratory() as conn:
+    slim.install(conn)
+    catalog_store.install(conn)
     seed_control(conn, run, "fixture", "0.40.1", 10, 30, get_sync_targets())
-    seed(
-        conn,
-        run,
-        {
-            "song_data.json": b'[{"id":1001,"song_name":"Demo","shelf_status":0,"level_3":7}]',
-            "song_alias.json": b'[{"id":1001,"aliases":["fixture"]}]',
-            "song_data_raw.json": b"[]",
-            "taiko_goku_onis.json": b"[]",
-            "constants_id_v2.csv": b"id,level",
-            "rating_structured_with_ids.json": b'{"const_table":{"const_to_score":{"7":700000}},"songs":{"key":{"id":1001,"level":3}}}',
-        },
-    )
-    register_growth(conn, run)
+    files = {
+        "song_data.json": b'[{"id":1001,"song_name":"Demo","shelf_status":0,"level_3":7}]',
+        "song_alias.json": b'[{"id":1001,"aliases":["fixture"]}]',
+        "song_data_raw.json": b"[]",
+        "taiko_goku_onis.json": b"[]",
+        "constants_id_v2.csv": b"id,level",
+        "rating_structured_with_ids.json": b'{"const_table":{"const_to_score":{"7":700000}},"songs":{"key":{"id":1001,"level":3}}}',
+    }
+    seed(conn, run, files)
+    register_growth(conn, run, files)
+    catalog_store.migrate_rating(conn, run)
+    catalog_store.migrate_shared(conn, run, ("song_alias.json",))
+    with conn, conn.cursor() as cur:
+        cur.execute((slim.SQL / "song_views.sql").read_text(encoding="utf-8"))
     from da2_identity import IDENTITY, PRODUCT, ingest
     from da2_identity.activation import promote
     import json
@@ -152,5 +157,20 @@ with laboratory() as conn:
         """)
     conn.commit()
     with conn.cursor() as cur:
-        ddl = Path(__file__).resolve().parents[3] / "taiko-bot/maintenance/da2/production/sync_logs.sql"
-        cur.execute(ddl.read_text(encoding="utf-8"))
+        production = Path(os.environ["TAIKO_BOT_REPO"]) / "maintenance/da2/production"
+        scripts = Path(__file__).resolve().parents[1] / "scripts"
+        cur.execute((production / "run_scope.sql").read_text(encoding="utf-8"))
+        cur.execute("INSERT INTO da2_endpoint.business_grant(login,run_id) VALUES(session_user,%s)", (run,))
+        for ddl in (
+            production / "sync_logs.sql",
+            production / "wahlap.sql",
+            production / "source_scope.sql",
+            production / "history.sql",
+            production / "history_cursor.sql",
+            production / "song_locks.sql",
+            production / "viewer_account.sql",
+            production / "viewer_binding.sql",
+            scripts / "da2-account-bindings.sql",
+            scripts / "da2-hiroba-binding.sql",
+        ):
+            cur.execute(ddl.read_text(encoding="utf-8"))

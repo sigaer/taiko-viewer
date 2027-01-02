@@ -55,7 +55,7 @@ export async function writePlayerGoal(userId: number, body: Record<string, unkno
       const lockedChart = await chartLocked(connection,binding.taiko_id,item.songId,item.difficultyType);
       baseline.provenance = lockedChart ? null : snapshot.provenance;
       const type = body.goalType as CustomGoalType;
-      if (!goalOptions(baseline, binding.source, available).includes(type)) throw createError({ statusCode: 400, statusMessage: 'goal-unavailable' });
+      if (!baseline.provenance || !goalOptions(baseline, binding.source, available).includes(type)) throw createError({ statusCode: 400, statusMessage: 'goal-unavailable' });
       return { profileId: String(binding.id), songId: item.songId, difficultyType: item.difficultyType, title: item.title, starLevel: item.starLevel, goalType: type, baselineVersion: 1, baseline, source: 'today-plan', sourceBasis: item.targetDimension, sourceMode: item.reason === 'general-fallback' ? 'general-fallback' : 'dimension', sourceRank: index + 1, sourceRevision: overview.scoreRevision!, sourceGeneratedAt: overview.sourceGeneratedAt!, targetData: goalTarget(type), status: 'active', createdAt: '', cancelledAt: null, unavailable: false };
     }, { taikoId: binding.taiko_id, source: binding.source }));
     return { activeGoal, profileId: String(binding.id) };

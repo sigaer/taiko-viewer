@@ -19,7 +19,7 @@ async function history(binding,hasCurrent){
   const source=`const s=globalThis[${JSON.stringify(key)}];`;
   const dependencies={name:'growth-history-absent',setup(builder){
    const stub=(filter,contents)=>builder.onLoad({filter},()=>({contents:source+contents}));
-   stub(/\/taiko-domain\/read\.ts$/,'export const getDomainScoreReader=()=>s.reader;');
+   stub(/\/taiko-domain\/read\.ts$/,'export const getDomainScoreReader=()=>s.reader;export const readCurrentWithEvidence=()=>{throw Error("unexpected evidence read")};');
    stub(/\/taiko-domain\/publication\.ts$/,'export const withDomainScoreRead=async(_,fn)=>fn();');
    stub(/\/internal\/account\/shared\.ts$/,'export const getCurrentBindingRow=async()=>s.binding;');
    stub(/\/utils\/account-db\.ts$/,'export const productStore=()=>({});');

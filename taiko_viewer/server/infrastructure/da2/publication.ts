@@ -40,5 +40,17 @@ export function objectReader(send: (message: Message) => Promise<Message>) {
       } while (offset < bytes.length);
       return bytes.toString('utf8');
     });
-  return { daily, object };
+  // This request shares the object's lease and its serialized message queue.
+  // The bridge selects the current head itself, never a caller-supplied hash.
+  const nativeEvidence = (revision: string) =>
+    enqueue(async () => {
+      const result = await send({ method: 'read-native-evidence' });
+      const hash = result.contentSha256;
+      if (!/^[a-f0-9]{64}$/.test(revision) || result.revision !== revision ||
+          (hash !== null && (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)))) {
+        throw Error('Invalid native score evidence');
+      }
+      return hash === null ? null : { revision, contentSha256: hash };
+    });
+  return { daily, object, nativeEvidence };
 }

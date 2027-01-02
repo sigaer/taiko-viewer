@@ -52,9 +52,12 @@ export async function verifyProduct(db, source, shared) {
   const start = Date.now();
   const from = new Date(start - 3 * 86400000).toISOString(),
     to = new Date(start + 86400000).toISOString();
-  await shared.writeUserdataWithHistory(source, fixture(source, 450000, start - 60000), 'wahlap');
+  const initial = fixture(source, 450000, start - 60000);
+  await shared.writeUserdataWithHistory(source, initial, 'wahlap');
+  assert.equal((await readGoalSnapshot(source)).provenance, null);
   const baseline = await readGoalSnapshot(source, true);
-  assert.ok(baseline.provenance);
+  assert.equal(baseline.provenance?.contentHash, initial._meta.content_sha256);
+  assert.notEqual(baseline.revision, initial._meta.content_sha256);
   const receipt = {
     userId: 42,
     profileId: '88',
@@ -93,8 +96,13 @@ export async function verifyProduct(db, source, shared) {
   assert.equal((await writePlayerGoal(42, expected, true)).activeGoal, null);
   const next = await writePlayerGoal(42, create);
   assert.notEqual(next.activeGoal.id, a.activeGoal.id);
-  await shared.writeUserdataWithHistory(source, fixture(source, 500000, Date.now()), 'wahlap');
   const final = { profileId: '88', expectedActiveGoalId: next.activeGoal.id };
+  const edited = fixture(source, 450000, Date.now());
+  edited.songs[0].high_score = 500000;
+  await shared.writeUserdataWithHistory(source, edited, 'wahlap');
+  assert.equal((await readGoalSnapshot(source, true)).provenance, null);
+  assert.equal((await evaluateActiveGoalForBinding(42, final)).outcome, 'inconclusive');
+  await shared.writeUserdataWithHistory(source, fixture(source, 500000, Date.now()), 'wahlap');
   const result = await evaluateActiveGoalForBinding(42, final);
   assert.equal(result.outcome, 'completed');
   assert.equal(result.recentCompletedGoal.completionEvidence.result.delta, 50000);
@@ -121,9 +129,16 @@ export async function verifyProduct(db, source, shared) {
   assert.equal((await save(past)).created, true);
   assert.equal((await save({ ...past, scoreRevision: hash('late') })).created, false);
   await assert.rejects(save({ ...point, bindingId: 87 }));
+  await assert.rejects(save({ ...point, userId: 43 }));
+  assert.equal((await save(point)).created, false);
   const daily = await measurements.readDailyGrowthMeasurements(db.productStore(), 42, 88, from, to);
   assert.equal(daily.length, 2);
   assert.equal(daily[1].dimensions.speed, 3.5);
+  const { GROWTH_ALGORITHM_VERSION } = await import('../server/services/growth-history/constants.ts');
+  assert.equal(daily[1].algorithmVersion, GROWTH_ALGORITHM_VERSION);
+  assert.equal(daily[1].ownerId, String(point.userId));
+  assert.equal(daily[1].bindingId, String(point.bindingId));
+  assert.equal(daily[1].scoreRevision, point.scoreRevision);
   assert.equal(
     (await measurements.readGrowthMeasurementCoverage(db.productStore(), 42, 88)).measurementDays,
     2,

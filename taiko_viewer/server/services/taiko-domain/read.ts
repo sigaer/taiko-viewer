@@ -2,6 +2,18 @@ import type { ScoreReadPort } from "../../domain/score-read-contract.ts";
 import { SCORE_READ_VERSION } from "../../domain/score-read-contract.ts";
 import { currentScoreScope, withDomainScoreRead } from "./publication.ts";
 
+/** Keep the projection and its native submission under the same source read lock. */
+export function readCurrentWithEvidence(identity: string) {
+  return withDomainScoreRead(identity, async () => {
+    const scope = currentScoreScope(identity)!;
+    const snapshot = await scope.reader.readCurrent(identity);
+    const evidence = scope.mode === "read" && scope.lease.view?.files.current && snapshot.current._meta?.content_sha256
+      ? await scope.lease.nativeEvidence(snapshot.revision)
+      : null;
+    return { ...snapshot, evidence };
+  });
+}
+
 /** Host composition; products consume the port without knowing storage layout. */
 export function getDomainScoreReader(): ScoreReadPort {
   const scope = currentScoreScope();

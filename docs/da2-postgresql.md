@@ -8,9 +8,12 @@ Bot #33 同分支的 `da2` 统一运行迁移与版本管理。Viewer 的 `taiko
 
 ```sh
 export NODE_ENV=test TZ=Asia/Shanghai
-export PYTHONPATH="$PWD/../../taiko-bot:$PWD/scripts${PYTHONPATH:+:$PYTHONPATH}"
+export TAIKO_BOT_REPO="$(realpath "$PWD/../../taiko-bot")"
+export PYTHONPATH="$TAIKO_BOT_REPO:$PWD/scripts${PYTHONPATH:+:$PYTHONPATH}"
 npm run test:da2
 ```
+
+在本机的嵌套目录里，请将上面的 `TAIKO_BOT_REPO` 设为 `/home/sigaer/taiko-bot`。使用已执行 `da2.bootstrap.prepare` 的一次性隔离库 `da2_wave1_test` 和该库的专用 Unix socket。运行前检查 `DA2_TEST_SOCKET`、`DA2_TEST_PORT` 和 `DA2_TEST_DB`，显式设置 `TAIKO_ALLOW_TEST_DB_MUTATION=1`。测试安装实际的曲库视图、账号迁移和访问授权，使用新库重跑。
 
 测试入口为 `tests/da2Viewer.test.mjs`。缺少隔离 socket 时跳过，验收需确认没有跳过。测试自建 UUID 和合成用户，调用 H3 服务函数、数据库与真实 Python 子进程。测试只替换 Python 启动路径和上游取数，模拟一次进程回复丢失。未使用线上身份、Cookie、MySQL 连接或外部 API。禁止读取旧业务 JSON、SQLite 和成绩目录，同时禁止创建 MySQL 池。
 
@@ -33,7 +36,7 @@ npm run test:da2
 | --- | --- |
 | 目标和成长 | `writePlayerGoal` 在成绩租约下通过 Identity 契约锁定用户及绑定，按 Score 契约查询谱面锁。两次并发创建只生成一个目标，旧版本取消返回 409，重新创建后成绩提升 50,000 分触发一次完成。重复评估结果一致。同步成功后调用原目标评估流程。 |
 | 测量和历史 | `upsertGrowthMeasurement` 对同一成绩版本的六次并发写入只新增一行。上海日期的历史点拒绝覆盖，错误绑定拒绝写入。成长历史联合读取处于同一租约内的成绩及每日能力、Product 测量和目标完成事实。 |
-| Score 当前只读 | 测试最后写入独立的无头合成来源并封存整个 Score 运行批次。通过 Viewer 桥并发读取当前成绩和每日能力，核对分块字节与 SHA-256。该来源没有可见历史，拒绝写入，不恢复授权。 |
+| Score 当前只读 | 将封存的合成成绩迁移到 SLIM，通过 Viewer 桥读取成绩和空历史。缺少原生同步证据时不能核验成长目标。读事务不能升级为写事务，线上写入通道拒绝无凭据或绑定不匹配的请求。 |
 | Community | 真实偏好、反馈与帖子浏览记录函数。关闭历史后不新增，开启后重复浏览不重复计数，清空生效。 |
 | UGC | 难度投票、标签替换、技巧写入和软删除、帮助票、个人状态与公开摘要。失效标签回滚，不能自投，重复投票只计一次，删除后不可见。公开作者信息通过 Identity Repository 批量读取。 |
 | Annual 与 Admin | 邀请验证绑定会话。四次并发兑换只消耗一次，另一个用户不能复用。验证年度权限、事件去重、问卷落库和管理提示等级单调递增。管理操作验证到 Repository，未调用线上管理员认证。 |

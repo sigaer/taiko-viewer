@@ -7,6 +7,8 @@ import { IncomingMessage, ServerResponse } from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { Socket } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { createEvent } from 'h3';
 import mysql from 'mysql2/promise';
 import { installSchemaModuleLoader } from '../scripts/schema_module_loader.mjs';
@@ -23,6 +25,7 @@ test(
   'Viewer accounts, sync, goals, growth, community and annual features use one isolated PostgreSQL run',
   { skip: !process.env.DA2_TEST_SOCKET },
   async (t) => {
+    const guideCopy = new URL('../server/services/content/guideNotes.ja.json', import.meta.url);
     const compat = registerHooks({
       resolve(specifier, context, next) {
         if (['node:sqlite', 'better-sqlite3', 'sqlite3'].includes(specifier)) throw Error('SQLite disabled');
@@ -60,7 +63,7 @@ test(
       },
       load(url, ctx, next) {
         if (
-          /\/(?:package|locales\/(?:zh|ja))\.json$/.test(url) &&
+          (url === guideCopy.href || /\/(?:package|locales\/(?:zh|ja))\.json$/.test(url)) &&
           url.startsWith(new URL('../', import.meta.url).href) &&
           !url.includes('/node_modules/')
         ) {
@@ -83,7 +86,9 @@ test(
     const loader = installSchemaModuleLoader();
     const run = randomUUID();
     process.env.TAIKO_DA2_RUN_ID = run;
-    const bot = new URL('../../../taiko-bot/', import.meta.url).pathname;
+    const sibling = fileURLToPath(new URL('../../../taiko-bot/', import.meta.url));
+    const bot = resolve(process.env.TAIKO_BOT_REPO ||
+      (fs.existsSync(sibling + 'da2') ? sibling : fileURLToPath(new URL('../../../../taiko-bot/', import.meta.url)))) + '/';
     const spawn = cp.spawn;
     const PYTHONPATH = [
       bot,
@@ -97,7 +102,7 @@ test(
       ].map((pkg) => bot + 'packages/' + pkg),
     ].join(':');
     execFileSync('python3', ['-B', 'tests/da2_viewer_fixture.py'], {
-      env: { ...process.env, PYTHONPATH, TAIKO_RUNTIME_ENV_FILE: '/nonexistent' },
+      env: { ...process.env, PYTHONPATH, TAIKO_BOT_REPO: bot, TAIKO_RUNTIME_ENV_FILE: '/nonexistent' },
     });
     const createPool = mysql.createPool;
     let mysqlCalls = 0;
@@ -116,6 +121,7 @@ test(
           if (
             /(?:\.json(?:l)?$|\.sqlite|\.taiko-publications|\/userdata(?:\/|$))/.test(String(path)) &&
             !String(path).includes('/node_modules/') &&
+            ![guideCopy.href, guideCopy.pathname].includes(String(path)) &&
             !/package\.json$|contract-v1\.json$|\/locales\/(?:zh|ja)\.json$/.test(String(path))
           ) {
             legacyReads++;
@@ -359,9 +365,11 @@ test(
     if (process.env.DA2_TEST_DB === 'da2_wave1_test') {
       const sealed = '10000009';
       execFileSync('python3', ['-B', bot + 'tests/da2/runtime_current_fixture.py', run, sealed], {
-        env: { ...process.env, PYTHONPATH, TAIKO_RUNTIME_ENV_FILE: '/nonexistent' },
+        env: { ...process.env, PYTHONPATH, TAIKO_BOT_REPO: bot, TAIKO_RUNTIME_ENV_FILE: '/nonexistent' },
       });
+      const { readGoalSnapshot } = await import('../server/services/goals/snapshot.ts');
       await withDomainScoreRead(sealed, async () => {
+        assert.equal((await readGoalSnapshot(sealed, true)).provenance, null);
         const [data, days] = await Promise.all([
           shared.readUserdata(sealed),
           getDomainScoreReader().readDailyAbility(sealed),
@@ -369,8 +377,19 @@ test(
         assert.equal(data.songs[0].high_score, 345678);
         assert.deepEqual(days.days, {});
         assert.deepEqual(await getDomainScoreReader().listHistory(sealed), []);
+        await assert.rejects(shared.writeUserdataWithHistory(sealed, initial, 'manual-score'),
+          (error) => error.statusCode === 503);
       });
-      await assert.rejects(shared.writeUserdataWithHistory(sealed, initial, 'manual-score'));
+      // The test bridge has no account worker. Check the production channel's
+      // owner gate explicitly before any socket is opened for the other card.
+      const { openScoreWrite, withWriteOwner } = await import('../server/infrastructure/da2/account-channel.ts');
+      const owner = await shared.getCurrentBindingRow(42);
+      assert.equal(owner.taiko_id, source);
+      assert.throws(() => openScoreWrite(sealed, 30), (error) => error.statusCode === 503);
+      await withWriteOwner(owner, 'synthetic', async () => {
+        assert.throws(() => openScoreWrite(sealed, 30), (error) => error.statusCode === 503);
+      });
+      assert.equal((await shared.readUserdata(sealed)).songs[0].high_score, 345678);
     }
     const developer = http({ authorization: 'Bearer synthetic-developer-key' });
     assert.equal((await requireDeveloperToken(developer)).id, 123);
@@ -380,7 +399,7 @@ test(
     assert.equal((await getSongCatalog())[0].song_name, 'Demo');
     assert.equal((await getRatingEntries())[0].id, 1001);
     assert.deepEqual((await publicRead(http(), 'meta')).capabilities, ['catalog:read', 'profile:read', 'scores:read', 'account:read']);
-    const publicSongs = await publicRead(http(), 'songs');
+    const publicSongs = JSON.parse(await publicRead(http(), 'songs'));
     assert.deepEqual(publicSongs.items[0].aliases, ['fixture']);
     assert.deepEqual(publicSongs.items[0].charts, [{ difficulty: 3, level: 7 }]);
     const api = await authority.publicApiDb();

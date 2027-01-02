@@ -15,7 +15,9 @@ test('HTTP goal handlers require authentication and mark successes/errors privat
  for(const suffix of ['post','delete']){
  const file=new URL(`../server/api/account/growth/goal.${suffix}.ts`,import.meta.url);
  let code=ts.transpileModule(await readFile(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
- code=code.replace(/from ['"]([^'"]+)['"]/g,(_,name)=>`from ${JSON.stringify(name==='h3'?import.meta.resolve('h3'):data(name.includes('/utils/account')?'export const requireAccountUser=globalThis.__goalHttp.auth;':'export const writePlayerGoal=globalThis.__goalHttp.write;'))}`);
+ code=code.replace(/from ['"]([^'"]+)['"]/g,(_,name)=>`from ${JSON.stringify(name==='h3'?import.meta.resolve('h3'):data(name.includes('/utils/account')?'export const requireAccountUser=globalThis.__goalHttp.auth;':
+ name.endsWith('/account/presentation')?'export const viewerPreferences=()=>undefined;':
+ 'export const writePlayerGoal=globalThis.__goalHttp.write;'))}`);
  app.use(`/${suffix}`,(await import(data(code))).default);
  }
  const server=createServer(toNodeListener(app));server.listen(0,'127.0.0.1');await once(server,'listening');const base=`http://127.0.0.1:${server.address().port}`;
