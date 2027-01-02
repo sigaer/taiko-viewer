@@ -27,16 +27,16 @@ function harness({failure=null,signedIn=false}={}){
   useAccountAuthStatus:()=>{requireSetup();return {accountUser,resolveAccountUser:async()=>accountUser.value};},
   watch:(...args)=>{requireSetup();assert.ok(getCurrentScope(),'watch belongs to caller scope');return watch(...args);},
   navigateTo:async target=>navigations.push(target),trackViewerEvent:()=>{}});
- const pending=scope.run(()=>use(ref(1454),ref(5)));setup=false;release();
- return {pending,scope,calls,registrations,navigations,summary,viewer,setFailure:value=>{failure=value;}};
+ const selectedDifficulty=ref(5);const pending=scope.run(()=>use(ref(1454),selectedDifficulty));setup=false;release();
+ return {pending,scope,selectedDifficulty,calls,registrations,navigations,summary,viewer,setFailure:value=>{failure=value;}};
 }
 
 test('UGC waits for SSR data while private composables and watchers stay inside setup',async()=>{
  const h=harness();try{const state=await h.pending;assert.equal(h.registrations.length,1);assert.deepEqual(h.registrations[0],{key:'chart-ugc-private-1454-5',server:false});assert.deepEqual(state.publicSummary.value,h.summary);assert.equal(state.viewerState.value,null);assert.equal(h.calls.length,1);assert.equal(h.calls[0].path,'/api/content/songs/1454/ugc?difficulty=5');}finally{h.scope.stop();}
 });
 
-for(const status of [404,503])test(`public UGC ${status} preserves the failure state without throwing a context error`,async()=>{
- const failure=Object.assign(new Error('controlled public read failure'),{statusCode:status});const h=harness({failure});try{const state=await h.pending;assert.equal(state.publicSummary.value,null);assert.equal(state.publicState.error.value.statusCode,status);assert.equal(h.calls.length,1);}finally{h.scope.stop();}
+for(const status of [404,410,503])test(`public UGC ${status} preserves the failure state without throwing a context error`,async()=>{
+ const failure=Object.assign(new Error('controlled public read failure'),{statusCode:status});const h=harness({failure});try{const state=await h.pending;assert.equal(state.publicSummary.value,null);assert.equal(state.publicState.error.value.statusCode,status);assert.equal(state.publicDisplay.value,status===503?"failed":"empty");assert.equal(h.calls.length,1);}finally{h.scope.stop();}
 });
 
 test('a failed public read can refresh into the original summary',async()=>{
@@ -50,4 +50,32 @@ test('existing vote payload, confirmed state and public refresh retain their mea
 
 test('guest action keeps song, difficulty and Japanese return route without writing',async()=>{
  const h=harness();try{const state=await h.pending;await state.setDifficultyVote(1);assert.deepEqual(h.navigations,[{path:'/ja/account/login',query:{redirect:'/ja/songs/1454?difficulty=5'}}]);assert.equal(h.calls.filter(x=>x.options.method).length,0);}finally{h.scope.stop();}
+});
+
+test('archived votes remain readable and no interaction writes are sent', async () => {
+  const h = harness({signedIn: true});
+  try {
+    h.summary.readOnly = true;
+    const state = await h.pending;
+    assert.equal(state.publicDisplay.value, 'empty');
+    state.publicSummary.value.difficulty.count = 2;
+    assert.equal(state.publicDisplay.value, 'ready');
+    await state.setDifficultyVote(1);
+    await state.saveTip('no longer writable');
+    assert.equal(h.calls.filter(call => call.options.method).length, 0);
+  } finally { h.scope.stop(); }
+});
+
+test('switching difficulty hides stale counts and cancels a pending vote', async () => {
+  const h = harness({signedIn: true});
+  try {
+    const state = await h.pending;
+    assert.equal(state.publicDisplay.value, 'ready');
+    const voting = state.setDifficultyVote(1);
+    h.selectedDifficulty.value = 4;
+    await voting;
+    assert.equal(state.publicSummary.value, null);
+    assert.equal(state.viewerState.value, null);
+    assert.equal(h.calls.filter(call => call.options.method).length, 0);
+  } finally { h.scope.stop(); }
 });

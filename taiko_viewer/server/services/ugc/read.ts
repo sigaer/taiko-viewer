@@ -16,6 +16,7 @@ const toIso = (value: Date | string) => {
 export const getPublicChartUgcSummary = async (chart: ResolvedUgcChart): Promise<ChartUgcSummary> => {
   const [difficultyRows, tagRows, tagVoterRows, availableTagRows, tipRows] = await ugc.summary(chart, UGC_INITIAL_TIP_LIMIT);
   return {
+    readOnly: chart.status !== "active",
     chart: { chartId: String(chart.chartId), songId: chart.songId, difficultyCode: chart.difficultyCode },
     difficulty: aggregateDifficultyVotes(
       difficultyRows.map((row) => ({ value: Number(row.value) as ChartDifficultyVoteValue, verifiedPlay: Boolean(row.verifiedPlay) }))
@@ -24,7 +25,7 @@ export const getPublicChartUgcSummary = async (chart: ResolvedUgcChart): Promise
       tagRows.map((row) => ({ slug: String(row.slug), labelKey: String(row.labelKey), groupKey: String(row.groupKey), count: Number(row.count) })),
       Number(tagVoterRows[0]?.count || 0)
     ),
-    availableTags: availableTagRows.map((row) => ({
+    availableTags: chart.status !== "active" ? [] : availableTagRows.map((row) => ({
       slug: String(row.slug),
       labelKey: String(row.labelKey),
       groupKey: String(row.groupKey),

@@ -2228,6 +2228,10 @@
   },
   "ugc": {
     "sectionTitle": "プレイヤーの譜面体験",
+    "jump": "難易度評価",
+    "loadFailed": "譜面の評価を読み込めませんでした",
+    "unavailable": "この譜面は現在、評価を受け付けていません",
+    "readOnly": "現在は過去の評価のみ閲覧できます",
     "difficulty": {
       "title": "体感難度",
       "count": "{count} 人が体感を残しました",
@@ -3965,7 +3969,7 @@
       "asia": "アジア版",
       "kr": "韓国版"
     },
-    "evidence": "海外版の収録情報は Taiko Wiki を参考にしています。実際の収録曲は各地の筐体でご確認ください。",
+    "evidence": "楽曲データは主に OurTaiko、海外版の収録情報は Taiko Wiki を参照しています。実際の収録曲は現地の筐体でご確認ください。",
     "status": {
       "available": "配信中",
       "candidate": "収録見込み",

@@ -131,6 +131,7 @@ export type UgcOperationsOverview = {
 };
 
 export type ChartUgcSummary = {
+  readOnly: boolean;
   chart: ChartUgcIdentity;
   difficulty: ChartUgcDifficultyAggregate;
   tags: ChartUgcTagAggregate[];

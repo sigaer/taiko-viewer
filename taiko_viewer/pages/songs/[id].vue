@@ -58,6 +58,8 @@ if (songDetail.value.song && Number(songDetail.value.song.id) !== songId.value) 
 }
 const {
   publicSummary: chartUgcSummary,
+  publicDisplay: feedbackDisplay,
+  retryFeedback,
   viewerState: chartUgcViewerState,
   difficultySaving: chartUgcDifficultySaving,
   tagSaving: chartUgcTagSaving,
@@ -363,6 +365,11 @@ useViewerSeo(() => ({
     </template>
     <template #tabs>
       <DsDiffTabs :charts="difficultyTabs" :model-value="selectedDifficultyCode" controls="song-chart-workspace" size="lg" @update:model-value="selectDifficulty" />
+      <ReworkSongFeedbackLink
+        v-if="selectedSide === 'single' && feedbackDisplay === 'ready' && chartUgcSummary"
+        :summary="chartUgcSummary"
+        :constant="v2Chart(selectedTrack)?.mainConstant"
+      />
     </template>
     <template #side>
       <ReworkSongMyScore
@@ -418,7 +425,8 @@ useViewerSeo(() => ({
     </ReworkSongDataSection>
     <template #aside>
       <ReworkSongChartUgc
-        v-if="chartUgcSummary"
+        v-if="selectedSide === 'single' && feedbackDisplay === 'ready' && chartUgcSummary"
+        :key="chartUgcSummary.chart.chartId"
         :summary="chartUgcSummary"
         :viewer-state="chartUgcViewerState"
         :authenticated="Boolean(accountUser)"
@@ -443,6 +451,15 @@ useViewerSeo(() => ({
         @helpful-change="setChartUgcHelpful"
         @report="reportChartUgcTip"
         @login="goToChartUgcLogin"
+        @retry="retryFeedback"
+      />
+      <ReworkState
+        v-else-if="selectedSide === 'single'"
+        id="chart-ugc"
+        compact
+        :kind="feedbackDisplay === 'ready' ? 'loading' : feedbackDisplay"
+        :title="feedbackDisplay === 'empty' ? t('ugc.unavailable') : feedbackDisplay === 'failed' ? t('ugc.loadFailed') : t('rework.state.loading')"
+        @retry="retryFeedback"
       />
       <ReworkSongDiscussions :key="`${songId}-${selectedDifficultyCode}`" :song-id="songId" :difficulty-type="selectedDifficultyCode" />
     </template>

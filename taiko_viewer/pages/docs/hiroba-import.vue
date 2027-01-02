@@ -53,7 +53,7 @@ useViewerSeo(() => ({ title: copy.value.title, description: copy.value.lead, pat
 
 <template>
   <article class="hiroba-guide">
-    <header><h1>{{ copy.title }}</h1><p>{{ copy.lead }}</p></header>
+    <header><h1>{{ copy.title }}</h1></header>
     <div class="guide-bind">
       <p>{{ t('arcade.firstVisit') }}</p>
       <NuxtLink class="rw-btn rw-btn--primary" :to="{ path: localePath('/account/profile'), query: { source: 'hiroba' }, hash: '#account-bindings' }">{{ t('arcade.bind') }}</NuxtLink>
@@ -106,9 +106,9 @@ useViewerSeo(() => ({ title: copy.value.title, description: copy.value.lead, pat
   line-height: 1.4;
   text-wrap: balance;
 }
-header { margin-bottom:28px; } h1 { margin:0 0 12px; font-size:clamp(26px,5vw,34px); line-height:1.25; text-wrap:balance; }
+header { margin-bottom:16px; } h1 { margin:0; font-size:clamp(26px,5vw,34px); line-height:1.25; text-wrap:balance; }
 h2 { margin:0 0 10px; font-size:19px; line-height:1.4; } p { margin:8px 0 12px; line-height:1.75; overflow-wrap:anywhere; }
-header p,footer,.merge-note { color:var(--viewer-text-muted); }
+footer,.merge-note { color:var(--viewer-text-muted); }
 .guide-bind { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin-bottom:24px; }
 .guide-bind p { width:100%; margin:0; }
 .guide-steps { margin:0; padding:0; list-style:none; counter-reset:steps; }

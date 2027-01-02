@@ -136,9 +136,12 @@ export const ugc = {
     if (!(await identity.exists(user))) throw fail(401, '请先登录');
     return transaction('ugc', async (sql, run) => {
       const [tip] =
-        await sql`SELECT status,author_user_id FROM ugc.chart_tips WHERE run_id=${run} AND tip_id=${numericId(id)} FOR UPDATE`;
+        await sql`SELECT t.status,t.author_user_id,c.status AS chart_status
+        FROM ugc.chart_tips t JOIN ugc.ugc_charts c USING(run_id,chart_id)
+        WHERE t.run_id=${run} AND t.tip_id=${numericId(id)} FOR UPDATE OF t`;
       if (!tip || tip.status === 'deleted') throw fail(404, '提示不存在');
       if (tip.status === 'hidden') throw fail(409, '该提示当前不可操作');
+      if (tip.chart_status !== 'active') throw fail(410, '谱面当前不可用');
       if (String(tip.author_user_id) === String(user)) throw fail(403, '不能给自己的提示标记有帮助');
       if (enabled)
         await sql`INSERT INTO ugc.chart_tip_helpful(run_id,tip_id,user_id)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Player notes of the selected chart on the song detail page (was components/ChartUgcSection.vue): difficulty votes,
-// tags and tips. Script unchanged; presentation moved to the design-system tokens (votes and selected tags use
+// tags and tips. Presentation uses the design-system tokens (votes and selected tags use
 // --vote-on*, the distribution bars --series-alt).
 import { computed, ref, watch } from "vue";
 import type {
@@ -33,6 +33,7 @@ const emit = defineEmits<{
   difficultyChange: [value: ChartDifficultyVoteValue | null];
   tagsChange: [slugs: string[]];
   login: [];
+  retry: [];
   tipSave: [body: string];
   tipDelete: [];
   helpfulChange: [tipId: string, enabled: boolean];
@@ -51,7 +52,6 @@ const reportReason = ref("other");
 const tipBodyLength = computed(() => Array.from(tipBody.value).length);
 const myTip = computed(() => props.viewerState?.tip || null);
 const helpfulSet = computed(() => new Set(props.viewerState?.helpfulTipIds || []));
-const canTipWrite = computed(() => props.authenticated && Boolean(props.viewerState) && !props.interactionUnavailable);
 
 const distributionRows = computed(() => {
   const count = props.summary.difficulty.count;
@@ -99,7 +99,8 @@ const tagGroups = computed(() => tagGroupOrder.map((groupKey) => ({
   groupKey,
   tags: props.summary.availableTags.filter((tag) => tag.groupKey === groupKey)
 })).filter((group) => group.tags.length));
-const canWrite = computed(() => props.authenticated && Boolean(props.viewerState) && !props.interactionUnavailable);
+const canWrite = computed(() => !props.summary.readOnly && props.authenticated
+  && Boolean(props.viewerState) && !props.interactionUnavailable);
 
 watch(() => props.summary.chart.difficultyCode, () => {
   tagEditorOpen.value = false;
@@ -178,7 +179,7 @@ const removeDeprecatedTag = (slug: string) => {
 
 const openTipEditor = () => {
   if (!props.authenticated) return emit("login");
-  if (!canTipWrite.value || myTip.value?.status === "hidden") return;
+  if (!canWrite.value || myTip.value?.status === "hidden") return;
   tipBody.value = myTip.value?.status === "active" ? myTip.value.body : "";
   tipEditorOpen.value = true;
 };
@@ -209,12 +210,17 @@ watch(() => reportTipId.value ? props.reportSuccessById[reportTipId.value] : fal
 </script>
 
 <template>
-  <section id="chart-ugc" class="ugc" aria-labelledby="chart-ugc-title">
+  <section id="chart-ugc" class="ugc" tabindex="-1" aria-labelledby="chart-ugc-title">
     <header class="ugc-head">
       <h2 id="chart-ugc-title">{{ t("ugc.sectionTitle") }}</h2>
       <span class="ugc-difficulty">{{ difficultyLabel }}</span>
     </header>
 
+    <p v-if="summary.readOnly" class="ugc-status">{{ t("ugc.readOnly") }}</p>
+    <div v-else-if="interactionUnavailable" class="ugc-meta" role="status">
+      {{ t("ugc.interactionUnavailable") }}
+      <button type="button" class="rw-btn rw-btn--sm" @click="emit('retry')">{{ t("rework.state.retry") }}</button>
+    </div>
     <div class="ugc-grid">
       <section class="ugc-part" aria-labelledby="chart-ugc-difficulty-title">
         <h3 id="chart-ugc-difficulty-title">{{ t("ugc.difficulty.title") }}</h3>
@@ -234,7 +240,7 @@ watch(() => reportTipId.value ? props.reportSuccessById[reportTipId.value] : fal
         </template>
         <p v-else class="ugc-cold">{{ t("ugc.difficulty.empty") }}</p>
 
-        <ClientOnly>
+        <ClientOnly v-if="!summary.readOnly">
           <div class="ugc-contribution" :aria-busy="difficultySaving">
             <div class="ugc-choices" role="radiogroup" :aria-label="t('ugc.difficulty.choose')" :aria-describedby="difficultyErrorKey ? 'ugc-difficulty-error' : undefined">
               <button
@@ -254,7 +260,6 @@ watch(() => reportTipId.value ? props.reportSuccessById[reportTipId.value] : fal
             </div>
             <div class="ugc-meta">
               <span v-if="difficultySaving" role="status">{{ t("ugc.saving") }}</span>
-              <span v-else-if="interactionUnavailable">{{ t("ugc.interactionUnavailable") }}</span>
               <button v-if="viewerState?.difficultyVote !== null && viewerState" type="button" class="rw-btn rw-btn--ghost rw-btn--sm" :disabled="difficultySaving" @click="clearDifficulty">
                 {{ t("ugc.clear") }}
               </button>
@@ -274,7 +279,7 @@ watch(() => reportTipId.value ? props.reportSuccessById[reportTipId.value] : fal
         </ul>
         <p v-else class="ugc-cold">{{ t("ugc.tagsEmpty") }}</p>
 
-        <ClientOnly>
+        <ClientOnly v-if="!summary.readOnly">
           <div class="ugc-contribution" :aria-busy="tagSaving">
             <button
               type="button"
@@ -309,7 +314,6 @@ watch(() => reportTipId.value ? props.reportSuccessById[reportTipId.value] : fal
             </div>
             <div class="ugc-meta">
               <span v-if="tagSaving" role="status">{{ t("ugc.saving") }}</span>
-              <span v-else-if="interactionUnavailable">{{ t("ugc.interactionUnavailable") }}</span>
             </div>
             <p v-if="tagErrorKey" class="ugc-error" role="alert">{{ t(tagErrorKey) }}</p>
           </div>
@@ -331,19 +335,19 @@ watch(() => reportTipId.value ? props.reportSuccessById[reportTipId.value] : fal
                 <span v-if="props.helpfulErrorById[tip.tipId]" class="ugc-error">{{ t(props.helpfulErrorById[tip.tipId] || "ugc.helpfulError") }}</span>
               </div>
             </div>
-            <button type="button" class="ugc-helpful" :aria-pressed="helpfulSet.has(tip.tipId)" :disabled="Boolean(props.helpfulSavingById[tip.tipId])" @click="toggleHelpful(tip.tipId)">
+            <button v-if="!summary.readOnly" type="button" class="ugc-helpful" :aria-pressed="helpfulSet.has(tip.tipId)" :disabled="Boolean(props.helpfulSavingById[tip.tipId])" @click="toggleHelpful(tip.tipId)">
               {{ t("ugc.helpfulCount", { count: tip.helpfulCount }) }}
             </button>
           </li>
         </ul>
-        <div class="ugc-actions">
-          <button type="button" class="rw-btn" :disabled="myTip?.status === 'hidden' || (authenticated && (!canTipWrite || interactionPending))" @click="openTipEditor">
+        <div v-if="!summary.readOnly" class="ugc-actions">
+          <button type="button" class="rw-btn" :disabled="myTip?.status === 'hidden' || (authenticated && (!canWrite || interactionPending))" @click="openTipEditor">
             {{ myTip?.status === "active" || myTip?.status === "hidden" ? t("ugc.editTip") : t("ugc.leaveTip") }}
           </button>
           <button v-if="myTip?.status === 'active'" type="button" class="rw-btn rw-btn--ghost" :disabled="tipSaving" @click="deleteTip">{{ t("ugc.deleteTip") }}</button>
         </div>
-        <p v-if="myTip?.status === 'hidden'" class="ugc-status">{{ t("ugc.tip.hidden") }}</p>
-        <div v-if="tipEditorOpen" class="ugc-editor">
+        <p v-if="!summary.readOnly && myTip?.status === 'hidden'" class="ugc-status">{{ t("ugc.tip.hidden") }}</p>
+        <div v-if="!summary.readOnly && tipEditorOpen" class="ugc-editor">
           <label for="ugc-tip-body">{{ t("ugc.tip.label") }}</label>
           <textarea id="ugc-tip-body" v-model="tipBody" rows="3" maxlength="120" :aria-describedby="tipErrorKey ? 'ugc-tip-error' : 'ugc-tip-count'" />
           <div id="ugc-tip-count" class="ugc-editor__meta">
@@ -379,6 +383,7 @@ watch(() => reportTipId.value ? props.reportSuccessById[reportTipId.value] : fal
 
 <style scoped>
 .ugc {
+  scroll-margin-block-start: calc(var(--bar-h) + var(--sp-3));
   container-type: inline-size;
   min-width: 0;
   padding: var(--sp-4) var(--sp-5) var(--sp-5);
@@ -705,6 +710,7 @@ select:focus-visible {
 }
 @media (max-width: 767px) {
   .ugc {
+    scroll-margin-block-start: calc(var(--bar-h-m) + var(--sp-3));
     padding: var(--sp-3) var(--sp-4) var(--sp-4);
   }
 }

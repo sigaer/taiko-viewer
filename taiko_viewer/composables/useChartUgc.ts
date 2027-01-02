@@ -1,3 +1,5 @@
+import { computed, reactive, toValue, watch, type MaybeRefOrGetter } from "vue";
+import { useAsyncData, useLazyAsyncData } from "#app";
 import type {
   ChartDifficultyCode,
   ChartDifficultyVoteValue,
@@ -49,11 +51,29 @@ export const useChartUgc = async (
     }
   );
 
+  // A reactive Nuxt key can still expose the previous tab's data during a fetch.
+  // Never show (or submit against) a different difficulty while switching.
+  const publicSummary = computed(() => {
+    const summary = publicState.data.value;
+    return summary && summary.chart.songId === toValue(songId)
+      && summary.chart.difficultyCode === toValue(difficultyCode) ? summary : null;
+  });
+  const publicDisplay = computed(() => {
+    const summary = publicSummary.value;
+    if (summary) {
+      if (summary.readOnly && !summary.difficulty.count && !summary.tags.length && !summary.tips.length) return "empty";
+      return "ready";
+    }
+    if (publicState.pending.value) return "loading";
+    const error = publicState.error.value;
+    return [404, 410].includes(Number(error?.statusCode ?? error?.status)) ? "empty" : "failed";
+  });
+
   const privateState = useLazyAsyncData<ViewerChartUgcState | null>(
     () => `chart-ugc-private-${requestKey()}`,
     async () => {
       const user = await resolveAccountUser();
-      if (!user || !accountUser.value) return null;
+      if (!user || !accountUser.value || publicSummary.value?.readOnly) return null;
       return apiFetch<ViewerChartUgcState>(
         `/api/account/charts/${toValue(songId)}/${toValue(difficultyCode)}/ugc/me`
       );
@@ -106,7 +126,13 @@ export const useChartUgc = async (
   }, { immediate: true });
 
   const viewerState = computed(() => viewerStates[requestKey()] || null);
-  const publicSummary = computed(() => publicState.data.value);
+  const retryFeedback = async () => {
+    const key = requestKey();
+    if (!publicSummary.value || publicSummary.value.readOnly) await publicState.refresh();
+    if (requestKey() === key && accountUser.value && publicSummary.value && !publicSummary.value.readOnly) {
+      await privateState.refresh();
+    }
+  };
   const difficultySaving = computed(() => Boolean(difficultySavingByKey[requestKey()]));
   const tagSaving = computed(() => Boolean(tagSavingByKey[requestKey()]));
   const difficultyError = computed(() => difficultyErrorByKey[requestKey()] || null);
@@ -150,10 +176,19 @@ export const useChartUgc = async (
     }
   };
 
-  const saveTip = async (body: string) => {
-    const user = await resolveAccountUser();
-    if (!user) return goToLogin();
+  const writableChartKey = async () => {
     const key = requestKey();
+    const summary = publicSummary.value;
+    if (!summary || summary.readOnly) return;
+    const user = await resolveAccountUser();
+    if (key !== requestKey() || !publicSummary.value || publicSummary.value.readOnly) return;
+    if (!user) { await goToLogin(); return; }
+    return key;
+  };
+
+  const saveTip = async (body: string) => {
+    const key = await writableChartKey();
+    if (!key) return;
     const confirmed = viewerStates[key]?.tip?.body || "";
     const queue = tipQueues.get(key) || { confirmed, desired: confirmed, running: false };
     tipQueues.set(key, queue);
@@ -162,14 +197,14 @@ export const useChartUgc = async (
   };
 
   const deleteTip = async () => {
-    const user = await resolveAccountUser();
-    if (!user) return goToLogin();
-    const key = requestKey();
+    const key = await writableChartKey();
+    if (!key) return;
+    const [targetSongId, targetDifficulty] = key.split("-");
     tipSavingByKey[key] = true;
     tipErrorByKey[key] = null;
     try {
       const response = await apiFetch<{ tipId: string; status: "deleted" }>(
-        '/api/account/charts/' + toValue(songId) + '/' + toValue(difficultyCode) + '/ugc/tip', { method: "DELETE" }
+        '/api/account/charts/' + targetSongId + '/' + targetDifficulty + '/ugc/tip', { method: "DELETE" }
       );
       if (requestKey() === key && viewerStates[key]?.tip) viewerStates[key] = { ...viewerStates[key]!, tip: { ...viewerStates[key]!.tip!, status: "deleted" } };
       await refreshPublicIfCurrent(key);
@@ -220,9 +255,8 @@ export const useChartUgc = async (
   };
 
   const setHelpful = async (tipId: string, enabled: boolean) => {
-    const user = await resolveAccountUser();
-    if (!user) return goToLogin();
-    const key = requestKey();
+    const key = await writableChartKey();
+    if (!key) return;
     const state = viewerStates[key];
     const confirmed = Boolean(state?.helpfulTipIds.includes(tipId));
     const queue = helpfulQueues.get(tipId) || { confirmed, desired: confirmed, running: false };
@@ -340,9 +374,8 @@ export const useChartUgc = async (
   };
 
   const setDifficultyVote = async (value: ChartDifficultyVoteValue | null) => {
-    const user = await resolveAccountUser();
-    if (!user) return goToLogin();
-    const key = requestKey();
+    const key = await writableChartKey();
+    if (!key) return;
     const state = viewerStates[key];
     if (!state) return;
     const queue = difficultyQueues.get(key) || {
@@ -358,9 +391,8 @@ export const useChartUgc = async (
   };
 
   const setTagSlugs = async (slugs: string[]) => {
-    const user = await resolveAccountUser();
-    if (!user) return goToLogin();
-    const key = requestKey();
+    const key = await writableChartKey();
+    if (!key) return;
     const state = viewerStates[key];
     if (!state) return;
     const normalized = [...new Set(slugs)].sort();
@@ -388,6 +420,8 @@ export const useChartUgc = async (
     publicState,
     privateState,
     publicSummary,
+    publicDisplay,
+    retryFeedback,
     viewerState,
     difficultySaving,
     tagSaving,

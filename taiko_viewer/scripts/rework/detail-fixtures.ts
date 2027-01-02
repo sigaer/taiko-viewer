@@ -37,6 +37,7 @@ const tags = [
 export const fixtureUgc = (songId: number, difficulty: 1 | 2 | 3 | 4 | 5) =>
   ({
     chart: { chartId: `${songId}-${difficulty}`, songId, difficultyCode: difficulty },
+    readOnly: false,
     difficulty: { count: 12, verifiedCount: 9, distribution: { "-2": 0, "-1": 1, "0": 3, "1": 6, "2": 2 }, mean: 0.75, summary: "hard" },
     tags: [
       { slug: "rhythmTricky", labelKey: "ugc.tags.rhythmTricky", groupKey: "rhythm", count: 7, percentage: 58 },

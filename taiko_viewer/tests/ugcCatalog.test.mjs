@@ -37,3 +37,24 @@ test("missing rating and note count remain non-blocking warnings", () => {
   assert.ok(audit.issues.some((issue) => issue.code === "RATING_MISSING"));
   assert.ok(audit.issues.some((issue) => issue.code === "NOTE_COUNT_MISSING"));
 });
+
+test("registration follows exact regional courses, preserving overseas-only charts", () => {
+  const candidate = {
+    source: "https://taiko.wiki/api/song", status: "available_candidate", freshness: "cache",
+    snapshot_sha256: "a".repeat(64), matches: [{ accepted: true, isDeleted: 0, isAsiaBanned: 1 }],
+    levels: { 4: "9" }
+  };
+  const cn = { status: "available", freshness: "live", levels: { 5: 10 } };
+  const audit = buildUgcCatalogAudit({
+    songs: [
+      { ...baseSongs[1], arcade_availability: { overseas: candidate } },
+      { ...baseSongs[1], id: 21, shelf_status: 0, arcade_availability: { cn } },
+      { ...baseSongs[1], id: 22, arcade_availability: { overseas: { ...candidate, freshness: "unavailable" } } },
+      { ...baseSongs[1], id: 23, shelf_status: 0, arcade_availability: { cn, overseas: candidate } }
+    ],
+    ratingsPayload: { songs: [] }, noteCounts: {}
+  });
+  assert.deepEqual(audit.catalog.charts.filter(c => c.status === "active").map(c => c.sourceKey),
+    ["taiko:20:4", "taiko:21:5", "taiko:23:4", "taiko:23:5"]);
+  assert.equal(audit.summary.removedSongs, 1);
+});

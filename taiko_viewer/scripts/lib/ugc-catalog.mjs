@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { regionalLevel, regionalStatus } from "../../utils/arcadeRegion.ts";
 
 export const UGC_DIFFICULTIES = Object.freeze([
   { code: 1, key: "EASY", levelField: "level_1", noteCourse: "Easy" },
@@ -120,8 +121,14 @@ export const buildUgcCatalogAudit = ({ songs, ratingsPayload, noteCounts }) => {
       titleIds.set(normalized, ids);
     }
 
-    const inactive = Number(song.shelf_status || 0) === 1;
-    if (inactive) removedSongs += 1;
+    // The registry shares single-player feedback across regions. A regional
+    // release only covers the courses actually listed for that region.
+    const cn = song.arcade_availability?.cn;
+    const local = regionalStatus(song, "cn") === "available"
+      && (!cn || (cn.status === "available" && ["live", "cache"].includes(cn.freshness) && cn.levels));
+    const overseas = regionalStatus(song, "jp") === "candidate";
+    const other = Number(song.shelf_status) === 2;
+    if (!local && !overseas && !other) removedSongs += 1;
     for (const difficulty of UGC_DIFFICULTIES) {
       const level = song[difficulty.levelField];
       if (!isChartLevel(level)) {
@@ -129,13 +136,15 @@ export const buildUgcCatalogAudit = ({ songs, ratingsPayload, noteCounts }) => {
         continue;
       }
       const numericLevel = Number(level);
-      if (!Number.isFinite(numericLevel) || numericLevel <= 0) {
+      if (!Number.isInteger(numericLevel) || numericLevel <= 0 || numericLevel > 10) {
         collector.add("ERROR", "CHART_LEVEL_INVALID", { songId, difficultyCode: difficulty.code, level });
         continue;
       }
       const pair = `${songId}:${difficulty.code}`;
       pairCounts.set(pair, (pairCounts.get(pair) || 0) + 1);
-      const status = inactive ? "inactive" : "active";
+      const playable = other || (local && Number(regionalLevel(song, difficulty.code, "cn")) > 0)
+        || (overseas && Number(regionalLevel(song, difficulty.code, "jp")) > 0);
+      const status = playable ? "active" : "inactive";
       const sourceKey = buildUgcChartSourceKey(songId, difficulty.code);
       const chart = {
         songId,

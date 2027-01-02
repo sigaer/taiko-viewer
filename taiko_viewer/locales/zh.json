@@ -2281,6 +2281,10 @@
   },
   "ugc": {
     "sectionTitle": "玩家谱面体验",
+    "jump": "难度评价",
+    "loadFailed": "暂时无法加载谱面评价",
+    "unavailable": "这张谱面暂未开放评价",
+    "readOnly": "当前只能查看已有评价",
     "difficulty": {
       "title": "玩家体感",
       "count": "{count} 位玩家留下体感",
@@ -4018,7 +4022,7 @@
       "asia": "亚洲（其他）",
       "kr": "韩国"
     },
-    "evidence": "海外收录情况参考 Taiko Wiki，实际可玩曲目以当地机台为准。",
+    "evidence": "曲库主要来自 OurTaiko。海外收录参考 Taiko Wiki，实际以当地机台为准。",
     "status": {
       "available": "在架",
       "candidate": "预计收录",

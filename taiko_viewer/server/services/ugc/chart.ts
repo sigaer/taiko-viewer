@@ -38,7 +38,7 @@ export const resolveChart = async (
     if (id !== songId) row = await lookupChart(id,difficultyCode);
   }
   if (!row) throw createError({ statusCode: 404, statusMessage: "谱面不存在" });
-  if (row.status !== "active" && !options.allowInactive) {
+  if (row.status !== "active" && !(options.allowInactive && row.status === "inactive")) {
     throw createError({ statusCode: 410, statusMessage: "谱面当前不可用" });
   }
   return {
